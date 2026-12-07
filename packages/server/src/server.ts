@@ -195,7 +195,11 @@ function serveStaticFile(
     res.end();
     return true;
   }
-  fs.createReadStream(absPath).pipe(res);
+  const stream = fs.createReadStream(absPath);
+  // The file can become unreadable or vanish after the stat above; without a listener the
+  // stream's 'error' event is thrown as an uncaught exception and takes the server down.
+  stream.on('error', () => res.destroy());
+  stream.pipe(res);
   return true;
 }
 

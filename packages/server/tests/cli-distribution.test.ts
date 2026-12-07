@@ -83,6 +83,19 @@ describe('CLI distribution endpoints (anonymous when METABOT_PUBLIC_DISTRIBUTION
     expect(res.body).toBe(INSTALL_SH);
   });
 
+  it('GET /cli/install.sh survives a file that cannot be opened after stat', async () => {
+    const installPath = path.join(CLI_DIR, 'install.sh');
+    fs.chmodSync(installPath, 0o000);
+    try {
+      // stat succeeds, createReadStream fails with EACCES: the response is dropped, not the process.
+      await rawRequest(kit!.port, 'GET', '/cli/install.sh').catch(() => undefined);
+      const health = await rawRequest(kit!.port, 'GET', '/health');
+      expect(health.status).toBe(200);
+    } finally {
+      fs.chmodSync(installPath, 0o644);
+    }
+  });
+
   it('GET /cli/latest.tgz serves the tarball with gzip Content-Type, no auth', async () => {
     // Use fetch + arrayBuffer so the binary body survives intact (rawRequest's
     // utf-8 decode mangles the gzip magic prefix).
