@@ -201,7 +201,7 @@ export class SlashPickerController {
     const { chatId } = msg;
     const session = this.deps.sessionManager.getSession(chatId);
     const activeEngine = session.engine ?? resolveEngineName(this.deps.config);
-    if (activeEngine !== 'claude' && activeEngine !== 'codex' && activeEngine !== 'kimi') {
+    if (activeEngine !== 'claude' && activeEngine !== 'codex' && activeEngine !== 'kimi' && activeEngine !== 'antigravity') {
       await this.deps.sender.sendTextNotice(
         chatId,
         'ℹ️ /resume Unsupported',

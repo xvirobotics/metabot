@@ -164,6 +164,7 @@ export async function handleBotRoutes(
         ...(body.engine ? { engine: body.engine } : {}),
         ...(body.codex ? { codex: body.codex } : {}),
         ...(body.kimi ? { kimi: body.kimi } : {}),
+        ...(body.antigravity ? { antigravity: body.antigravity } : {}),
         feishuAppId: appId,
         feishuAppSecret: appSecret,
         defaultWorkingDirectory: workDir,
@@ -184,6 +185,7 @@ export async function handleBotRoutes(
         ...(body.engine ? { engine: body.engine } : {}),
         ...(body.codex ? { codex: body.codex } : {}),
         ...(body.kimi ? { kimi: body.kimi } : {}),
+        ...(body.antigravity ? { antigravity: body.antigravity } : {}),
         telegramBotToken: token,
         defaultWorkingDirectory: workDir,
         ...(body.maxTurns ? { maxTurns: body.maxTurns } : {}),
@@ -202,6 +204,7 @@ export async function handleBotRoutes(
         ...(body.engine ? { engine: body.engine } : {}),
         ...(body.codex ? { codex: body.codex } : {}),
         ...(body.kimi ? { kimi: body.kimi } : {}),
+        ...(body.antigravity ? { antigravity: body.antigravity } : {}),
         defaultWorkingDirectory: workDir,
         ...(body.maxTurns ? { maxTurns: body.maxTurns } : {}),
         ...(body.maxBudgetUsd ? { maxBudgetUsd: body.maxBudgetUsd } : {}),
@@ -223,6 +226,7 @@ export async function handleBotRoutes(
         ...(body.engine ? { engine: body.engine } : {}),
         ...(body.codex ? { codex: body.codex } : {}),
         ...(body.kimi ? { kimi: body.kimi } : {}),
+        ...(body.antigravity ? { antigravity: body.antigravity } : {}),
         slackBotToken: token,
         slackSigningSecret: signingSecret,
         ...(body.slackBotUserId ? { slackBotUserId: body.slackBotUserId } : {}),
@@ -368,5 +372,7 @@ function defaultModelForConfig(config: import('../../config.js').BotConfigBase):
       return config.kimi?.model;
     case 'codex':
       return config.codex?.model || config.codex?.displayModel;
+    case 'antigravity':
+      return config.antigravity?.model;
   }
 }

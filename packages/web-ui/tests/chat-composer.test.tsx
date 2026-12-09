@@ -17,10 +17,10 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('public composer model choices', () => {
-  it('keeps all three public engines and excludes Cursor', () => {
-    expect(ENGINE_OPTIONS.map((option) => option.value)).toEqual(['claude', 'codex', 'kimi']);
-    expect(Object.keys(COMMON_MODELS).sort()).toEqual(['claude', 'codex', 'kimi']);
-    expect(DEFAULT_MODELS).toEqual({ claude: '', codex: 'gpt-6.1-sol', kimi: 'kimi-code/k3.1-pro' });
+  it('keeps all four public engines and excludes Cursor', () => {
+    expect(ENGINE_OPTIONS.map((option) => option.value)).toEqual(['claude', 'codex', 'kimi', 'antigravity']);
+    expect(Object.keys(COMMON_MODELS).sort()).toEqual(['antigravity', 'claude', 'codex', 'kimi']);
+    expect(DEFAULT_MODELS).toEqual({ claude: '', codex: 'gpt-6.1-sol', kimi: 'kimi-code/k3.1-pro', antigravity: '' });
   });
 
   it('adds Codex and Kimi candidates without removing public options', () => {
@@ -35,6 +35,8 @@ describe('public composer model choices', () => {
     expect(parseModelCommand('/MODEL Claude')).toEqual({ kind: 'engine', engine: 'claude' });
     expect(parseModelCommand('/model kimi')).toEqual({ kind: 'engine', engine: 'kimi' });
     expect(parseModelCommand('/model codex')).toEqual({ kind: 'engine', engine: 'codex' });
+    expect(parseModelCommand('/model antigravity')).toEqual({ kind: 'engine', engine: 'antigravity' });
+    expect(parseModelCommand('/model agy')).toEqual({ kind: 'engine', engine: 'antigravity' });
     expect(parseModelCommand('/model custom-model')).toEqual({ kind: 'model', model: 'custom-model' });
     expect(parseModelCommand('/model LIST')).toEqual({ kind: 'list' });
     for (const alias of ['reset', 'clear', 'default']) expect(parseModelCommand(`/model ${alias}`)).toEqual({ kind: 'reset' });

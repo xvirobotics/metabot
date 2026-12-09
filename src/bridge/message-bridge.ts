@@ -25,6 +25,7 @@ import {
 import { listClaudeSessions, type SessionSummary } from '../engines/claude/session-lister.js';
 import { listCodexSessions } from '../engines/codex/session-lister.js';
 import { listKimiSessions } from '../engines/kimi/session-lister.js';
+import { listAntigravitySessions } from '../engines/antigravity/session-lister.js';
 import { ExecutorRegistry } from '../engines/claude/executor-registry.js';
 import { RateLimiter } from './rate-limiter.js';
 import { withReplyContext } from './reply-context.js';
@@ -1452,6 +1453,13 @@ export class MessageBridge {
         apiKey: this.config.kimi?.apiKey,
       });
     }
+    if (engineName === 'antigravity') {
+      return listAntigravitySessions({
+        workingDirectory: session.workingDirectory,
+        currentSessionId: session.sessionId,
+        executable: this.config.antigravity?.executable,
+      });
+    }
     if (engineName !== 'claude') return [];
     return listClaudeSessions({
       workingDirectory: session.workingDirectory,
@@ -1563,7 +1571,9 @@ export class MessageBridge {
       outputsDir: opts.outputsDir,
       apiContext: opts.apiContext,
       model: opts.model,
-      reasoningEffort: engineName === 'codex' ? opts.reasoningEffort ?? session.reasoningEffort : undefined,
+      reasoningEffort: engineName === 'codex' || engineName === 'antigravity'
+        ? opts.reasoningEffort ?? session.reasoningEffort
+        : undefined,
       serviceTier: engineName === 'codex' ? opts.serviceTier ?? session.serviceTier : undefined,
       onTeamEvent: opts.onTeamEvent,
       maxTurns: opts.maxTurns,
@@ -1725,7 +1735,10 @@ export class MessageBridge {
     await this.handleAnswer(syntheticMsg, task);
   }
 
-  private async tryHandleSessionCompaction(msg: IncomingMessage, engineName: 'claude' | 'codex' = 'codex'): Promise<boolean> {
+  private async tryHandleSessionCompaction(
+    msg: IncomingMessage,
+    engineName: 'claude' | 'codex' | 'antigravity' = 'codex',
+  ): Promise<boolean> {
     const match = msg.text.trim().match(/^\/(compact)(?:\s+([\s\S]*))?$/i);
     if (!match) return false;
     const { chatId } = msg;
@@ -1798,7 +1811,10 @@ export class MessageBridge {
     return true;
   }
 
-  private async tryHandleSessionSteering(msg: IncomingMessage, engineName: 'claude' | 'codex' = 'codex'): Promise<boolean> {
+  private async tryHandleSessionSteering(
+    msg: IncomingMessage,
+    engineName: 'claude' | 'codex' | 'antigravity' = 'codex',
+  ): Promise<boolean> {
     const match = msg.text.trim().match(/^\/(append|steer)(?:\s+([\s\S]*))?$/i);
     if (!match) return false;
     const { chatId } = msg;
@@ -1807,6 +1823,10 @@ export class MessageBridge {
       this.sender.sendTextNotice(chatId, title, body, color);
     if (engineName === 'codex' && this.config.codex?.transport !== 'app-server') {
       await notice('Codex 功能未启用', '当前机器人使用 exec 模式。需要启用 codex.transport = app-server 才能插话。');
+      return true;
+    }
+    if (engineName === 'antigravity' && this.config.antigravity?.transport === 'print') {
+      await notice('Antigravity 功能未启用', '当前机器人使用 print 模式。需要启用默认 antigravity.transport = acp 才能插话。');
       return true;
     }
     if (msg.imageKey || msg.fileKey || msg.extraMedia?.length) {
@@ -1876,8 +1896,8 @@ export class MessageBridge {
       if (await this.slashPickers.tryOpen(msg)) return;
 
       const activeEngine = this.sessionManager.getSession(chatId).engine ?? resolveEngineName(this.config);
-      if ((activeEngine === 'codex' || activeEngine === 'claude') && await this.tryHandleSessionCompaction(msg, activeEngine)) return;
-      if ((activeEngine === 'codex' || activeEngine === 'claude') && await this.tryHandleSessionSteering(msg, activeEngine)) return;
+      if ((activeEngine === 'codex' || activeEngine === 'claude' || activeEngine === 'antigravity') && await this.tryHandleSessionCompaction(msg, activeEngine)) return;
+      if ((activeEngine === 'codex' || activeEngine === 'claude' || activeEngine === 'antigravity') && await this.tryHandleSessionSteering(msg, activeEngine)) return;
       if (activeEngine === 'codex' && await this.codexCommands.tryHandleBridgeCommand(msg)) return;
 
       const handled = await this.commandHandler.handle(msg);
@@ -2567,7 +2587,7 @@ export class MessageBridge {
           // flush), so surfacing it here would be a post-answer DUPLICATE card.
           // The synthetic-id watcher path owns AUQ on PTY — just clear and skip.
           // (Mirrors the continuation-stream guard above.)
-          if (this.config.claude.backend === 'pty') {
+          if (engineName === 'claude' && this.config.claude.backend === 'pty') {
             processor.clearPendingQuestion();
             continue;
           }

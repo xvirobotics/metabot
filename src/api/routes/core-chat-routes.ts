@@ -103,7 +103,7 @@ function asStringArray(value: unknown): string[] | undefined {
 }
 
 function asEngineName(value: unknown): EngineName | undefined {
-  return value === 'claude' || value === 'kimi' || value === 'codex' ? value : undefined;
+  return value === 'claude' || value === 'kimi' || value === 'codex' || value === 'antigravity' ? value : undefined;
 }
 
 function sanitizeChatIdPart(value: string): string {
