@@ -4,7 +4,7 @@ export interface ApiContext {
   /** Platform chat ID when the MetaBot conversation address includes a topic. */
   transportChatId?: string;
   /** Session-level engine selected for this chat. */
-  engine?: 'claude' | 'kimi' | 'codex';
+  engine?: 'claude' | 'kimi' | 'codex' | 'antigravity';
   /** Current engine session id when one already exists; diagnostic only. */
   sessionId?: string;
   busSessionId?: string;

@@ -73,13 +73,13 @@ export class CommandHandler {
           '`/reset` or `/new` - Clear session and /goal, start fresh (working directory preserved)',
           '`/stop` - Abort current running task',
           '`/compact` - Compact the current session while idle (Codex / Claude Code PTY); messages queue',
-          '`/append <text>` or `/steer <text>` - Steer the active task (Codex app-server / Claude Code PTY)',
+          '`/append <text>` or `/steer <text>` - Steer the active task (Codex app-server / Antigravity ACP / Claude Code PTY)',
           '`/status` - Show current session info',
           '`/model` - Show current engine/model; `/model list` - Available options',
-          '`/model claude`, `/model kimi`, or `/model codex` - Switch engine (resets session)',
+          '`/model claude`, `/model kimi`, `/model codex`, or `/model antigravity` (`agy`) - Switch engine (resets session)',
           '`/model <name>` - Set model for current engine',
-          '`/effort low|medium|high|xhigh|max|ultra` - Set Codex reasoning effort for this chat',
-          '`/resume` - List & switch to a previous Claude/Codex/Kimi session',
+          '`/effort low|medium|high|xhigh|max|ultra` - Set Codex / Antigravity reasoning effort for this chat',
+          '`/resume` - List & switch to a previous Claude/Codex/Kimi/Antigravity session',
           '`/resume <id>` - Resume a session directly by id prefix',
           '`/memory` - Memory document commands',
           '`@Bot /group-reply mention|all|status` - Feishu group reply mode (scoped to this Agent and group)',
@@ -372,7 +372,7 @@ export class CommandHandler {
         '',
         'Usage:',
         '- `/model list` — Show available engines + models',
-        '- `/model claude`, `/model kimi`, or `/model codex` — Switch engine (resets session)',
+        '- `/model claude`, `/model kimi`, `/model codex`, or `/model antigravity` (`agy`) — Switch engine (resets session)',
         `- \`/model <name>\` — Set session model (e.g. ${exampleModels})`,
         '- `/model reset` — Clear overrides, use bot defaults',
       ];
@@ -411,17 +411,18 @@ export class CommandHandler {
       );
       return;
     }
-    if (isEngineName(normalized)) {
-      if (activeEngine === normalized) {
+    const targetEngine = parseEngineSwitchName(normalized);
+    if (targetEngine) {
+      if (activeEngine === targetEngine) {
         await this.sender.sendTextNotice(
           chatId,
-          'ℹ️ Already using ' + normalized,
-          `This chat is already on the \`${normalized}\` engine.`,
+          'ℹ️ Already using ' + targetEngine,
+          `This chat is already on the \`${targetEngine}\` engine.`,
           'blue',
         );
         return;
       }
-      this.sessionManager.setSessionEngine(chatId, normalized);
+      this.sessionManager.setSessionEngine(chatId, targetEngine);
       try {
         await this.releaseExecutor(chatId, 'engine-switch');
       } catch (err) {
@@ -429,12 +430,12 @@ export class CommandHandler {
       }
       await this.sender.sendTextNotice(
         chatId,
-        `✅ Engine switched to ${normalized}`,
+        `✅ Engine switched to ${targetEngine}`,
         [
-          `Next message will run on the **${normalized}** engine.`,
+          `Next message will run on the **${targetEngine}** engine.`,
           '',
           '_Session ID and model override cleared — a fresh conversation starts on the next turn._',
-          this.authTipForEngine(normalized),
+          this.authTipForEngine(targetEngine),
         ].join('\n'),
         'green',
       );
@@ -504,22 +505,34 @@ export class CommandHandler {
         },
         { id: 'gpt-5.2-codex', label: 'GPT-5.2 Codex', note: 'Legacy Codex coding model' },
       ];
+      const antigravityModels = [
+        { id: 'gemini-4-neon', label: 'Gemini 4 Neon', note: 'Default flagship · 1M context (combine with /effort)' },
+        { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', note: 'Balanced Gemini 4 model · 1M context' },
+        { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', note: 'Fast lightweight Gemini 4 model' },
+        { id: 'gemini-pro-orchestrator-neon', label: 'Orchestrator (Neon)', note: 'Multi-step orchestrator' },
+        { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', note: 'Via Antigravity CLI' },
+        { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', note: 'Via Antigravity CLI' },
+      ];
       const models =
         activeEngine === 'kimi'
           ? kimiModels
           : activeEngine === 'codex'
             ? codexModels
-            : claudeModels;
+            : activeEngine === 'antigravity'
+              ? antigravityModels
+              : claudeModels;
       const header =
         activeEngine === 'kimi'
           ? '**Available Kimi models:**'
           : activeEngine === 'codex'
             ? '**Common Codex models:**'
-            : '**Available Claude models:**';
+            : activeEngine === 'antigravity'
+              ? '**Common Antigravity CLI models:**'
+              : '**Available Claude models:**';
       const lines = [
         `**Current engine:** \`${activeEngine}\`${session.engine ? ' (session override)' : ''}`,
         '',
-        '**Engines:** `/model claude`, `/model kimi`, or `/model codex` to switch.',
+        '**Engines:** `/model claude`, `/model kimi`, `/model codex`, or `/model antigravity` (`agy`) to switch.',
         '',
         header,
         '',
@@ -535,6 +548,8 @@ export class CommandHandler {
         );
       } else if (activeEngine === 'codex') {
         lines.push('_Tip: leave unset to use the Codex CLI default from `~/.codex/config.toml`._');
+      } else if (activeEngine === 'antigravity') {
+        lines.push('_Tip: run `agy models` to see all models available to your account. Use `/effort low|medium|high|xhigh` to tune thinking level._');
       } else {
         lines.push(
           '_Tip: leave unset to use the Kimi Code Server default (recommended for subscription users)._',
@@ -600,7 +615,9 @@ export class CommandHandler {
     const normalized = normalizeCodexEffort(args);
 
     if (!args) {
-      const current = session.reasoningEffort || this.config.codex?.reasoningEffort || '_codex default_';
+      const current = session.reasoningEffort
+        || (activeEngine === 'antigravity' ? this.config.antigravity?.effort : this.config.codex?.reasoningEffort)
+        || `_${activeEngine} default_`;
       await this.sender.sendTextNotice(
         chatId,
         '🧠 Effort',
@@ -621,11 +638,11 @@ export class CommandHandler {
       return;
     }
 
-    if (activeEngine !== 'codex') {
+    if (activeEngine !== 'codex' && activeEngine !== 'antigravity') {
       await this.sender.sendTextNotice(
         chatId,
-        'ℹ️ Codex effort only',
-        `This chat is on \`${activeEngine}\`. Switch with \`/model codex\`, then use \`/effort high\`, \`/effort max\`, or \`/effort ultra\`.`,
+        'ℹ️ Codex / Antigravity effort only',
+        `This chat is on \`${activeEngine}\`. Switch with \`/model codex\` or \`/model antigravity\`, then use \`/effort high\`, \`/effort max\`, or \`/effort xhigh\`.`,
         'blue',
       );
       return;
@@ -633,10 +650,13 @@ export class CommandHandler {
 
     if (normalized === 'reset') {
       this.sessionManager.setReasoningEffort(chatId, undefined);
+      const fallbackEffort = activeEngine === 'antigravity'
+        ? this.config.antigravity?.effort || 'antigravity default'
+        : this.config.codex?.reasoningEffort || 'codex default';
       await this.sender.sendTextNotice(
         chatId,
         '✅ Effort Reset',
-        `Codex reasoning effort override cleared. Using \`${this.config.codex?.reasoningEffort || 'codex default'}\`.`,
+        `Reasoning effort override cleared. Using \`${fallbackEffort}\`.`,
         'green',
       );
       return;
@@ -656,7 +676,7 @@ export class CommandHandler {
     await this.sender.sendTextNotice(
       chatId,
       '✅ Effort Set',
-      `Codex reasoning effort set to \`${normalized}\`. It will take effect on the next message.`,
+      `Reasoning effort set to \`${normalized}\`. It will take effect on the next message.`,
       'green',
     );
   }
@@ -674,11 +694,11 @@ export class CommandHandler {
     const { chatId } = msg;
     const session = this.sessionManager.getSession(chatId);
     const activeEngine = session.engine ?? resolveEngineName(this.config);
-    if (activeEngine !== 'claude' && activeEngine !== 'codex' && activeEngine !== 'kimi') {
+    if (activeEngine !== 'claude' && activeEngine !== 'codex' && activeEngine !== 'kimi' && activeEngine !== 'antigravity') {
       await this.sender.sendTextNotice(
         chatId,
         '❌ /resume Unsupported',
-        `This chat is on the \`${activeEngine}\` engine. Session resume is available for Claude, Codex, and Kimi.`,
+        `This chat is on the \`${activeEngine}\` engine. Session resume is available for Claude, Codex, Kimi, and Antigravity.`,
         'red',
       );
       return;
@@ -756,6 +776,8 @@ export class CommandHandler {
         return this.config.kimi?.model;
       case 'codex':
         return this.config.codex?.model || this.config.codex?.displayModel;
+      case 'antigravity':
+        return this.config.antigravity?.model;
     }
   }
 
@@ -767,6 +789,8 @@ export class CommandHandler {
         return '`kimi-code/k3.1-pro`, `kimi-code/k3.1-pro-highspeed`, `kimi-code/k3`, `fast`';
       case 'codex':
         return '`gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-astra-pro`, `gpt-5.6`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`';
+      case 'antigravity':
+        return '`gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `claude-opus-5-5`, `claude-sonnet-5-5`';
     }
   }
 
@@ -778,12 +802,16 @@ export class CommandHandler {
         return '_Make sure `kimi login` has been completed on this host._';
       case 'codex':
         return '_Make sure Codex CLI is authenticated (`codex login`) or configured with an API key._';
+      case 'antigravity':
+        return '_Make sure Antigravity CLI (`agy`) is installed and authenticated on this host._';
     }
   }
 }
 
-function isEngineName(value: string): value is EngineName {
-  return value === 'claude' || value === 'kimi' || value === 'codex';
+function parseEngineSwitchName(value: string): EngineName | undefined {
+  if (value === 'claude' || value === 'kimi' || value === 'codex' || value === 'antigravity') return value;
+  if (value === 'agy') return 'antigravity';
+  return undefined;
 }
 
 const KIMI_HIGHSPEED_VARIANTS: Record<string, string> = {

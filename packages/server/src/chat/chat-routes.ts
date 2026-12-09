@@ -351,8 +351,8 @@ function postMessageUnchecked(
   };
 }
 
-function parseEngine(value: unknown): 'claude' | 'kimi' | 'codex' | undefined {
-  return value === 'claude' || value === 'kimi' || value === 'codex' ? value : undefined;
+function parseEngine(value: unknown): 'claude' | 'kimi' | 'codex' | 'antigravity' | undefined {
+  return value === 'claude' || value === 'kimi' || value === 'codex' || value === 'antigravity' ? value : undefined;
 }
 
 function parseMentionedAgentRefs(content: string, agentRefs: string[]): string[] {

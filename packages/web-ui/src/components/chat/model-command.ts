@@ -1,4 +1,4 @@
-export type ChatEngine = 'claude' | 'kimi' | 'codex';
+export type ChatEngine = 'claude' | 'kimi' | 'codex' | 'antigravity';
 
 export interface EngineOption {
   value: ChatEngine;
@@ -9,6 +9,7 @@ export const ENGINE_OPTIONS: EngineOption[] = [
   { value: 'claude', label: 'Claude' },
   { value: 'codex', label: 'Codex' },
   { value: 'kimi', label: 'Kimi' },
+  { value: 'antigravity', label: 'Antigravity' },
 ];
 
 export const COMMON_MODELS: Record<ChatEngine, string[]> = {
@@ -21,6 +22,10 @@ export const COMMON_MODELS: Record<ChatEngine, string[]> = {
     '', 'kimi-code/k3.1-pro', 'kimi-code/k3.1-pro-highspeed', 'kimi-code/k3',
     'kimi-code/kimi-for-coding', 'kimi-code/kimi-for-coding-highspeed', 'kimi-for-coding', 'kimi-k2',
   ],
+  antigravity: [
+    '', 'gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen',
+    'gemini-pro-orchestrator-neon', 'claude-opus-5-5', 'claude-sonnet-5-5',
+  ],
 };
 
 export const DEFAULT_ENGINE: ChatEngine = 'codex';
@@ -28,6 +33,7 @@ export const DEFAULT_MODELS: Record<ChatEngine, string> = {
   claude: '',
   codex: 'gpt-6.1-sol',
   kimi: 'kimi-code/k3.1-pro',
+  antigravity: '',
 };
 
 export type ModelCommand =
@@ -43,8 +49,11 @@ export function parseModelCommand(content: string): ModelCommand | null {
   const normalized = argument.toLowerCase();
   if (!argument || normalized === 'list') return { kind: 'list' };
   if (normalized === 'reset' || normalized === 'clear' || normalized === 'default') return { kind: 'reset' };
-  if (normalized === 'claude' || normalized === 'kimi' || normalized === 'codex') {
+  if (normalized === 'claude' || normalized === 'kimi' || normalized === 'codex' || normalized === 'antigravity') {
     return { kind: 'engine', engine: normalized };
+  }
+  if (normalized === 'agy') {
+    return { kind: 'engine', engine: 'antigravity' };
   }
   return { kind: 'model', model: argument.split(/\s+/)[0] };
 }
@@ -78,7 +87,7 @@ export function loadModelChoice(conversationId: string): ModelChoice {
     const raw = window.localStorage.getItem(storageKey(conversationId));
     if (!raw) return { engine: DEFAULT_ENGINE, model: '' };
     const parsed = JSON.parse(raw) as { engine?: string; model?: string };
-    if (parsed.engine !== 'claude' && parsed.engine !== 'kimi' && parsed.engine !== 'codex') {
+    if (parsed.engine !== 'claude' && parsed.engine !== 'kimi' && parsed.engine !== 'codex' && parsed.engine !== 'antigravity') {
       return { engine: DEFAULT_ENGINE, model: '' };
     }
     return {

@@ -48,6 +48,21 @@
         "approvalPolicy": "never",
         "sandbox": "workspace-write"
       }
+    },
+    {
+      "name": "project-antigravity",
+      "description": "Antigravity CLI (agy) agent with ACP mid-turn steer and interactive approval",
+      "engine": "antigravity",
+      "feishuAppId": "cli_agy",
+      "feishuAppSecret": "secret5",
+      "defaultWorkingDirectory": "/home/user/project-antigravity",
+      "antigravity": {
+        "transport": "acp",
+        "model": "gemini-4-neon",
+        "effort": "high",
+        "mode": "default",
+        "dangerouslySkipPermissions": false
+      }
     }
   ],
   "telegramBots": [
