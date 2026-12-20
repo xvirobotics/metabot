@@ -2,7 +2,7 @@
 
 MetaBot 是 Node.js >= 22.19 的 TypeScript ESM monorepo。Bridge 把飞书/Lark、
 Telegram、Slack、微信和 Web 客户端接入引擎无关的消息流水线；每个 Bot 或 Chat
-可以运行 Codex 或 Kimi Code 引擎。
+可以运行 Codex、Kimi Code 或 Gemini Antigravity 引擎。
 
 ## 系统概览
 
@@ -17,9 +17,9 @@ Telegram、Slack、微信和 Web 客户端接入引擎无关的消息流水线�
                 引擎路由
           ┌─────────┼──────────┐
           │         │          │
-   Codex CLI    Kimi Code
-   exec JSONL   本地 Server   兼容路径
-   + resume     API 0.27+     CLI / SDK
+   Codex CLI    Kimi Code     Antigravity
+   exec JSONL   本地 Server   agy CLI
+   + resume     /api/v1       stream-json
           └─────────┼──────────┘
                     │
           共享流式/卡片事件模型
@@ -32,9 +32,10 @@ T5T · Teams · Chat      ↔     会话 · 文件 · Peers
 ```
 
 Codex 是默认引擎，当前使用 `codex exec --json` 和 `codex exec resume`；
-公开版尚未使用 Codex app-server 或原生执行中 steering。Kimi Code 0.27+
+公开版尚未使用 Codex app-server 或原生执行中 steering。最新版 Kimi Code
 使用官方 loopback Server API，提供持久 Session、原子快照、问题交互、
-工具、子 Agent、Goal 和完成状态。本版本暂不开放飞书执行中 steering。
+工具、子 Agent、Goal 和完成状态。Gemini Antigravity 通过无头 `agy` CLI
+（`stream-json` NDJSON）运行，支持 `--conversation` 续接。本版本暂不开放飞书执行中 steering。
 
 ## 三大支柱
 

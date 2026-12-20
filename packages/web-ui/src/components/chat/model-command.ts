@@ -1,4 +1,4 @@
-export type ChatEngine = 'kimi' | 'codex';
+export type ChatEngine = 'kimi' | 'codex' | 'antigravity';
 
 export interface EngineOption {
   value: ChatEngine;
@@ -8,23 +8,29 @@ export interface EngineOption {
 export const ENGINE_OPTIONS: EngineOption[] = [
   { value: 'codex', label: 'Codex' },
   { value: 'kimi', label: 'Kimi' },
+  { value: 'antigravity', label: 'Antigravity' },
 ];
 
 export const COMMON_MODELS: Record<ChatEngine, string[]> = {
   codex: [
-    '', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-astra-pro', 'gpt-5.6-sol',
-    'gpt-5.6', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.5-codex', 'gpt-5.2-codex',
+    '', 'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-astra-pro',
+    'gpt-5.6-sol', 'gpt-5.6', 'gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.5', 'gpt-5.5-codex', 'gpt-5.2-codex',
   ],
   kimi: [
     '', 'kimi-code/k3.1-pro', 'kimi-code/k3.1-pro-highspeed', 'kimi-code/k3',
     'kimi-code/kimi-for-coding', 'kimi-code/kimi-for-coding-highspeed', 'kimi-for-coding', 'kimi-k2',
   ],
+  antigravity: [
+    '', 'gemini-4-neon-high', 'gemini-4-neon-medium', 'gemini-4-neon-xhigh',
+    'gemini-4-carbon-high', 'gemini-helium-high', 'gemini-4-hydrogen-medium', 'gemini-pro-orchestrator-neon',
+  ],
 };
 
 export const DEFAULT_ENGINE: ChatEngine = 'codex';
 export const DEFAULT_MODELS: Record<ChatEngine, string> = {
-  codex: 'gpt-6.1-sol',
+  codex: 'gpt-6.3-astra',
   kimi: 'kimi-code/k3.1-pro',
+  antigravity: 'gemini-4-neon-high',
 };
 
 export type ModelCommand =
@@ -40,8 +46,11 @@ export function parseModelCommand(content: string): ModelCommand | null {
   const normalized = argument.toLowerCase();
   if (!argument || normalized === 'list') return { kind: 'list' };
   if (normalized === 'reset' || normalized === 'clear' || normalized === 'default') return { kind: 'reset' };
-  if (normalized === 'kimi' || normalized === 'codex') {
+  if (normalized === 'kimi' || normalized === 'codex' || normalized === 'antigravity') {
     return { kind: 'engine', engine: normalized };
+  }
+  if (normalized === 'agy' || normalized === 'gemini') {
+    return { kind: 'engine', engine: 'antigravity' };
   }
   return { kind: 'model', model: argument.split(/\s+/)[0] };
 }
@@ -75,7 +84,7 @@ export function loadModelChoice(conversationId: string): ModelChoice {
     const raw = window.localStorage.getItem(storageKey(conversationId));
     if (!raw) return { engine: DEFAULT_ENGINE, model: '' };
     const parsed = JSON.parse(raw) as { engine?: string; model?: string };
-    if (parsed.engine !== 'kimi' && parsed.engine !== 'codex') {
+    if (parsed.engine !== 'kimi' && parsed.engine !== 'codex' && parsed.engine !== 'antigravity') {
       return { engine: DEFAULT_ENGINE, model: '' };
     }
     return {

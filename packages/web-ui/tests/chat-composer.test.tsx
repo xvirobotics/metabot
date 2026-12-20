@@ -17,22 +17,32 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('public composer model choices', () => {
-  it('keeps Codex and Kimi public engines only', () => {
-    expect(ENGINE_OPTIONS.map((option) => option.value)).toEqual(['codex', 'kimi']);
-    expect(Object.keys(COMMON_MODELS).sort()).toEqual(['codex', 'kimi']);
-    expect(DEFAULT_MODELS).toEqual({ codex: 'gpt-6.1-sol', kimi: 'kimi-code/k3.1-pro' });
+  it('keeps Codex, Kimi, and Antigravity public engines only', () => {
+    expect(ENGINE_OPTIONS.map((option) => option.value)).toEqual(['codex', 'kimi', 'antigravity']);
+    expect(Object.keys(COMMON_MODELS).sort()).toEqual(['antigravity', 'codex', 'kimi']);
+    expect(DEFAULT_MODELS).toEqual({
+      codex: 'gpt-6.3-astra',
+      kimi: 'kimi-code/k3.1-pro',
+      antigravity: 'gemini-4-neon-high',
+    });
   });
 
-  it('includes Codex and Kimi model candidates', () => {
-    expect(COMMON_MODELS.codex).toEqual(expect.arrayContaining(['', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-5.5']));
+  it('includes Codex, Kimi, and Antigravity model candidates', () => {
+    expect(COMMON_MODELS.codex).toEqual(expect.arrayContaining(['', 'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-5.5']));
     expect(COMMON_MODELS.kimi).toEqual(expect.arrayContaining([
       '', 'kimi-code/k3.1-pro', 'kimi-code/k3.1-pro-highspeed', 'kimi-for-coding', 'kimi-k2',
+    ]));
+    expect(COMMON_MODELS.antigravity).toEqual(expect.arrayContaining([
+      '', 'gemini-4-neon-high', 'gemini-4-carbon-high', 'gemini-helium-high', 'gemini-pro-orchestrator-neon',
     ]));
   });
 
   it('parses engine switches, explicit models, lists and reset aliases', () => {
     expect(parseModelCommand('/model kimi')).toEqual({ kind: 'engine', engine: 'kimi' });
     expect(parseModelCommand('/model codex')).toEqual({ kind: 'engine', engine: 'codex' });
+    expect(parseModelCommand('/model antigravity')).toEqual({ kind: 'engine', engine: 'antigravity' });
+    expect(parseModelCommand('/model agy')).toEqual({ kind: 'engine', engine: 'antigravity' });
+    expect(parseModelCommand('/model gemini')).toEqual({ kind: 'engine', engine: 'antigravity' });
     expect(parseModelCommand('/model claude')).toEqual({ kind: 'model', model: 'claude' });
     expect(parseModelCommand('/model custom-model')).toEqual({ kind: 'model', model: 'custom-model' });
     expect(parseModelCommand('/model LIST')).toEqual({ kind: 'list' });
@@ -45,7 +55,7 @@ describe('public composer model choices', () => {
     const current = { engine: 'codex' as const, model: 'profile-selected-model' };
     expect(applyModelCommand(current, '/model')).toEqual(current);
     expect(applyModelCommand(current, '/model kimi')).toEqual({ engine: 'kimi', model: 'kimi-code/k3.1-pro' });
-    expect(applyModelCommand(current, '/model reset')).toEqual({ engine: 'codex', model: 'gpt-6.1-sol' });
+    expect(applyModelCommand(current, '/model reset')).toEqual({ engine: 'codex', model: 'gpt-6.3-astra' });
     expect(applyModelCommand(current, 'hello')).toBeNull();
   });
 

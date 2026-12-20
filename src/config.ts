@@ -35,8 +35,24 @@ function loadEnvFiles(): void {
 loadEnvFiles();
 
 /** Agent engine backing a bot. */
-export type EngineName = 'kimi' | 'codex';
+export type EngineName = 'kimi' | 'codex' | 'antigravity';
 export type CodexReasoningEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
+export type AntigravityReasoningEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+
+export function normalizeAntigravityReasoningEffort(value: unknown): AntigravityReasoningEffort | undefined {
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim().toLowerCase();
+  if (
+    normalized === 'low' ||
+    normalized === 'medium' ||
+    normalized === 'high' ||
+    normalized === 'xhigh' ||
+    normalized === 'max'
+  ) {
+    return normalized;
+  }
+  return undefined;
+}
 
 export function normalizeCodexReasoningEffort(value: unknown): CodexReasoningEffort | undefined {
   if (typeof value !== 'string') return undefined;
@@ -113,6 +129,23 @@ export interface BotConfigBase {
   };
   /** Codex-specific overrides. Populated only when engine === 'codex'. */
   codex?: CodexBotConfig;
+  /** Antigravity-specific overrides. Populated only when engine === 'antigravity'. */
+  antigravity?: AntigravityBotConfig;
+}
+
+/** Antigravity CLI (`agy`) overrides. Populated only when engine === 'antigravity'. */
+export interface AntigravityBotConfig {
+  executable?: string;
+  model?: string;
+  effort?: AntigravityReasoningEffort;
+  mode?: 'accept-edits' | 'auto' | 'plan';
+  agent?: string;
+  sandbox?: boolean;
+  dangerouslySkipPermissions?: boolean;
+  printTimeout?: string;
+  contextWindow?: number;
+  extraArgs?: string[];
+  env?: Record<string, string>;
 }
 
 export interface VoiceReplyConfig {
@@ -274,25 +307,41 @@ export interface CodexJsonConfig {
   env?: Record<string, string>;
 }
 
+/** Antigravity CLI (`agy`) overrides in bots.json. */
+export interface AntigravityJsonConfig {
+  executable?: string;
+  model?: string;
+  effort?: AntigravityReasoningEffort;
+  mode?: 'accept-edits' | 'auto' | 'plan';
+  agent?: string;
+  sandbox?: boolean;
+  dangerouslySkipPermissions?: boolean;
+  printTimeout?: string;
+  contextWindow?: number;
+  extraArgs?: string[];
+  env?: Record<string, string>;
+}
+
 /** Fields shared across all bot JSON entries (engine selection and engine overrides). */
 interface EngineJsonFields {
   engine?: EngineName;
   kimi?: KimiJsonConfig;
   codex?: CodexJsonConfig;
+  antigravity?: AntigravityJsonConfig;
 }
 
 function validateBotEngine(entry: { name: string; engine?: unknown }): EngineName | undefined {
   if (entry.engine === undefined) return undefined;
   if (entry.engine === 'claude') {
     throw new Error(
-      `Bot "${entry.name}" specifies removed engine "claude". Supported engines are "codex" and "kimi".`,
+      `Bot "${entry.name}" specifies removed engine "claude". Supported engines are "codex", "kimi", and "antigravity".`,
     );
   }
-  if (entry.engine === 'codex' || entry.engine === 'kimi') {
+  if (entry.engine === 'codex' || entry.engine === 'kimi' || entry.engine === 'antigravity') {
     return entry.engine;
   }
   throw new Error(
-    `Bot "${entry.name}" specifies unsupported engine "${String(entry.engine)}". Supported engines are "codex" and "kimi".`,
+    `Bot "${entry.name}" specifies unsupported engine "${String(entry.engine)}". Supported engines are "codex", "kimi", and "antigravity".`,
   );
 }
 
@@ -300,12 +349,16 @@ function resolveEnvEngine(): EngineName | undefined {
   const value = process.env.METABOT_ENGINE;
   if (!value) return undefined;
   if (value === 'claude') {
-    throw new Error('METABOT_ENGINE="claude" is no longer supported. Supported engines are "codex" and "kimi".');
+    throw new Error(
+      'METABOT_ENGINE="claude" is no longer supported. Supported engines are "codex", "kimi", and "antigravity".',
+    );
   }
-  if (value === 'codex' || value === 'kimi') {
+  if (value === 'codex' || value === 'kimi' || value === 'antigravity') {
     return value;
   }
-  throw new Error(`Unsupported METABOT_ENGINE "${value}". Supported engines are "codex" and "kimi".`);
+  throw new Error(
+    `Unsupported METABOT_ENGINE "${value}". Supported engines are "codex", "kimi", and "antigravity".`,
+  );
 }
 
 export interface FeishuBotJsonEntry extends EngineJsonFields {
@@ -339,6 +392,7 @@ export interface FeishuBotJsonEntry extends EngineJsonFields {
 function feishuBotFromJson(entry: FeishuBotJsonEntry): BotConfig {
   const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
+  const antigravity = buildAntigravityConfig(entry.antigravity);
   return {
     name: entry.name,
     ...(entry.description ? { description: entry.description } : {}),
@@ -354,6 +408,7 @@ function feishuBotFromJson(entry: FeishuBotJsonEntry): BotConfig {
     ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
+    ...(antigravity ? { antigravity } : {}),
     feishu: {
       appId: entry.feishuAppId,
       appSecret: entry.feishuAppSecret,
@@ -391,6 +446,7 @@ export interface TelegramBotJsonEntry extends EngineJsonFields {
 function telegramBotFromJson(entry: TelegramBotJsonEntry): TelegramBotConfig {
   const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
+  const antigravity = buildAntigravityConfig(entry.antigravity);
   return {
     name: entry.name,
     ...(entry.description ? { description: entry.description } : {}),
@@ -405,6 +461,7 @@ function telegramBotFromJson(entry: TelegramBotJsonEntry): TelegramBotConfig {
     ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
+    ...(antigravity ? { antigravity } : {}),
     telegram: {
       botToken: entry.telegramBotToken,
     },
@@ -438,6 +495,7 @@ export interface WebBotJsonEntry extends EngineJsonFields {
 export function webBotFromJson(entry: WebBotJsonEntry): BotConfigBase {
   const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
+  const antigravity = buildAntigravityConfig(entry.antigravity);
   return {
     name: entry.name,
     ...(entry.description ? { description: entry.description } : {}),
@@ -452,6 +510,7 @@ export function webBotFromJson(entry: WebBotJsonEntry): BotConfigBase {
     ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
+    ...(antigravity ? { antigravity } : {}),
     runtime: buildRuntimeConfig(entry),
   };
 }
@@ -479,6 +538,7 @@ export interface WechatBotJsonEntry extends EngineJsonFields {
 function wechatBotFromJson(entry: WechatBotJsonEntry): WechatBotConfig {
   const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
+  const antigravity = buildAntigravityConfig(entry.antigravity);
   return {
     name: entry.name,
     ...(entry.description ? { description: entry.description } : {}),
@@ -487,6 +547,7 @@ function wechatBotFromJson(entry: WechatBotJsonEntry): WechatBotConfig {
     ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
+    ...(antigravity ? { antigravity } : {}),
     wechat: {
       ilinkBaseUrl: entry.ilinkBaseUrl,
       botToken: entry.wechatBotToken,
@@ -527,6 +588,7 @@ export interface SlackBotJsonEntry extends EngineJsonFields {
 function slackBotFromJson(entry: SlackBotJsonEntry): SlackBotConfig {
   const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
+  const antigravity = buildAntigravityConfig(entry.antigravity);
   return {
     name: entry.name,
     ...(entry.description ? { description: entry.description } : {}),
@@ -542,6 +604,7 @@ function slackBotFromJson(entry: SlackBotJsonEntry): SlackBotConfig {
     ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
+    ...(antigravity ? { antigravity } : {}),
     slack: {
       botToken: entry.slackBotToken,
       signingSecret: entry.slackSigningSecret,
@@ -610,15 +673,37 @@ function buildCodexConfig(entry?: CodexJsonConfig): BotConfigBase['codex'] | und
   return Object.keys(cfg).length > 0 ? cfg : undefined;
 }
 
+function buildAntigravityConfig(entry?: AntigravityJsonConfig): BotConfigBase['antigravity'] | undefined {
+  const envEffort = normalizeAntigravityReasoningEffort(process.env.ANTIGRAVITY_EFFORT);
+  const envMode = process.env.ANTIGRAVITY_MODE?.trim();
+  const cfg: BotConfigBase['antigravity'] = {
+    ...(process.env.ANTIGRAVITY_EXECUTABLE_PATH ? { executable: process.env.ANTIGRAVITY_EXECUTABLE_PATH } : {}),
+    ...(process.env.ANTIGRAVITY_MODEL ? { model: process.env.ANTIGRAVITY_MODEL } : {}),
+    ...(envEffort ? { effort: envEffort } : {}),
+    ...(envMode === 'accept-edits' || envMode === 'auto' || envMode === 'plan' ? { mode: envMode } : {}),
+    ...(process.env.ANTIGRAVITY_AGENT ? { agent: process.env.ANTIGRAVITY_AGENT } : {}),
+    ...(process.env.ANTIGRAVITY_SANDBOX === 'true' ? { sandbox: true } : {}),
+    ...(process.env.ANTIGRAVITY_SKIP_PERMISSIONS === 'true' ? { dangerouslySkipPermissions: true } : {}),
+    ...(process.env.ANTIGRAVITY_PRINT_TIMEOUT ? { printTimeout: process.env.ANTIGRAVITY_PRINT_TIMEOUT } : {}),
+    ...(process.env.ANTIGRAVITY_CONTEXT_WINDOW
+      ? { contextWindow: parseInt(process.env.ANTIGRAVITY_CONTEXT_WINDOW, 10) }
+      : {}),
+    ...(entry ?? {}),
+  };
+  return Object.keys(cfg).length > 0 ? cfg : undefined;
+}
+
 // --- Single-bot env var mode ---
 
 function feishuBotFromEnv(): BotConfig {
   const engine = resolveEnvEngine();
   const codex = buildCodexConfig();
+  const antigravity = buildAntigravityConfig();
   return {
     name: 'default',
     ...(engine ? { engine } : {}),
     ...(codex ? { codex } : {}),
+    ...(antigravity ? { antigravity } : {}),
     feishu: {
       appId: required('FEISHU_APP_ID'),
       appSecret: required('FEISHU_APP_SECRET'),
@@ -632,10 +717,12 @@ function feishuBotFromEnv(): BotConfig {
 function telegramBotFromEnv(): TelegramBotConfig {
   const engine = resolveEnvEngine();
   const codex = buildCodexConfig();
+  const antigravity = buildAntigravityConfig();
   return {
     name: 'telegram-default',
     ...(engine ? { engine } : {}),
     ...(codex ? { codex } : {}),
+    ...(antigravity ? { antigravity } : {}),
     telegram: {
       botToken: required('TELEGRAM_BOT_TOKEN'),
     },
@@ -648,10 +735,12 @@ function telegramBotFromEnv(): TelegramBotConfig {
 function wechatBotFromEnv(): WechatBotConfig {
   const engine = resolveEnvEngine();
   const codex = buildCodexConfig();
+  const antigravity = buildAntigravityConfig();
   return {
     name: 'wechat-default',
     ...(engine ? { engine } : {}),
     ...(codex ? { codex } : {}),
+    ...(antigravity ? { antigravity } : {}),
     wechat: {
       botToken: process.env.WECHAT_BOT_TOKEN || undefined,
     },
@@ -664,10 +753,12 @@ function wechatBotFromEnv(): WechatBotConfig {
 function slackBotFromEnv(): SlackBotConfig {
   const engine = resolveEnvEngine();
   const codex = buildCodexConfig();
+  const antigravity = buildAntigravityConfig();
   return {
     name: 'slack-default',
     ...(engine ? { engine } : {}),
     ...(codex ? { codex } : {}),
+    ...(antigravity ? { antigravity } : {}),
     slack: {
       botToken: required('SLACK_BOT_TOKEN'),
       signingSecret: required('SLACK_SIGNING_SECRET'),
@@ -860,7 +951,7 @@ function normalizeAgentTeamConfig(team: AgentTeamConfig): AgentTeamConfig {
             .map((agent) => ({
               name: agent.name.trim(),
               ...(agent.role ? { role: agent.role } : {}),
-              ...(agent.engine === 'codex' || agent.engine === 'kimi'
+              ...(agent.engine === 'codex' || agent.engine === 'kimi' || agent.engine === 'antigravity'
                 ? { engine: agent.engine }
                 : {}),
               ...(agent.prompt ? { prompt: agent.prompt } : {}),

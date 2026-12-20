@@ -2,7 +2,7 @@
 
 MetaBot is a Node.js >= 22.19 TypeScript ESM monorepo. The Bridge connects
 Feishu/Lark, Telegram, Slack, WeChat, and Web clients to an engine-neutral message
-pipeline; each bot or chat can run Codex or Kimi Code.
+pipeline; each bot or chat can run Codex, Kimi Code, or Gemini Antigravity.
 
 ## System Overview
 
@@ -17,9 +17,9 @@ Feishu/Lark · Telegram · Slack · WeChat · Web
               Engine Router
           ┌─────────┼──────────┐
           │         │          │
-   Codex CLI    Kimi Code
-   exec JSONL   local Server  compatibility
-   + resume     API 0.27+     CLI / SDK
+   Codex CLI    Kimi Code     Antigravity
+   exec JSONL   local Server  agy CLI
+   + resume     /api/v1       stream-json
           └─────────┼──────────┘
                     │
      shared stream/card event model
@@ -33,9 +33,11 @@ T5T · Teams · Chat      ↔     sessions · files · peers
 
 Codex is the default engine and currently uses `codex exec --json` plus
 `codex exec resume`; the public adapter does not yet use Codex app-server or
-native mid-turn steering. Kimi Code 0.27+ uses its official loopback Server API
+native mid-turn steering. Latest Kimi Code uses its official loopback Server API
 for durable Sessions, snapshots, questions, tools, subagents, goals, and
-completion state. Feishu mid-turn steering is not exposed in this release.
+completion state. Gemini Antigravity runs the headless `agy` CLI over
+`stream-json` NDJSON pipes with `--conversation` resume. Feishu mid-turn
+steering is not exposed in this release.
 
 ## Three Pillars
 

@@ -5,7 +5,7 @@ export interface KimiSessionListerClient {
   listSessions(cwd?: string): Promise<KimiWireSession[]>;
 }
 
-/** Read-only Kimi Code 0.27 session discovery for Feishu `/resume`. */
+/** Read-only Kimi Code session discovery for Feishu `/resume`. */
 export async function listKimiSessions(opts: {
   workingDirectory: string;
   currentSessionId?: string;

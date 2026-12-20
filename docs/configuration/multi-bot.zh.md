@@ -123,6 +123,34 @@
 [thread/compact/start](https://developers.openai.com/codex/app-server/) 的 CLI；
 命令不接受附件和额外参数。
 
+## Gemini Antigravity 配置 {#antigravity-options}
+
+```json
+{
+  "engine": "antigravity",
+  "antigravity": {
+    "model": "gemini-4-neon-high",
+    "effort": "high",
+    "mode": "auto",
+    "sandbox": true
+  }
+}
+```
+
+| 字段                                     | 默认值            | 说明                                                               |
+| ---------------------------------------- | ----------------- | ------------------------------------------------------------------ |
+| `antigravity.model`                      | `agy` 默认        | 模型 slug（如 `gemini-4-neon-high`、`gemini-4-carbon-high`）       |
+| `antigravity.effort`                     | `agy` 默认        | 推理强度：`low`、`medium`、`high`、`xhigh` 或 `max`                |
+| `antigravity.mode`                       | `agy` 默认        | 执行模式：`accept-edits`、`auto` 或 `plan`                         |
+| `antigravity.agent`                      | `agy` 默认        | 自定义 Agent 名称（`agy agents`）                                  |
+| `antigravity.sandbox`                    | `false`           | 启用终端沙盒隔离                                                   |
+| `antigravity.dangerouslySkipPermissions` | `false`           | 传入 `--dangerously-skip-permissions`（仅限可信环境）              |
+| `antigravity.executable`                 | `PATH` 中的 `agy` | `agy` CLI 可执行文件路径                                           |
+| `antigravity.printTimeout`               | `0s`              | 可选无头超时（如 `15m`）                                           |
+| `antigravity.contextWindow`              | `512000`          | 展示/上下文覆盖                                                    |
+
+使用前请先在终端完成认证：`agy login`。
+
 ## Kimi Code 配置 {#kimi-code-options}
 
 ```json
@@ -146,7 +174,7 @@
 | `kimi.serverUrl`      | `http://127.0.0.1:58627` | 已有 loopback Server 地址；否则按需启动     |
 | `kimi.contextWindow`  | 当前 Kimi 默认           | 展示/上下文覆盖                             |
 
-Kimi 需要 Kimi Code 0.27+：
+Kimi 需要最新版 Kimi Code（兼容 0.27+ 本地 `/api/v1` Server API）：
 
 ```bash
 npm install -g @moonshot-ai/kimi-code@latest

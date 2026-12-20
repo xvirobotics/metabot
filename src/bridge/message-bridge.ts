@@ -671,7 +671,10 @@ export class MessageBridge {
       outputsDir: opts.outputsDir,
       apiContext: opts.apiContext,
       model: opts.model,
-      reasoningEffort: engineName === 'codex' ? opts.reasoningEffort ?? session.reasoningEffort : undefined,
+      reasoningEffort:
+        engineName === 'codex' || engineName === 'antigravity'
+          ? opts.reasoningEffort ?? session.reasoningEffort
+          : undefined,
       serviceTier: engineName === 'codex' ? opts.serviceTier ?? session.serviceTier : undefined,
       onTeamEvent: opts.onTeamEvent,
       maxTurns: opts.maxTurns,

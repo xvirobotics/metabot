@@ -351,8 +351,8 @@ function postMessageUnchecked(
   };
 }
 
-function parseEngine(value: unknown): 'kimi' | 'codex' | undefined {
-  return value === 'kimi' || value === 'codex' ? value : undefined;
+function parseEngine(value: unknown): 'kimi' | 'codex' | 'antigravity' | undefined {
+  return value === 'kimi' || value === 'codex' || value === 'antigravity' ? value : undefined;
 }
 
 function parseMentionedAgentRefs(content: string, agentRefs: string[]): string[] {

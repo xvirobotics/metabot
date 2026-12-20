@@ -24,7 +24,7 @@ npm run dev
 ```
 
 **Prerequisites:** Node.js >= 22.19 and Git. Install and authenticate only the
-engine needed for engine-specific work: Codex CLI, Kimi Code 0.27+, or the
+engine needed for engine-specific work: Codex CLI, latest Kimi Code, Gemini Antigravity (`agy`), or the
 Kimi Code CLI. Documentation and most unit tests do not
 require an authenticated engine.
 

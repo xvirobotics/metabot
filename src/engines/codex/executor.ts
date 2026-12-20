@@ -115,7 +115,7 @@ export function resolveCodexModelMetadata(codexConfig: CodexBotConfig, requested
     || codexConfig.displayModel
     || readCodexConfigModel(codexConfig.profile)
     || readDefaultModelFromCache()
-    || 'gpt-6.1-sol';
+    || 'gpt-6.3-astra';
   return {
     model,
     contextWindow: codexConfig.contextWindow ?? readContextWindowFromCache(model) ?? (model ? FALLBACK_CODEX_CONTEXT_WINDOW : undefined),

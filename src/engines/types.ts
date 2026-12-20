@@ -6,7 +6,7 @@ import type { StreamProcessor } from './stream-processor.js';
 
 export type { ApiContext } from './prompt-context.js';
 
-export type EngineName = 'kimi' | 'codex';
+export type EngineName = 'kimi' | 'codex' | 'antigravity';
 
 export interface SessionSummary {
   sessionId: string;
@@ -119,7 +119,7 @@ export interface ExecutionHandle {
 }
 
 /**
- * An Engine is a programmable agent backend (Codex CLI, Kimi Code).
+ * An Engine is a programmable agent backend (Codex CLI, Kimi Code, Gemini Antigravity).
  * It produces an Executor that the bridge drives for a single chat session.
  */
 export interface Engine {
