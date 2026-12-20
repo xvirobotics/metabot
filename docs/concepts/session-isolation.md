@@ -5,7 +5,7 @@
 Sessions are keyed by `chatId` (not `userId`), so each group chat and DM gets its own independent:
 
 - **Working directory** — from bot config
-- **Claude session ID** — conversation history
+- **Engine session ID** — conversation history
 - **Task state** — one task at a time per chat
 
 Sessions expire after **24 hours** of inactivity.
@@ -27,7 +27,7 @@ The member count is cached for 5 minutes to avoid excessive API calls.
 
 Users can "fork" a bot by creating multiple small group chats (2-member groups), each with its own session. This enables:
 
-- **Parallel conversations** — Multiple independent Claude sessions with the same bot
+- **Parallel conversations** — Multiple independent agent sessions with the same bot
 - **Isolated contexts** — Each fork has its own conversation history and session state
 - **No interference** — Work in one fork doesn't affect another
 

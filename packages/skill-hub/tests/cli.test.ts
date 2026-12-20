@@ -114,7 +114,7 @@ describe('cmdInstall', () => {
 
   it('refuses to install into engine auto-load directories without --trust', async () => {
     const cfg = { url: 'http://ex', token: 't' };
-    await expect(cmdInstall(cfg, { positional: ['foo'], flags: { to: path.join(tmp, '.claude', 'skills', 'foo') } }))
+    await expect(cmdInstall(cfg, { positional: ['foo'], flags: { to: path.join(tmp, '.codex', 'skills', 'foo') } }))
       .rejects.toThrow('without --trust');
   });
 
@@ -134,7 +134,7 @@ describe('cmdInstall', () => {
         return true;
       };
       try {
-        const to = path.join(tmp, '.claude', 'skills', 'foo');
+        const to = path.join(tmp, '.codex', 'skills', 'foo');
         await cmdInstall(cfg, { positional: ['foo'], flags: { to, trust: true } });
         expect(fs.readFileSync(path.join(to, 'SKILL.md'), 'utf8')).toBe(skillMd);
       } finally {

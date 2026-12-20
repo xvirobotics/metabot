@@ -28,7 +28,6 @@ ios/MetaBot/MetaBot.xcworkspace/xcuserdata/
 ios/AuthKey*.p8
 
 # Engine-installed skill bundles (each bot installs from central skill hub on its own)
-.claude/skills/
 .codex/
 
 # Repository instructions are tracked at the root; generated per-engine skill

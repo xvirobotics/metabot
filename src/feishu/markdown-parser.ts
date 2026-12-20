@@ -1,7 +1,7 @@
 /**
  * Markdown → Block sequence parser
  *
- * Used by card-builder-v2: splits Claude's markdown output into a block
+ * Used by card-builder-v2: splits the agent's markdown output into a block
  * sequence, then each block type maps to a native Feishu v2 component
  * (heading/table/code_block/markdown).
  *

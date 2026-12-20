@@ -1,7 +1,7 @@
 import type { BotConfigBase } from '../../config.js';
 import type { Logger } from '../../utils/logger.js';
 import type { Engine } from '../types.js';
-import { StreamProcessor } from '../claude/stream-processor.js';
+import { StreamProcessor } from '../stream-processor.js';
 import { CodexExecutor } from './executor.js';
 
 export class CodexEngine implements Engine {

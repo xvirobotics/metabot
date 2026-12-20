@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "MetaBot Personal Core Console (React + Vite SPA)",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

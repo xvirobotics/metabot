@@ -1,6 +1,6 @@
 # WeChat Integration
 
-MetaBot supports WeChat personal accounts via the ClawBot plugin (iLink Bot API), allowing you to chat with Claude Code agents directly in WeChat.
+MetaBot supports WeChat personal accounts via the ClawBot plugin (iLink Bot API), allowing you to chat with MetaBot agents directly in WeChat.
 
 !!! info "Gray Testing"
     WeChat ClawBot is currently in gray testing. Requires iPhone WeChat 8.0.70+. Android support coming soon.
@@ -102,7 +102,7 @@ For a single WeChat bot, use env vars instead of `bots.json`:
 
 ```bash
 WECHAT_ILINK_ENABLED=true
-CLAUDE_DEFAULT_WORKING_DIRECTORY=/home/user/project
+METABOT_DEFAULT_WORKING_DIRECTORY=/home/user/project
 ```
 
 ## Message Support

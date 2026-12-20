@@ -1,6 +1,6 @@
 import type { BotConfigBase } from '../../config.js';
 import type { Logger } from '../../utils/logger.js';
-import type { ApiContext, ExecutionHandle, ExecutorOptions, SDKMessage } from '../claude/executor.js';
+import type { ApiContext, ExecutionHandle, ExecutorOptions, SDKMessage } from '../types.js';
 import { buildMetaBotApiPromptContext } from '../prompt-context.js';
 import {
   KimiDaemonClient,

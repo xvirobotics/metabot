@@ -1,7 +1,6 @@
 import type { BotConfigBase } from '../config.js';
 import type { Logger } from '../utils/logger.js';
 import type { Engine, EngineName } from './types.js';
-import { ClaudeEngine } from './claude/index.js';
 import { KimiEngine } from './kimi/index.js';
 import { CodexEngine } from './codex/index.js';
 
@@ -20,8 +19,6 @@ export function createEngine(
 ): Engine {
   const name = override ?? resolveEngineName(config);
   switch (name) {
-    case 'claude':
-      return new ClaudeEngine(config, logger);
     case 'kimi':
       return new KimiEngine(config, logger);
     case 'codex':
@@ -36,32 +33,28 @@ export function createEngine(
 /** Resolve the default engine for a bot config (no session override). */
 export function resolveEngineName(config: BotConfigBase): EngineName {
   const explicit = config.engine;
-  if (explicit) return explicit;
-  const envDefault = process.env.METABOT_ENGINE as EngineName | undefined;
-  if (envDefault === 'claude' || envDefault === 'kimi' || envDefault === 'codex') return envDefault;
+  if (explicit === 'kimi' || explicit === 'codex') return explicit;
+  const envDefault = process.env.METABOT_ENGINE;
+  if (envDefault === 'kimi' || envDefault === 'codex') return envDefault;
   return 'codex';
 }
 
-export type { Engine, EngineName, Executor } from './types.js';
-export { ClaudeEngine } from './claude/index.js';
-export { KimiEngine } from './kimi/index.js';
-export { CodexEngine } from './codex/index.js';
-
-// Re-export shared types and classes currently used by the bridge and web/api layers.
-// Moving these behind the engine boundary lets consumers import from a single place.
-export {
-  ClaudeExecutor,
-  DEFAULT_CODEX_GOAL_MAX_ITERATIONS,
-  StreamProcessor,
-  SessionManager,
-  extractImagePaths,
-} from './claude/index.js';
 export type {
-  UserSession,
+  Engine,
+  EngineName,
+  Executor,
   SDKMessage,
   ExecutionHandle,
   ExecutorOptions,
   ApiContext,
-  DetectedTool,
   TeamEvent,
-} from './claude/index.js';
+  SessionSummary,
+} from './types.js';
+export { KimiEngine } from './kimi/index.js';
+export { CodexEngine } from './codex/index.js';
+
+// Re-export shared types and classes used by the bridge and web/api layers.
+export { StreamProcessor, extractImagePaths } from './stream-processor.js';
+export type { DetectedTool } from './stream-processor.js';
+export { SessionManager, DEFAULT_CODEX_GOAL_MAX_ITERATIONS } from './session-manager.js';
+export type { UserSession } from './session-manager.js';

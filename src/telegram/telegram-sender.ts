@@ -100,7 +100,7 @@ function renderCardHtml(state: CardState): string {
     }
     if (state.status === 'complete' || state.status === 'error') {
       if (state.model) {
-        statParts.push(state.model.replace(/^claude-/, ''));
+        statParts.push(state.model);
       }
       if (state.durationMs !== undefined) {
         statParts.push(`${(state.durationMs / 1000).toFixed(1)}s`);

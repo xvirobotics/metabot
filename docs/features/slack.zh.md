@@ -55,7 +55,7 @@ API 回复，并复用和其他渠道一致的 Bridge 流水线。
 METABOT_ENGINE=codex
 SLACK_BOT_TOKEN=xoxb-...
 SLACK_SIGNING_SECRET=...
-CLAUDE_DEFAULT_WORKING_DIRECTORY=/home/me/project
+METABOT_DEFAULT_WORKING_DIRECTORY=/home/me/project
 ```
 
 如果启动环境不能访问 Slack `auth.test`，可以显式设置

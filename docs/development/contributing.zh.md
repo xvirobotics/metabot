@@ -24,7 +24,7 @@ npm run dev
 ```
 
 **前置条件：** Node.js >= 22.19 和 Git。只有进行特定引擎开发时才需要安装、
-认证对应的 Codex CLI、Kimi Code 0.27+ 或 Claude Code 兼容 CLI。文档和大部分
+认证对应的 Codex CLI 或 Kimi Code 0.27+。文档和大部分
 单元测试不需要已认证的引擎。
 
 ## 开发命令

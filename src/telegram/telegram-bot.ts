@@ -256,9 +256,9 @@ export async function startTelegramBot(
   });
 
   botLogger.info({
-    defaultWorkingDirectory: config.claude.defaultWorkingDirectory,
-    maxTurns: config.claude.maxTurns ?? 'unlimited',
-    maxBudgetUsd: config.claude.maxBudgetUsd ?? 'unlimited',
+    defaultWorkingDirectory: config.runtime.defaultWorkingDirectory,
+    maxTurns: config.runtime.maxTurns ?? 'unlimited',
+    maxBudgetUsd: config.runtime.maxBudgetUsd ?? 'unlimited',
   }, 'Configuration');
 
   return { name: config.name, bridge, bot, config, sender };

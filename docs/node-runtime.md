@@ -7,8 +7,8 @@ Otherwise, the installer honors an absolute interpreter in the deployment's
 The selected Node must be >=22.19.0 and have a matching npm in its bin directory.
 No system-wide Node or npm installation is changed.
 
-The native gate opens an in-memory SQLite database and starts a short PTY child.
-If necessary, it rebuilds better-sqlite3 and node-pty once before rechecking.
+The native gate opens an in-memory SQLite database.
+If necessary, it rebuilds better-sqlite3 once before rechecking.
 Failure stops the installation/update before restarting the Bridge. This does
 not make package overlays transactional: preserve a backup of a working install
 and its user configuration before updating.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { BotConfigBase } from '../src/config.js';
-import { StreamProcessor } from '../src/engines/claude/stream-processor.js';
+import { StreamProcessor } from '../src/engines/stream-processor.js';
 import { KimiExecutor, type KimiClientLike } from '../src/engines/kimi/executor.js';
 import type { KimiPendingQuestion, KimiSessionSnapshot, KimiSessionStatus } from '../src/engines/kimi/daemon-client.js';
 
@@ -17,7 +17,7 @@ function config(): BotConfigBase {
     name: 'kimi-test',
     engine: 'kimi',
     kimi: { model: 'k3', contextWindow: 1_048_576, thinking: true },
-    claude: {
+    runtime: {
       defaultWorkingDirectory: '/tmp',
       maxTurns: undefined,
       maxBudgetUsd: undefined,

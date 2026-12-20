@@ -11,7 +11,7 @@
 | `/status` | 查看会话信息（会话 ID、工作目录） |
 | `/model` | 查看或切换当前引擎和模型；使用 `/model list` 查看可用选项 |
 | `/effort low\|medium\|high\|xhigh\|max\|ultra` | 设置本聊天的 Codex 推理强度；使用 `/effort reset` 清除覆盖设置 |
-| `/resume` | 列出并切换到此前的 Claude、Codex 或 Kimi 会话；`/resume <id>` 可按 ID 前缀直接恢复 |
+| `/resume` | 列出并切换到此前的 Codex 或 Kimi 会话；`/resume <id>` 可按 ID 前缀直接恢复 |
 | `/goal <条件>` | 设置目标，Agent 跨多轮持续推进直到达成。`/goal clear` 停止。 |
 | `/background <提示词>` | 在继续聊天的同时后台运行任务；使用 `/background list\|logs <id>\|stop <id>` 管理 Codex 后台任务 |
 | `/memory list` | 浏览 MetaMemory 知识库目录 |
@@ -27,8 +27,8 @@
 ## 说明
 
 - **私聊**中，Bot 回复所有消息
-- `/memory` 和 `/sync` 等命令直接快速响应，无需启动 Claude
-- `/metaskill` 和 `/metabot` 是按需加载到 Claude 上下文的 skill
+- `/memory` 和 `/sync` 等命令直接快速响应，无需启动引擎会话
+- `/metaskill` 和 `/metabot` 是按需加载到 Agent 上下文的 skill
 
 ## 飞书群聊行为
 

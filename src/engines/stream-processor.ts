@@ -1,11 +1,11 @@
-import type { SDKMessage } from './executor.js';
+import type { SDKMessage } from './types.js';
 import type {
   BackgroundEvent,
   BackgroundTaskStatus,
   CardState,
   ToolCall,
   PendingQuestion,
-} from '../../feishu/card-builder.js';
+} from '../feishu/card-builder.js';
 
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.svg', '.tiff']);
 
@@ -323,14 +323,11 @@ export class StreamProcessor {
     this.toolCalls.push({ name, detail, status: 'running' });
     const index = this.toolCalls.length - 1;
 
-    // Track image file paths and plan file paths from Write tool
+    // Track image file paths from Write tool
     if (name === 'Write' && input && typeof input === 'object') {
       const filePath = (input as Record<string, unknown>).file_path as string;
       if (filePath && isImagePath(filePath)) {
         this._imagePaths.add(filePath);
-      }
-      if (filePath && filePath.includes('.claude/plans/') && filePath.endsWith('.md')) {
-        this._planFilePath = filePath;
       }
     }
     return index;

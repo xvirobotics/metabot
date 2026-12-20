@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { buildAgentTeamPromptContext, buildAgentTeamPromptContextForChat } from '../src/agent-teams/prompt-context.js';
 import { AgentTeamStore } from '../src/agent-teams/team-store.js';
 import type { BotConfigBase } from '../src/config.js';
-import { ClaudeExecutor } from '../src/engines/claude/executor.js';
 import { CodexExecutor } from '../src/engines/codex/executor.js';
 import { KimiExecutor } from '../src/engines/kimi/executor.js';
 
@@ -21,15 +20,12 @@ function config(): BotConfigBase {
   return {
     name: 'metabot',
     engine: 'codex',
-    claude: {
+    runtime: {
       defaultWorkingDirectory: '/tmp',
       maxTurns: undefined,
       maxBudgetUsd: undefined,
-      model: undefined,
-      apiKey: undefined,
       outputsBaseDir: '/tmp',
       downloadsDir: '/tmp',
-      backend: 'pty',
     },
   };
 }
@@ -73,7 +69,7 @@ describe('Agent Team prompt context', () => {
     store.close();
   });
 
-  it('passes the same current-chat and Team Context through Claude, Codex, and Kimi', () => {
+  it('passes the same current-chat and Team Context through Codex and Kimi', () => {
     const teamContext = ['## Team Context', 'Team: metabot-dev', 'Members:', '- worker — backend · codex · idle'].join(
       '\n',
     );
@@ -86,14 +82,6 @@ describe('Agent Team prompt context', () => {
     };
     const botConfig = config();
 
-    const claudeOptions = (new ClaudeExecutor(botConfig, logger) as any).buildQueryOptions(
-      '/tmp',
-      undefined,
-      new AbortController(),
-      undefined,
-      apiContext,
-    );
-    const claudeAppend = claudeOptions.systemPrompt.append as string;
     const codexPrompt = (new CodexExecutor(botConfig, logger) as any).buildPromptWithContext(
       'hello',
       undefined,
@@ -105,7 +93,7 @@ describe('Agent Team prompt context', () => {
       apiContext,
     );
 
-    for (const prompt of [claudeAppend, codexPrompt, kimiPrompt]) {
+    for (const prompt of [codexPrompt, kimiPrompt]) {
       expect(prompt).toContain(teamContext);
       expect(prompt).toContain('## Current MetaBot Context');
       expect(prompt).toContain('Agent: metabot');

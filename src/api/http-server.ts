@@ -420,21 +420,6 @@ export function startApiServer(options: ApiServerOptions): http.Server {
         const mem = process.memoryUsage();
         const toMb = (bytes: number) => Math.round((bytes / 1024 / 1024) * 10) / 10;
 
-        // Executor-pool stats: reachable here via the same per-bot persistent
-        // registry the /api/executors route uses — no new plumbing required.
-        // We expose only aggregate counts (total + active turns), not per-chat
-        // detail, to keep /api/status lightweight.
-        let executorTotal = 0;
-        let executorActive = 0;
-        for (const bot of registry.listRegistered()) {
-          const reg = bot.bridge.getPersistentRegistry?.();
-          if (!reg) continue;
-          for (const e of reg.list()) {
-            executorTotal++;
-            if (e.hasActiveTurn) executorActive++;
-          }
-        }
-
         jsonResponse(res, 200, {
           status: 'ok',
           uptime: Math.floor((Date.now() - startTime) / 1000),
@@ -445,7 +430,7 @@ export function startApiServer(options: ApiServerOptions): http.Server {
           scheduledTasks: scheduler.taskCount(),
           recurringTasks: scheduler.recurringTaskCount(),
           memory: { rssMb: toMb(mem.rss), heapUsedMb: toMb(mem.heapUsed) },
-          executors: { total: executorTotal, active: executorActive },
+          executors: { total: 0, active: 0 },
           channels: summarizeChannelStatuses(channelStatuses),
           rateLimit: { trackedIps: rateLimiter.size() },
         });

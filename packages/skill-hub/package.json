@@ -2,6 +2,7 @@
   "name": "@xvirobotics/skill-hub",
   "version": "0.1.0",
   "description": "Thin HTTP client library for the central metabot-core skill hub. Surfaced by `metabot skills` subcommands; no standalone bin in v1 (consumed via @xvirobotics/cli).",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "dist/index.js",
   "files": [

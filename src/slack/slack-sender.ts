@@ -109,7 +109,7 @@ export function renderSlackCardText(state: CardState): string {
     stats.push(`ctx ${tokensK}/${Math.round(state.contextWindow / 1000)}k (${pct}%)`);
   }
   if (state.status === 'complete' || state.status === 'error') {
-    if (state.model) stats.push(state.model.replace(/^claude-/, ''));
+    if (state.model) stats.push(state.model);
     if (state.durationMs !== undefined) stats.push(`${(state.durationMs / 1000).toFixed(1)}s`);
   }
   if (stats.length > 0) parts.push(`_${escapeSlack(stats.join(' | '))}_`);

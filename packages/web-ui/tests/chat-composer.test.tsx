@@ -17,24 +17,23 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('public composer model choices', () => {
-  it('keeps all three public engines and excludes Cursor', () => {
-    expect(ENGINE_OPTIONS.map((option) => option.value)).toEqual(['claude', 'codex', 'kimi']);
-    expect(Object.keys(COMMON_MODELS).sort()).toEqual(['claude', 'codex', 'kimi']);
-    expect(DEFAULT_MODELS).toEqual({ claude: '', codex: 'gpt-6.1-sol', kimi: 'kimi-code/k3.1-pro' });
+  it('keeps Codex and Kimi public engines only', () => {
+    expect(ENGINE_OPTIONS.map((option) => option.value)).toEqual(['codex', 'kimi']);
+    expect(Object.keys(COMMON_MODELS).sort()).toEqual(['codex', 'kimi']);
+    expect(DEFAULT_MODELS).toEqual({ codex: 'gpt-6.1-sol', kimi: 'kimi-code/k3.1-pro' });
   });
 
-  it('adds Codex and Kimi candidates without removing public options', () => {
+  it('includes Codex and Kimi model candidates', () => {
     expect(COMMON_MODELS.codex).toEqual(expect.arrayContaining(['', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-5.5']));
     expect(COMMON_MODELS.kimi).toEqual(expect.arrayContaining([
       '', 'kimi-code/k3.1-pro', 'kimi-code/k3.1-pro-highspeed', 'kimi-for-coding', 'kimi-k2',
     ]));
-    expect(COMMON_MODELS.claude).toEqual(['', 'claude-fable-5', 'claude-opus-4-8', 'claude-sonnet-4-6']);
   });
 
   it('parses engine switches, explicit models, lists and reset aliases', () => {
-    expect(parseModelCommand('/MODEL Claude')).toEqual({ kind: 'engine', engine: 'claude' });
     expect(parseModelCommand('/model kimi')).toEqual({ kind: 'engine', engine: 'kimi' });
     expect(parseModelCommand('/model codex')).toEqual({ kind: 'engine', engine: 'codex' });
+    expect(parseModelCommand('/model claude')).toEqual({ kind: 'model', model: 'claude' });
     expect(parseModelCommand('/model custom-model')).toEqual({ kind: 'model', model: 'custom-model' });
     expect(parseModelCommand('/model LIST')).toEqual({ kind: 'list' });
     for (const alias of ['reset', 'clear', 'default']) expect(parseModelCommand(`/model ${alias}`)).toEqual({ kind: 'reset' });
@@ -46,18 +45,17 @@ describe('public composer model choices', () => {
     const current = { engine: 'codex' as const, model: 'profile-selected-model' };
     expect(applyModelCommand(current, '/model')).toEqual(current);
     expect(applyModelCommand(current, '/model kimi')).toEqual({ engine: 'kimi', model: 'kimi-code/k3.1-pro' });
-    expect(applyModelCommand(current, '/model claude')).toEqual({ engine: 'claude', model: '' });
     expect(applyModelCommand(current, '/model reset')).toEqual({ engine: 'codex', model: 'gpt-6.1-sol' });
     expect(applyModelCommand(current, 'hello')).toBeNull();
   });
 
-  it('preserves custom models, explicit engine defaults and Claude preferences', () => {
+  it('preserves custom models and explicit engine defaults, falling back from removed engines', () => {
     saveModelChoice('custom', { engine: 'codex', model: 'profile-selected-model' });
     saveModelChoice('default', { engine: 'kimi', model: '' });
-    saveModelChoice('claude', { engine: 'claude', model: 'my-claude-model' });
+    storage.set('metabot-core-chat-model:legacy', JSON.stringify({ engine: 'claude', model: 'legacy-model' }));
     expect(loadModelChoice('custom')).toEqual({ engine: 'codex', model: 'profile-selected-model' });
     expect(loadModelChoice('default')).toEqual({ engine: 'kimi', model: '' });
-    expect(loadModelChoice('claude')).toEqual({ engine: 'claude', model: 'my-claude-model' });
+    expect(loadModelChoice('legacy')).toEqual({ engine: 'codex', model: '' });
     expect(loadModelChoice('other')).toEqual({ engine: 'codex', model: '' });
   });
 

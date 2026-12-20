@@ -7,8 +7,7 @@
 - 至少一个引擎和一个聊天渠道的凭证
 - Linux/macOS 才能使用完整的签名校验个人版生命周期
 
-Codex 是默认引擎，Kimi Code 是一级可选引擎；Claude Code 作为现有工作区
-的可选兼容引擎保留。
+Codex 是默认引擎，Kimi Code 是一级可选引擎。Claude Code 支持已全面移除。
 
 ## 一行安装
 
@@ -68,10 +67,6 @@ kimi login
 MetaBot 使用 Kimi Code 官方 loopback Server API，与 Kimi Web UI 使用同一套
 前端协议。该路径不再支持旧 Python `kimi-cli --wire` 集成。
 
-### Claude Code 兼容
-
-只有现有 Bot 或工作区明确选择 `"engine": "claude"` 时，才需要安装并执行
-`claude login`。
 
 ## 更新
 

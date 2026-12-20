@@ -27,10 +27,6 @@ pending tool requests. Set `permissionMode: yolo` only for a trusted workspace
 where unattended execution is intended. Kimi Server URLs are loopback-only by
 default so local credentials are not sent to a remote server.
 
-### Claude compatibility
-
-Claude workspaces retain their compatibility permission behavior. Prefer a
-non-root service account and limit each bot to the smallest required workspace.
 
 ## Core Console token
 

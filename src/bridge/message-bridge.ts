@@ -14,6 +14,7 @@ import type {
   EngineName,
   TeamEvent,
   ApiContext,
+  SessionSummary,
 } from '../engines/index.js';
 import {
   createEngine,
@@ -22,10 +23,8 @@ import {
   StreamProcessor,
   SessionManager,
 } from '../engines/index.js';
-import { listClaudeSessions, type SessionSummary } from '../engines/claude/session-lister.js';
 import { listCodexSessions } from '../engines/codex/session-lister.js';
 import { listKimiSessions } from '../engines/kimi/session-lister.js';
-import { ExecutorRegistry } from '../engines/claude/executor-registry.js';
 import { RateLimiter } from './rate-limiter.js';
 import { withReplyContext } from './reply-context.js';
 import { OutputsManager } from './outputs-manager.js';
@@ -44,7 +43,6 @@ import {
   IDLE_TIMEOUT_MS,
   IDLE_TIMEOUT_MESSAGE,
   MAX_QUEUE_SIZE,
-  SPONTANEOUS_COALESCE_MS,
   TASK_TIMEOUT_MESSAGE,
 } from './bridge-constants.js';
 import { CodexCommandController } from './codex-command-controller.js';
@@ -55,7 +53,6 @@ import { isDefaultMediaText, mergeBatchMessages, mergeBatchWithText, type Pendin
 import { sendCompletionNotice } from './notification-policy.js';
 import { normalizePromptForEngine } from './prompt-normalizer.js';
 import { SlashPickerController } from './slash-picker-controller.js';
-import { extractSpontaneousSnippet, formatSpontaneousCardBody } from './spontaneous-activity.js';
 import type { AgentTeamStore } from '../agent-teams/team-store.js';
 import { buildAgentTeamCardSnapshot } from '../agent-teams/card-snapshot.js';
 import { buildAgentTeamPromptContextForChat } from '../agent-teams/prompt-context.js';
@@ -71,39 +68,6 @@ export function isSyntheticActivityChatId(chatId: string): boolean {
 
 const TASK_TIMEOUT_MS = 24 * 60 * 60 * 1000; // 24 hours
 const QUESTION_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes for user to answer
-/**
- * Window during which a freshly-resolved between-turn question card is reused
- * (updated in place) for the next sub-question of the same AskUserQuestion
- * call. The PTY backend renders one question tab at a time, so a multi-question
- * call surfaces each sub-question as its own between-turn-question event a few
- * hundred ms apart.
- */
-const QUESTION_CARD_REUSE_MS = 30 * 1000;
-
-/**
- * Safety-net cleanup for per-chat between-turn bookkeeping that is normally
- * freed on the `executor-removed` event. A periodic sweep evicts entries
- * older than {@link CHATID_ENTRY_TTL_MS} so that, even if an executor-removed
- * event is ever missed (or a chat only ever uses the legacy non-persistent
- * path), the {@link MessageBridge.recentQuestionCard} map cannot grow without
- * bound over a long-running process.
- */
-const CHATID_CLEANUP_INTERVAL_MS = 60 * 60 * 1000; // sweep hourly
-const CHATID_ENTRY_TTL_MS = 24 * 60 * 60 * 1000; // evict entries unused for 24h
-
-/**
- * Default for the persistent-executor pool when no per-bot `persistentExecutor.enabled`
- * is set. Default: ON (since 2026-05-13). Opt out with
- * `METABOT_PERSISTENT_EXECUTOR=false` (or `=0`) in the env.
- *
- * Pure / side-effect-free / unit-testable — used by both
- * `MessageBridge.isPersistentExecutorEnabled` and the `/api/executors`
- * route, so the default flip can't drift between the two.
- */
-export function resolvePersistentExecutorEnvDefault(envVal: string | undefined): boolean {
-  if (envVal === 'false' || envVal === '0') return false;
-  return true;
-}
 
 interface RunningTask {
   abortController: AbortController;
@@ -157,7 +121,7 @@ export interface ApiTaskOptions {
   allowedTools?: string[];
   /** Called on every card state update (streaming). `final` is true on the last update. */
   onUpdate?: (state: CardState, messageId: string, final: boolean) => void;
-  /** Called when Claude asks a question. Return the answer JSON string. */
+  /** Called when the agent asks a question. Return the answer JSON string. */
   onQuestion?: (question: PendingQuestion) => Promise<string>;
   /** Called with output files after execution completes (before cleanup). */
   onOutputFiles?: (files: import('./outputs-manager.js').OutputFile[]) => void;
@@ -212,84 +176,9 @@ export class MessageBridge {
   private restartQuiesceRequestId?: string;
   private messageQueues = new Map<string, IncomingMessage[]>(); // per-chatId message queue
   private pendingBatches = new Map<string, PendingBatch>(); // media debounce batches
-  /**
-   * Stage 2 — persistent executor pool. Lazy-created on first acquire when
-   * the PERSISTENT_EXECUTOR env feature flag is on. One pool per bot.
-   */
-  private persistentRegistry: ExecutorRegistry | null = null;
-  /**
-   * Stage 3 — track which persistent executors already have a spontaneous-
-   * activity subscription, so we don't double-subscribe across acquisitions.
-   * Cleared when an executor is removed from the pool.
-   */
-  private spontaneousSubscribed = new Set<string>();
-  /**
-   * Stage 3 — accumulator for spontaneous activity per chatId, debounced
-   * into a single Feishu card every COALESCE_MS. Built up by the
-   * 'spontaneous' event handler, flushed by a timer.
-   */
-  private spontaneousBuffers = new Map<string, {
-    teamState: TeamState;
-    snippets: string[];
-    timer: ReturnType<typeof setTimeout>;
-  }>();
-  /**
-   * In-flight continuation cards — main-line agent bursts triggered by an
-   * SDK `<task-notification>` injection (background bash returns etc.).
-   * Tracked separately from {@link runningTasks} so user messages can
-   * still queue / be processed normally while a continuation is rendering.
-   */
-  private continuationTasks = new Map<string, {
-    abortController: AbortController;
-    cardMessageId: string;
-    turnId: string;
-  }>();
-  /**
-   * AskUserQuestion calls that fired between turns (no activeTurn in the
-   * executor at the time of the PreToolUse hook). The bridge displays them
-   * as standalone question cards and routes the user's next typed reply
-   * back to {@link PersistentClaudeExecutor.resolveQuestion}.
-   *
-   * Without this, the question text would only appear inside the coalesced
-   * "Agent activity" body and the user's reply would be treated as a fresh
-   * user turn — which then blocks for 6 minutes on the still-hanging hook.
-   *
-   * Single in-flight slot per chatId. If a second between-turn question
-   * fires while one is still pending, the later one wins and the older card
-   * is finalized so the user's next reply cannot answer stale UI.
-   */
-  private pendingBetweenTurnQuestions = new Map<string, {
-    toolUseId: string;
-    questions: PendingQuestion['questions'];
-    cardMessageId: string;
-    currentQuestionIndex: number;
-    collectedAnswers: Record<string, string>;
-    timeoutId?: ReturnType<typeof setTimeout>;
-  }>();
-  /**
-   * Most recently surfaced/resolved between-turn question card per chat. Lets a
-   * multi-question AskUserQuestion reuse one card across its sub-questions
-   * instead of spawning a fresh card per tab.
-   */
-  private recentQuestionCard = new Map<string, { cardMessageId: string; at: number }>();
-  /**
-   * Chats whose ExitPlanMode plan body we've already shown as a "📋 Plan" card
-   * from the approval flow. Keyed by chatId (NOT tool_use id): the screen
-   * watcher surfaces the card with a synthesized id before the real
-   * ExitPlanMode jsonl record exists, so it can't match the real id the later
-   * drainSdkHandledTools → sendPlanContent sees. One ExitPlanMode is in flight
-   * per chat, so per-chat keying is unambiguous and suppresses the dup.
-   */
-  private exitPlanCardsShown = new Set<string>();
   /** Callback for activity lifecycle events (task started/completed/failed). */
   onActivityEvent?: (event: ActivityEventData) => void;
   private agentTeamStore?: AgentTeamStore;
-  /**
-   * Periodic sweep that evicts stale per-chat between-turn bookkeeping as a
-   * safety net behind the event-driven `executor-removed` cleanup. Cleared in
-   * {@link destroy}. Unref'd so it never keeps the process alive on its own.
-   */
-  private chatIdCleanupTimer?: ReturnType<typeof setInterval>;
 
   constructor(
     private config: BotConfigBase,
@@ -300,8 +189,8 @@ export class MessageBridge {
     this.executor = this.engine.createExecutor();
     const defaultEngineName = resolveEngineName(config);
     this.engineCache.set(defaultEngineName, { engine: this.engine, executor: this.executor });
-    this.sessionManager = new SessionManager(config.claude.defaultWorkingDirectory, logger, config.name);
-    this.outputsManager = new OutputsManager(config.claude.outputsBaseDir, logger);
+    this.sessionManager = new SessionManager(config.runtime.defaultWorkingDirectory, logger, config.name);
+    this.outputsManager = new OutputsManager(config.runtime.outputsBaseDir, logger);
     this.audit = new AuditLogger(logger);
     this.costTracker = new CostTracker();
 
@@ -322,7 +211,7 @@ export class MessageBridge {
       deliver: (chatId, text, idempotencyKey) => this.sender.sendTextAsUser!(chatId, text, idempotencyKey),
       notice: (chatId, title, content, color) => this.sender.sendTextNotice(chatId, title, content, color),
       logger,
-      profilePath: path.join(config.claude.defaultWorkingDirectory, '.metabot', 'shadow-profile.md'),
+      profilePath: path.join(config.runtime.defaultWorkingDirectory, '.metabot', 'shadow-profile.md'),
       targetMention: () => this.shadowTargetOpenId ? `<at user_id="${this.shadowTargetOpenId}">${config.name}</at> ` : '',
     });
 
@@ -370,41 +259,12 @@ export class MessageBridge {
       outputsManager: this.outputsManager,
       listSessionsForChat: this.listSessionsForChat.bind(this),
       applyResume: this.applyResume.bind(this),
-      finalizeQuestionCard: this.finalizeBetweenTurnQuestionCard.bind(this),
+      finalizeQuestionCard: this.finalizeQuestionCard.bind(this),
       handleMessage: this.handleMessage.bind(this),
-      isBusy: (chatId) => this.isChatBusy(chatId) || this.continuationTasks.has(chatId),
+      isBusy: (chatId) => this.isChatBusy(chatId),
       prepareSessionForExecution: this.prepareSessionForExecution.bind(this),
       runOneTurn: this.runOneTurn.bind(this),
     });
-
-    // Safety-net sweep for per-chat between-turn bookkeeping. The primary
-    // cleanup is event-driven (executor-removed); this only catches entries
-    // an event somehow missed, so an hourly sweep is plenty.
-    this.chatIdCleanupTimer = setInterval(() => {
-      this.sweepStaleChatIdEntries();
-    }, CHATID_CLEANUP_INTERVAL_MS);
-    this.chatIdCleanupTimer.unref?.();
-  }
-
-  /**
-   * Evict per-chat between-turn bookkeeping that hasn't been touched within
-   * {@link CHATID_ENTRY_TTL_MS}. Only {@link recentQuestionCard} carries a
-   * timestamp, so it's the one swept on a TTL; the other structures are freed
-   * synchronously by their own completion paths and the `executor-removed`
-   * handler. Runs on the {@link chatIdCleanupTimer} interval.
-   */
-  private sweepStaleChatIdEntries(): void {
-    const now = Date.now();
-    let evicted = 0;
-    for (const [chatId, entry] of this.recentQuestionCard) {
-      if (now - entry.at > CHATID_ENTRY_TTL_MS) {
-        this.recentQuestionCard.delete(chatId);
-        evicted++;
-      }
-    }
-    if (evicted > 0) {
-      this.logger.info({ evicted, remaining: this.recentQuestionCard.size }, 'MessageBridge: swept stale chatId entries');
-    }
   }
 
   /** Emit an activity event if a listener is registered. */
@@ -414,9 +274,9 @@ export class MessageBridge {
 
   /**
    * Pick the executor for a chat based on its session engine override
-   * (set via `/model claude` or `/model kimi`), falling back to the bot's
+   * (set via `/model codex` or `/model kimi`), falling back to the bot's
    * configured engine. Executors are cached per-engine so repeated turns
-   * on the same engine don't re-instantiate the SDK wrapper.
+   * on the same engine don't re-instantiate the wrapper.
    */
   private executorForEngine(chatId: string, name: EngineName): Executor {
     let entry = this.engineCache.get(name);
@@ -530,12 +390,7 @@ export class MessageBridge {
   async steerAgentNotification(chatId: string, text: string): Promise<boolean> {
     if (!this.isChatBusy(chatId)) return false;
     const engineName = this.sessionManager.getSession(chatId).engine ?? resolveEngineName(this.config);
-    const executor = engineName === 'claude' && this.isPersistentExecutorEnabled()
-      ? this.persistentRegistry?.peek(chatId)
-      : undefined;
     try {
-      if (executor?.canSteer()) return await executor.steer(text) === 'steered';
-      if (engineName === 'claude') return false;
       const native = this.executorForEngine(chatId, engineName);
       return !!native.canSteer?.(chatId) && await native.steer?.(chatId, text) === 'steered';
     } catch (err) {
@@ -670,13 +525,6 @@ export class MessageBridge {
     const task = this.runningTasks.get(chatId);
     if (!task) return;
     if (task.questionTimeoutId) clearTimeout(task.questionTimeoutId);
-    this.cancelPendingBetweenTurnQuestion(chatId, {
-      status: 'error',
-      userPrompt: 'Question',
-      responseText: '_Task stopped before answer received_',
-      toolCalls: [],
-      errorMessage: 'Task was stopped',
-    });
     // Finalize any in-flight question card so the user doesn't see buttons
     // that go nowhere after the task is gone.
     if (task.questionCardMessageId) {
@@ -705,275 +553,10 @@ export class MessageBridge {
   }
 
   /**
-   * Whether the persistent-executor code path is enabled for this bot.
-   *
-   * Default: ON. Each chatId is backed by a long-lived Claude process
-   * (managed by {@link ExecutorRegistry}) instead of spawning a fresh
-   * process per turn. This is required for Agent Teams teammates,
-   * `/goal` multi-turn auto-drive, and `/background` tasks to survive
-   * across user messages — features that the user-facing card UI now
-   * advertises, so turning the persistent executor off silently breaks
-   * what users expect.
-   *
-   * Per-bot config wins over env, so individual bots can opt out without
-   * affecting siblings:
-   *   1. config.persistentExecutor.enabled === false → off
-   *   2. config.persistentExecutor.enabled === true  → on
-   *   3. otherwise: METABOT_PERSISTENT_EXECUTOR=false (or '0') env → off
-   *   4. otherwise: on (the default)
-   *
-   * Was opt-in originally (until 2026-05-13) while we burned through
-   * the team-review P0 blockers; both shipped, telemetry is clean, no
-   * reason to keep new users in the worse default any longer.
+   * Update a dedicated question card after the user answers or cancels.
+   * Uses updateQuestionCard if the sender supports it, else falls back to updateCard.
    */
-  private isPersistentExecutorEnabled(): boolean {
-    const cfg = this.config.persistentExecutor;
-    if (cfg?.enabled === true) return true;
-    if (cfg?.enabled === false) return false;
-    return resolvePersistentExecutorEnvDefault(process.env.METABOT_PERSISTENT_EXECUTOR);
-  }
-
-  /** Lazy-init the registry for the persistent-executor code path. */
-  private getOrCreateRegistry(): ExecutorRegistry {
-    if (!this.persistentRegistry) {
-      // Per-bot config wins over env. Both are optional; registry uses its
-      // own defaults (30 min idle, 20 max concurrent) when neither is set.
-      const cfg = this.config.persistentExecutor;
-      const idleEnv = Number(process.env.METABOT_PERSISTENT_EXECUTOR_IDLE_MS);
-      const maxEnv = Number(process.env.METABOT_PERSISTENT_EXECUTOR_MAX_CONCURRENT);
-      const idleTimeoutMs = cfg?.idleTimeoutMs
-        ?? (Number.isFinite(idleEnv) && idleEnv >= 0 ? idleEnv : undefined);
-      const maxConcurrent = cfg?.maxConcurrent
-        ?? (Number.isFinite(maxEnv) && maxEnv > 0 ? maxEnv : undefined);
-      this.persistentRegistry = new ExecutorRegistry({
-        logger: this.logger,
-        idleTimeoutMs,
-        maxConcurrent,
-        defaultApiKey: this.config.claude.apiKey,
-        defaultModel: this.config.claude.model,
-        backend: this.config.claude.backend,
-      });
-      // Stage 3 — every newly added executor gets a spontaneous-activity
-      // subscription so teammate / goal / background pings between turns
-      // surface as Feishu cards.
-      this.persistentRegistry.on('executor-added', (chatId: string) => {
-        this.attachSpontaneousHandler(chatId);
-      });
-      this.persistentRegistry.on('executor-removed', (chatId: string) => {
-        this.spontaneousSubscribed.delete(chatId);
-        // Flush any pending spontaneous buffer so we don't lose accumulated
-        // activity when an executor goes away (e.g. idle eviction).
-        const buf = this.spontaneousBuffers.get(chatId);
-        if (buf) {
-          clearTimeout(buf.timer);
-          void this.flushSpontaneous(chatId);
-        }
-        // Abort any in-flight continuation card — its stream is bound to the
-        // executor we're tearing down and will never deliver another message.
-        // The handleContinuationTurn loop will finalize the card to an error
-        // state via its abort-aware fallback.
-        const cont = this.continuationTasks.get(chatId);
-        if (cont) {
-          cont.abortController.abort();
-        }
-        // Between-turn question whose resolver is now dead — flush the
-        // question card to an error state and drop the bookkeeping so the
-        // user's next message isn't intercepted as the answer.
-        if (this.pendingBetweenTurnQuestions.has(chatId)) {
-          this.cancelPendingBetweenTurnQuestion(chatId, {
-            status: 'error',
-            userPrompt: 'Question',
-            responseText: '_Question canceled — agent session ended._',
-            toolCalls: [],
-          });
-        }
-        // Drop the remaining per-chat between-turn bookkeeping. These Maps/Set
-        // are keyed by chatId but lack their own delete-on-completion path for
-        // every code branch (e.g. a superseded ExitPlanMode never reaches the
-        // drainSdkHandledTools delete), so they'd otherwise grow without bound
-        // as chats churn. The executor going away is the authoritative "this
-        // chat's between-turn state is dead" signal — clear it here.
-        this.recentQuestionCard.delete(chatId);
-        this.exitPlanCardsShown.delete(chatId);
-      });
-      this.logger.info(
-        {
-          idleTimeoutMs,
-          maxConcurrent,
-          bot: this.config.name,
-          source: cfg ? 'bot-config' : 'env',
-        },
-        'MessageBridge: persistent-executor registry initialized',
-      );
-    }
-    return this.persistentRegistry;
-  }
-
-  /**
-   * Attach event handlers to the chat's persistent executor. Called when a
-   * new executor is added to the pool. Idempotent — guarded by
-   * spontaneousSubscribed.
-   *
-   * Wires two channels for between-turn agent output:
-   *   - `spontaneous` — teammate / `/goal` / status pings; coalesced into the
-   *     "Agent activity between turns" card every 30 s.
-   *   - `continuation-turn` — SDK-initiated continuation turn (background
-   *     task settled, agent now replying in main-line). Rendered as a fresh
-   *     streaming card just like a user-prompted turn.
-   */
-  private attachSpontaneousHandler(chatId: string): void {
-    if (this.spontaneousSubscribed.has(chatId)) return;
-    const exec = this.persistentRegistry?.peek(chatId);
-    if (!exec) return;
-    this.spontaneousSubscribed.add(chatId);
-    exec.on('spontaneous', (msg) => {
-      this.handleSpontaneousMessage(chatId, msg);
-    });
-    exec.on('continuation-turn', (handle) => {
-      // Fire-and-forget — handleContinuationTurn manages its own lifecycle
-      // (card + stream loop + finalize). Errors are logged inside.
-      void this.handleContinuationTurn(chatId, handle as ExecutionHandle);
-    });
-    exec.on('between-turn-question', (payload: {
-      toolUseId: string;
-      questions: PendingQuestion['questions'];
-      planText?: string;
-    }) => {
-      void this.handleBetweenTurnQuestion(chatId, payload);
-    });
-    this.logger.debug({ chatId }, 'MessageBridge: attached executor subscriptions');
-  }
-
-  /**
-   * Surface a between-turn AskUserQuestion as its own card on the chat.
-   * Called from the `between-turn-question` executor event. The user's
-   * next typed reply for this chatId is intercepted in
-   * {@link handleMessage} and routed back via the executor's
-   * {@link PersistentClaudeExecutor.resolveQuestion}.
-   *
-   * Single in-flight slot per chatId — if one is already pending, the
-   * older one is abandoned (its resolver will hang to the SDK's 6-min
-   * timeout, then return empty answers). The older card is marked
-   * "superseded" so the user sees what happened.
-   */
-  private async handleBetweenTurnQuestion(
-    chatId: string,
-    payload: { toolUseId: string; questions: PendingQuestion['questions']; planText?: string },
-  ): Promise<void> {
-    if (!payload.questions || payload.questions.length === 0) {
-      this.logger.warn({ chatId, toolUseId: payload.toolUseId }, 'between-turn question with no parsed questions; skipping card');
-      return;
-    }
-
-    // ExitPlanMode carries the plan body. Show it as a green "📋 Plan" card
-    // BEFORE the approval question so the user can read what they're approving,
-    // and mark the tool id so the later jsonl-driven sendPlanContent is skipped
-    // (no duplicate). This is the screen-triggered fast path — it fires the
-    // moment the menu renders, not when the jsonl finally flushes.
-    if (payload.planText && payload.planText.trim()) {
-      this.exitPlanCardsShown.add(chatId);
-      try {
-        await this.sender.sendTextNotice(chatId, '📋 Plan', payload.planText, 'green');
-      } catch (err) {
-        this.logger.warn({ err, chatId }, 'MessageBridge: failed to send plan card for between-turn ExitPlanMode');
-      }
-    }
-    const existing = this.pendingBetweenTurnQuestions.get(chatId);
-    const hadExisting = !!existing;
-    if (existing) {
-      this.logger.warn(
-        { chatId, prevToolUseId: existing.toolUseId, newToolUseId: payload.toolUseId },
-        'MessageBridge: between-turn question superseded by newer one',
-      );
-      void this.finalizeBetweenTurnQuestionCard(existing.cardMessageId, {
-        status: 'error',
-        userPrompt: 'Question',
-        responseText: '_Superseded by a newer question._',
-        toolCalls: [],
-      });
-      this.pendingBetweenTurnQuestions.delete(chatId);
-      if (existing.timeoutId) clearTimeout(existing.timeoutId);
-    }
-
-    const displayQuestion: PendingQuestion = {
-      toolUseId: payload.toolUseId,
-      questions: [payload.questions[0]],
-    };
-    const progress = payload.questions.length > 1 ? ` (1/${payload.questions.length})` : '';
-
-    const card: CardState = {
-      status: 'waiting_for_input',
-      userPrompt: progress ? `Question${progress}` : 'Question',
-      responseText: '',
-      toolCalls: [],
-      pendingQuestion: displayQuestion,
-    };
-
-    const recent = this.recentQuestionCard.get(chatId);
-    const canReuse =
-      !payload.planText &&
-      !hadExisting &&
-      !!recent &&
-      this.sender.updateQuestionCard != null &&
-      Date.now() - recent.at < QUESTION_CARD_REUSE_MS;
-
-    let cardMessageId: string | undefined;
-    if (canReuse && recent && this.sender.updateQuestionCard) {
-      const update = this.sender.updateQuestionCard.bind(this.sender);
-      let ok = false;
-      try {
-        ok = await update(recent.cardMessageId, card);
-      } catch (err) {
-        this.logger.warn({ err, chatId }, 'MessageBridge: question-card reuse update failed; sending fresh card');
-      }
-      if (ok) {
-        cardMessageId = recent.cardMessageId;
-        this.logger.info(
-          { chatId, toolUseId: payload.toolUseId, cardMessageId },
-          'MessageBridge: reused question card for next sub-question',
-        );
-      }
-    }
-
-    if (!cardMessageId) {
-      const send = this.sender.sendQuestionCard
-        ? this.sender.sendQuestionCard.bind(this.sender)
-        : this.sender.sendCard.bind(this.sender);
-      try {
-        cardMessageId = await send(chatId, card);
-      } catch (err) {
-        this.logger.error({ err, chatId, toolUseId: payload.toolUseId }, 'MessageBridge: failed to send between-turn question card');
-        return;
-      }
-    }
-    if (!cardMessageId) {
-      this.logger.warn({ chatId, toolUseId: payload.toolUseId }, 'MessageBridge: between-turn question card returned no messageId');
-      return;
-    }
-    this.recentQuestionCard.set(chatId, { cardMessageId, at: Date.now() });
-
-    this.pendingBetweenTurnQuestions.set(chatId, {
-      toolUseId: payload.toolUseId,
-      questions: payload.questions,
-      cardMessageId,
-      currentQuestionIndex: 0,
-      collectedAnswers: {},
-      timeoutId: setTimeout(() => {
-        this.autoAnswerBetweenTurnQuestion(chatId);
-      }, QUESTION_TIMEOUT_MS),
-    });
-    this.logger.info(
-      { chatId, toolUseId: payload.toolUseId, cardMessageId },
-      'MessageBridge: between-turn question card opened',
-    );
-  }
-
-  /**
-   * Update the dedicated question card after the user answers (or after the
-   * executor is torn down). Uses updateQuestionCard if the sender supports
-   * it, else falls back to updateCard.
-   */
-  private async finalizeBetweenTurnQuestionCard(
+  private async finalizeQuestionCard(
     cardMessageId: string,
     state: CardState,
   ): Promise<void> {
@@ -983,16 +566,8 @@ export class MessageBridge {
         : this.sender.updateCard.bind(this.sender);
       await update(cardMessageId, state);
     } catch (err) {
-      this.logger.warn({ err, cardMessageId }, 'MessageBridge: failed to update between-turn question card');
+      this.logger.warn({ err, cardMessageId }, 'MessageBridge: failed to update question card');
     }
-  }
-
-  private cancelPendingBetweenTurnQuestion(chatId: string, state: CardState): void {
-    const pending = this.pendingBetweenTurnQuestions.get(chatId);
-    if (!pending) return;
-    this.pendingBetweenTurnQuestions.delete(chatId);
-    if (pending.timeoutId) clearTimeout(pending.timeoutId);
-    void this.finalizeBetweenTurnQuestionCard(pending.cardMessageId, state);
   }
 
   private parseQuestionAnswer(
@@ -1016,418 +591,11 @@ export class MessageBridge {
     return selected.length > 0 ? Array.from(new Set(selected)).join(', ') : trimmed;
   }
 
-  private autoAnswerBetweenTurnQuestion(chatId: string): void {
-    const pending = this.pendingBetweenTurnQuestions.get(chatId);
-    if (!pending) return;
-
-    this.logger.warn({ chatId, toolUseId: pending.toolUseId }, 'between-turn question timeout, auto-answering remaining questions');
-    this.pendingBetweenTurnQuestions.delete(chatId);
-    if (pending.timeoutId) clearTimeout(pending.timeoutId);
-
-    for (let i = pending.currentQuestionIndex; i < pending.questions.length; i++) {
-      const question = pending.questions[i];
-      if (!pending.collectedAnswers[question.question]) {
-        pending.collectedAnswers[question.question] = '用户未及时回复，请自行判断继续';
-      }
-    }
-
-    const executor = this.persistentRegistry?.peek(chatId);
-    if (executor) {
-      try {
-        executor.resolveQuestion(pending.toolUseId, pending.collectedAnswers);
-      } catch (err) {
-        this.logger.error({ err, chatId, toolUseId: pending.toolUseId }, 'MessageBridge: timeout resolveQuestion threw');
-      }
-    }
-
-    void this.finalizeBetweenTurnQuestionCard(pending.cardMessageId, {
-      status: 'error',
-      userPrompt: 'Question',
-      responseText: '_用户未及时回复，已自动跳过_',
-      toolCalls: [],
-      errorMessage: 'Timed out waiting for answer',
-    });
-  }
-
   /**
-   * Treat the user's typed reply as the answer to a pending between-turn
-   * question. Routes through {@link PersistentClaudeExecutor.resolveQuestion}
-   * so the AskUserQuestion PreToolUse hook unblocks and the SDK proceeds.
-   * Returns true if the message was consumed as an answer (caller should
-   * NOT continue to executeQuery).
+   * No-op kept for CommandHandler signature compatibility.
    */
-  private async tryHandleBetweenTurnQuestionReply(msg: IncomingMessage): Promise<boolean> {
-    const { chatId, text, imageKey } = msg;
-    const pending = this.pendingBetweenTurnQuestions.get(chatId);
-    if (!pending) return false;
-
-    // Image-only reply isn't a valid answer; nudge the user.
-    if (imageKey && !text.trim()) {
-      await this.sender.sendText(chatId, '请用文字回复问题卡片中的选项编号或自定义答案。');
-      return true;
-    }
-
-    const trimmed = text.trim();
-    const currentQ = pending.questions[pending.currentQuestionIndex];
-    if (!currentQ) return true;
-    const answerText = this.parseQuestionAnswer(trimmed, currentQ);
-
-    // Key by `question` text (NOT header) — required by the SDK's
-    // AskUserQuestionOutput schema. See handleAnswer for the long-form
-    // comment on the same gotcha.
-    pending.collectedAnswers[currentQ.question] = answerText;
-
-    if (pending.currentQuestionIndex + 1 < pending.questions.length) {
-      pending.currentQuestionIndex++;
-      if (pending.timeoutId) clearTimeout(pending.timeoutId);
-      pending.timeoutId = setTimeout(() => {
-        this.autoAnswerBetweenTurnQuestion(chatId);
-      }, QUESTION_TIMEOUT_MS);
-
-      const nextQ = pending.questions[pending.currentQuestionIndex];
-      const displayQuestion: PendingQuestion = {
-        toolUseId: pending.toolUseId,
-        questions: [nextQ],
-      };
-      const progress = ` (${pending.currentQuestionIndex + 1}/${pending.questions.length})`;
-      await this.finalizeBetweenTurnQuestionCard(pending.cardMessageId, {
-        status: 'waiting_for_input',
-        userPrompt: `Question${progress}`,
-        responseText: `> **Reply:** ${answerText}`,
-        toolCalls: [],
-        pendingQuestion: displayQuestion,
-      });
-      return true;
-    }
-
-    const executor = this.persistentRegistry?.peek(chatId);
-    if (!executor) {
-      this.logger.warn(
-        { chatId, toolUseId: pending.toolUseId },
-        'MessageBridge: between-turn answer arrived but executor is gone; dropping',
-      );
-      this.pendingBetweenTurnQuestions.delete(chatId);
-      await this.finalizeBetweenTurnQuestionCard(pending.cardMessageId, {
-        status: 'error',
-        userPrompt: 'Question',
-        responseText: '_Question canceled — agent session ended._',
-        toolCalls: [],
-      });
-      return true;
-    }
-
-    this.pendingBetweenTurnQuestions.delete(chatId);
-    if (pending.timeoutId) clearTimeout(pending.timeoutId);
-    try {
-      executor.resolveQuestion(pending.toolUseId, pending.collectedAnswers);
-    } catch (err) {
-      this.logger.error({ err, chatId, toolUseId: pending.toolUseId }, 'MessageBridge: resolveQuestion threw');
-    }
-    this.logger.info(
-      { chatId, toolUseId: pending.toolUseId, answer: answerText },
-      'MessageBridge: resolved between-turn question',
-    );
-
-    await this.finalizeBetweenTurnQuestionCard(pending.cardMessageId, {
-      status: 'complete',
-      userPrompt: 'Question',
-      responseText: `> **Reply:** ${Object.values(pending.collectedAnswers).join(', ')}`,
-      toolCalls: [],
-    });
-    this.recentQuestionCard.set(chatId, { cardMessageId: pending.cardMessageId, at: Date.now() });
-    return true;
-  }
-
-  /**
-   * Buffer a spontaneous message and (re)arm the coalesce timer. We extract
-   * just the human-readable bits — assistant text and tool_use intent —
-   * skipping noisy stream events.
-   *
-   * `result`-type messages are intentionally NOT snippeted: the SDK's
-   * `result.result` field is almost always a verbatim echo of the previous
-   * assistant text block, so emitting it would mean every spontaneous burst
-   * shows the same content twice in the card (once with no prefix from the
-   * assistant message, once with a 🤖 prefix from the result). Skipping
-   * result here removes that duplication.
-   */
-  private handleSpontaneousMessage(chatId: string, msg: unknown): void {
-    const snippet = extractSpontaneousSnippet(msg);
-    // Tool/system events without text aren't worth a card.
-    if (!snippet) return;
-
-    let buf = this.spontaneousBuffers.get(chatId);
-    if (!buf) {
-      buf = {
-        teamState: { teammates: [], tasks: [] },
-        snippets: [],
-        timer: setTimeout(() => {
-          void this.flushSpontaneous(chatId);
-        }, SPONTANEOUS_COALESCE_MS),
-      };
-      this.spontaneousBuffers.set(chatId, buf);
-    }
-    buf.snippets.push(snippet);
-    // Cap to prevent runaway growth in a single window
-    if (buf.snippets.length > 25) buf.snippets.splice(0, buf.snippets.length - 25);
-  }
-
-  /**
-   * Flush any accumulated spontaneous activity for chatId as a single
-   * "agent activity" Feishu card. No-op if buffer is empty or there's
-   * an active user turn (we'd rather merge into the live card than spam).
-   *
-   * Uses the `agent_activity` status, which renders a blue header with
-   * an "Agent activity" title — that's the entire visual signal that
-   * this is a between-turn burst, not a normal "complete" reply.
-   * Earlier versions used `status: 'complete'` (green) plus an italic
-   * body caption, but users found the caption ugly and the green color
-   * indistinguishable from a regular turn.
-   */
-  private async flushSpontaneous(chatId: string): Promise<void> {
-    const buf = this.spontaneousBuffers.get(chatId);
-    if (!buf) return;
-    this.spontaneousBuffers.delete(chatId);
-    clearTimeout(buf.timer);
-
-    // If a user turn just started, drop the spontaneous batch — its content
-    // is about to land in the live card anyway.
-    if (this.isChatBusy(chatId)) {
-      this.logger.debug({ chatId, snippetCount: buf.snippets.length }, 'MessageBridge: drop spontaneous (active turn)');
-      return;
-    }
-
-    // Nothing user-meaningful to surface — buffer might exist because a
-    // teammate ping landed but extractSpontaneousSnippet filtered all of
-    // its blocks (e.g. tool-only burst). Silently skip the card.
-    if (buf.snippets.length === 0) {
-      this.logger.debug({ chatId }, 'MessageBridge: drop spontaneous (no text snippets)');
-      return;
-    }
-
-    const responseText = formatSpontaneousCardBody(buf.snippets);
-
-    const card: CardState = {
-      status: 'agent_activity',
-      userPrompt: '(agent activity)',
-      responseText,
-      toolCalls: [],
-      teamState: buf.teamState,
-    };
-    try {
-      await this.sender.sendCard(chatId, card);
-      this.logger.info({ chatId, snippetCount: buf.snippets.length }, 'MessageBridge: sent spontaneous card');
-    } catch (err) {
-      this.logger.warn({ err, chatId }, 'MessageBridge: failed to send spontaneous card');
-    }
-  }
-
-  /**
-   * Render an SDK-initiated continuation turn as a fresh streaming card —
-   * the same blue → green lifecycle a user-prompted turn produces, NOT the
-   * coalesced "agent activity" card.
-   *
-   * Trigger: a `run_in_background` Bash command (or other deferred tool)
-   * settled, causing the SDK to inject a `<task-notification>` user message;
-   * the persistent executor's consumeLoop classified that burst as
-   * `continuation` and emitted this handle. Semantically the burst is the
-   * main agent continuing its work, so it should look like a normal reply.
-   *
-   * Lifecycle:
-   *   - send initial thinking card
-   *   - stream the handle, updating the card on each delta via RateLimiter
-   *   - finalize via sendFinalCard once a `result` arrives (or the executor
-   *     is torn down — abort flips the card to error)
-   *
-   * Concurrency:
-   *   - tracked in {@link continuationTasks} (NOT {@link runningTasks}), so
-   *     a user message arriving mid-continuation still queues / runs via
-   *     the normal executeQuery path — the two render side-by-side as
-   *     separate cards.
-   *   - at most one continuation card per chatId at a time; if one is
-   *     already in flight, the second arrival is logged and dropped (the
-   *     SDK opens one continuation turn per task-notification burst, so
-   *     overlap is unusual but possible if two background tasks settle
-   *     simultaneously — we accept dropping the second card's chrome since
-   *     the active card's stream still receives that burst's messages).
-   */
-  private async handleContinuationTurn(chatId: string, handle: ExecutionHandle): Promise<void> {
-    if (this.continuationTasks.has(chatId)) {
-      // Rare but possible — log and drain silently so the SDK turn still
-      // terminates. The visible signal is already on the in-flight card.
-      this.logger.warn({ chatId }, 'MessageBridge: continuation turn already in flight — draining new handle');
-      try {
-        for await (const _msg of handle.stream) {
-          // drop
-        }
-      } catch (err) {
-        this.logger.debug({ err, chatId }, 'MessageBridge: drained extra continuation handle');
-      }
-      return;
-    }
-
-    const displayPrompt = '(agent continuation: background task return)';
-    const processor = new StreamProcessor(displayPrompt);
-    const rateLimiter = new RateLimiter(1500);
-    const abortController = new AbortController();
-    const session = this.sessionManager.getSession(chatId);
-    const activeGoal = session.activeGoal;
-
-    const initialState: CardState = {
-      status: 'thinking',
-      userPrompt: displayPrompt,
-      responseText: '',
-      toolCalls: [],
-      goalCondition: activeGoal,
-    };
-
-    const messageId = await this.sender.sendCard(chatId, initialState);
-    if (!messageId) {
-      this.logger.warn({ chatId }, 'MessageBridge: failed to send continuation initial card');
-      // Drain stream so the SDK turn still completes cleanly
-      try { for await (const _msg of handle.stream) { /* drop */ } } catch { /* ignore */ }
-      try { handle.finish(); } catch { /* ignore */ }
-      return;
-    }
-
-    this.continuationTasks.set(chatId, {
-      abortController,
-      cardMessageId: messageId,
-      turnId: (handle as unknown as { turnId?: string }).turnId ?? 'continuation',
-    });
-    this.logger.info({ chatId, messageId }, 'MessageBridge: continuation card opened');
-
-    let lastState: CardState = initialState;
-    const outputsDir = this.outputsManager.prepareDir(chatId);
-    // Set of pending AskUserQuestion toolUseIds we've already surfaced on
-    // this stream — prevents re-sending the question card on every delta
-    // while the same question is still waiting for an answer.
-    const surfacedQuestionIds = new Set<string>();
-
-    try {
-      for await (const message of handle.stream) {
-        if (abortController.signal.aborted) break;
-        const state = processor.processMessage(message);
-        if (activeGoal) state.goalCondition = activeGoal;
-        lastState = state;
-
-        // AskUserQuestion during a continuation turn: route through the
-        // same standalone-question-card path used between turns. The
-        // continuation stream stays open (the SDK hook is awaiting
-        // resolveQuestion) — we just surface the question on its own card
-        // and replace the in-card response with a pointer note. When the
-        // user replies, handleMessage routes the answer via
-        // tryHandleBetweenTurnQuestionReply → executor.resolveQuestion,
-        // which unblocks the hook and the continuation stream continues.
-        if (state.status === 'waiting_for_input' && state.pendingQuestion) {
-          const q = state.pendingQuestion;
-          // PTY backend: AskUserQuestion blocks before flushing its jsonl
-          // record, so it's surfaced from the SCREEN by the executor's
-          // interactive-tool watcher the moment the menu renders. The record
-          // only reaches THIS stream AFTER the user already answered (the
-          // flush), so surfacing here would be a post-answer duplicate card.
-          // Skip it (the synthetic-id watcher path owns AUQ on PTY).
-          if (this.config.claude.backend !== 'pty' && !surfacedQuestionIds.has(q.toolUseId)) {
-            surfacedQuestionIds.add(q.toolUseId);
-            await rateLimiter.flush();
-            // Main card pointer note, mirroring runOneTurn's runtime hint.
-            const hint = '_Waiting for your answer to the question card below…_';
-            const hintedState: CardState = {
-              ...state,
-              pendingQuestion: undefined,
-              responseText: state.responseText
-                ? state.responseText + '\n\n' + hint
-                : hint,
-            };
-            try {
-              await this.sender.updateCard(messageId, hintedState);
-            } catch (err) {
-              this.logger.warn({ err, chatId }, 'MessageBridge: continuation hint update failed');
-            }
-            // Surface the question on its own card via the shared between-
-            // turn pipeline. Re-uses pendingBetweenTurnQuestions bookkeeping
-            // so handleMessage's reply-interception path Just Works.
-            await this.handleBetweenTurnQuestion(chatId, {
-              toolUseId: q.toolUseId,
-              questions: q.questions,
-            });
-          }
-          continue;
-        }
-
-        if (state.status === 'complete' || state.status === 'error') break;
-        rateLimiter.schedule(() => {
-          if (!abortController.signal.aborted) {
-            this.sender.updateCard(messageId, this.enrichWithAgentTeams(state, chatId));
-          }
-        });
-      }
-      await rateLimiter.cancelAndWait();
-
-      if (lastState.status !== 'complete' && lastState.status !== 'error') {
-        if (abortController.signal.aborted) {
-          lastState = { ...lastState, status: 'error', errorMessage: 'Continuation interrupted (executor released)' };
-        } else if (lastState.responseText) {
-          lastState = { ...lastState, status: 'complete' };
-        } else {
-          lastState = { ...lastState, status: 'error', errorMessage: 'Continuation ended unexpectedly' };
-        }
-      }
-
-      await this.sendFinalCard(messageId, lastState, chatId);
-      // Intentionally NO sendCompletionNotice here. Continuation turns are
-      // between-turn agent activity the user didn't initiate — the card
-      // itself (blue → green lifecycle, complete with timestamps in the
-      // footer) is enough signal. A separate "✅ Done" push for every
-      // background-task return would be noise; the user only opted into
-      // pushes for the work they explicitly asked for.
-      // Output files still get sent — agent may have produced artifacts
-      // in the bash background task whose summary triggered this.
-      await this.outputHandler.sendOutputFiles(chatId, outputsDir, processor, lastState);
-    } catch (err: any) {
-      this.logger.error({ err, chatId }, 'MessageBridge: continuation stream errored');
-      const errorState: CardState = {
-        ...lastState,
-        status: 'error',
-        errorMessage: err?.message || 'Continuation failed',
-      };
-      try { await rateLimiter.cancelAndWait(); } catch { /* ignore */ }
-      try { await this.sendFinalCard(messageId, errorState, chatId); } catch { /* ignore */ }
-    } finally {
-      try { handle.finish(); } catch { /* ignore */ }
-      if (this.continuationTasks.get(chatId)?.cardMessageId === messageId) {
-        this.continuationTasks.delete(chatId);
-      }
-      try { this.outputsManager.cleanup(outputsDir); } catch { /* ignore */ }
-    }
-  }
-
-  /**
-   * Get the registry if persistent mode is enabled AND the registry has
-   * already been created. Used for read-only inspection (e.g. observability).
-   */
-  getPersistentRegistry(): ExecutorRegistry | null {
-    return this.persistentRegistry;
-  }
-
-  /**
-   * Shut down all persistent executors. Called on bot shutdown so the
-   * underlying Claude processes (and any teammates) terminate cleanly.
-   */
-  async shutdownPersistentExecutors(reason: string = 'bot-shutdown'): Promise<void> {
-    if (this.persistentRegistry) {
-      await this.persistentRegistry.shutdownAll(reason);
-    }
-  }
-
-  /**
-   * Stage 3b — release a single chat's persistent executor (graceful
-   * shutdown + remove from pool). Used by /reset to discard any teammates
-   * / background tasks tied to the old session before starting fresh.
-   * No-op if persistent mode is off or chat has no executor.
-   */
-  async releaseChatExecutor(chatId: string, reason: string = 'reset'): Promise<void> {
-    if (!this.persistentRegistry) return;
-    await this.persistentRegistry.release(chatId, reason);
+  async releaseChatExecutor(_chatId: string, _reason: string = 'reset'): Promise<void> {
+    return;
   }
 
   /**
@@ -1452,32 +620,21 @@ export class MessageBridge {
         apiKey: this.config.kimi?.apiKey,
       });
     }
-    if (engineName !== 'claude') return [];
-    return listClaudeSessions({
-      workingDirectory: session.workingDirectory,
-      currentSessionId: session.sessionId,
-    });
+    return [];
   }
 
   /**
    * Switch a chat into a previous engine session. Single source of truth for
    * the `/resume` swap (both the picker and the direct form route here):
    *   1. point the chat's sessionId at the chosen transcript,
-   *   2. zero the cumulative usage counters (they belonged to the old session),
-   *   3. release the persistent executor so the next turn re-acquires with
-   *      `claude --resume <sessionId>` (see runOneTurn:1318).
-   * The actual `--resume` happens lazily on the user's next message.
+   *   2. zero the cumulative usage counters (they belonged to the old session).
+   * The actual resume happens lazily on the user's next message.
    */
   async applyResume(chatId: string, sessionId: string): Promise<void> {
     const session = this.sessionManager.getSession(chatId);
     const engineName = session.engine ?? resolveEngineName(this.config);
     this.sessionManager.setSessionId(chatId, sessionId, engineName);
     this.sessionManager.resetUsage(chatId);
-    try {
-      await this.releaseChatExecutor(chatId, 'resume-command');
-    } catch (err) {
-      this.logger.warn({ err, chatId }, 'applyResume: failed to release persistent executor');
-    }
     this.logger.info(
       { chatId, engine: engineName, sessionId: sessionId.slice(0, 8) },
       'MessageBridge: resumed session',
@@ -1485,25 +642,7 @@ export class MessageBridge {
   }
 
   /**
-   * Start one Claude turn for a chat, honouring the persistent-executor flag.
-   *
-   * This is the **single chokepoint** for spawning a turn — initial-turn paths
-   * AND every retry path (stale-session / context-overflow / catch) must call
-   * this method. Previously, the 5 retry sites bypassed
-   * {@link getOrCreateRegistry} and went straight to the chat executor
-   * even in persistent mode. The result: the persistent process kept running
-   * with its stale resume-sessionId mapping while the user's new turn happened
-   * in a separate one-off subprocess. Teammates / /goal / /background that
-   * were the whole point of Stage 4 quietly disappeared mid-conversation.
-   *
-   * Per-turn options that the persistent executor cannot rebind (`maxTurns`,
-   * `allowedTools`) automatically fall back to the legacy spawn path here so
-   * callers don't have to think about it.
-   *
-   * When `freshSession: true`, in persistent mode we explicitly release the
-   * current executor first — its `start()` was bound to the now-stale
-   * sessionId, so `acquire()` would otherwise hand back the same broken
-   * instance.
+   * Start one turn for a chat. Single chokepoint for initial turns and retries.
    */
   private async runOneTurn(
     chatId: string,
@@ -1524,37 +663,6 @@ export class MessageBridge {
     },
   ): Promise<ExecutionHandle> {
     const session = this.sessionManager.getSession(chatId);
-    // Persistent only applies to Claude. Options that need per-turn binding
-    // (maxTurns / allowedTools) aren't plumbed through the persistent path yet,
-    // so fall back to legacy spawn when they're present — matches the gating
-    // that {@link executeApiTask} previously did inline.
-    const usePersistent =
-      this.isPersistentExecutorEnabled() &&
-      engineName === 'claude' &&
-      opts.maxTurns === undefined &&
-      opts.allowedTools === undefined;
-
-    if (usePersistent) {
-      if (opts.freshSession) {
-        try {
-          await this.releaseChatExecutor(chatId, 'retry-fresh-session');
-        } catch (err) {
-          this.logger.warn({ err, chatId }, 'runOneTurn: failed to release persistent executor before retry');
-        }
-      }
-      const exec = await this.getOrCreateRegistry().acquire(chatId, {
-        cwd: opts.cwd,
-        resumeSessionId: opts.freshSession ? undefined : session.sessionId,
-        onTeamEvent: opts.onTeamEvent,
-        model: opts.model,
-        apiContext: opts.apiContext,
-        outputsDir: opts.outputsDir,
-      });
-      // TurnHandle is structurally compatible with ExecutionHandle (stream,
-      // sendAnswer, resolveQuestion, finish) — see persistent-executor.ts.
-      return exec.nextTurn(opts.prompt) as unknown as ExecutionHandle;
-    }
-
     return this.executorForEngine(chatId, engineName).startExecution({
       prompt: opts.prompt,
       cwd: opts.cwd,
@@ -1652,16 +760,7 @@ export class MessageBridge {
   }
 
   /**
-   * Mirror Claude /goal state into our SessionManager so the Feishu card
-   * can display a persistent "🎯 Goal" badge across turns. The actual goal
-   * mechanism (multi-turn loop with fast-model evaluator) runs inside Claude
-   * Code via a session-scoped Stop hook — we only mirror the condition text.
-   *
-   * Recognized inputs:
-   *   /goal                            → status query (no mutation)
-   *   /goal <condition>                → set goal
-   *   /goal clear|stop|off|reset|none|cancel
-   *                                    → clear goal (per Claude docs aliases)
+   * Process queued messages for a chat once the current task finishes.
    */
   private processQueue(chatId: string): void {
     if (this.restartQuiesceRequestId) return;
@@ -1725,7 +824,7 @@ export class MessageBridge {
     await this.handleAnswer(syntheticMsg, task);
   }
 
-  private async tryHandleSessionCompaction(msg: IncomingMessage, engineName: 'claude' | 'codex' = 'codex'): Promise<boolean> {
+  private async tryHandleSessionCompaction(msg: IncomingMessage): Promise<boolean> {
     const match = msg.text.trim().match(/^\/(compact)(?:\s+([\s\S]*))?$/i);
     if (!match) return false;
     const { chatId } = msg;
@@ -1736,11 +835,7 @@ export class MessageBridge {
       await notice('请使用纯文本命令', '直接发送 /compact，不要附加图片或文件。');
       return true;
     }
-    if (engineName === 'claude' && (!this.isPersistentExecutorEnabled() || this.config.claude.backend === 'sdk')) {
-      await notice('Claude Code 功能未启用', '压缩和插话需要默认的持久 PTY 后端。');
-      return true;
-    }
-    const executor = this.executorForEngine(chatId, engineName);
+    const executor = this.executorForEngine(chatId, 'codex');
     if (argument) {
       await notice('压缩用法', '直接发送 /compact，目前不接受额外参数。');
       return true;
@@ -1762,13 +857,7 @@ export class MessageBridge {
     try {
       await notice('正在压缩上下文', '保留当前会话 ID，压缩完成后可继续对话。可用 /stop 取消。', 'blue');
       if (task.abortController.signal.aborted) return true;
-      handle = engineName === 'claude'
-        ? await this.runOneTurn(chatId, 'claude', {
-          prompt: '/compact', cwd: session.workingDirectory, model: session.model,
-          abortController: task.abortController, outputsDir: this.outputsManager.prepareDir(chatId),
-          apiContext: { botName: this.config.name, chatId, sessionId: session.sessionId },
-        })
-        : executor.compact!({
+      handle = executor.compact!({
         prompt: '', cwd: session.workingDirectory, sessionId: session.sessionId,
         model: session.model, reasoningEffort: session.reasoningEffort,
         abortController: task.abortController, apiContext: { botName: this.config.name, chatId },
@@ -1798,14 +887,14 @@ export class MessageBridge {
     return true;
   }
 
-  private async tryHandleSessionSteering(msg: IncomingMessage, engineName: 'claude' | 'codex' = 'codex'): Promise<boolean> {
+  private async tryHandleSessionSteering(msg: IncomingMessage): Promise<boolean> {
     const match = msg.text.trim().match(/^\/(append|steer)(?:\s+([\s\S]*))?$/i);
     if (!match) return false;
     const { chatId } = msg;
     const argument = match[2]?.trim() ?? '';
     const notice = (title: string, body: string, color: 'blue' | 'orange' | 'green' | 'red' = 'orange') =>
       this.sender.sendTextNotice(chatId, title, body, color);
-    if (engineName === 'codex' && this.config.codex?.transport !== 'app-server') {
+    if (this.config.codex?.transport !== 'app-server') {
       await notice('Codex 功能未启用', '当前机器人使用 exec 模式。需要启用 codex.transport = app-server 才能插话。');
       return true;
     }
@@ -1813,14 +902,9 @@ export class MessageBridge {
       await notice('请使用纯文本命令', '/append 目前只支持文字；图片和文件请作为普通消息发送。');
       return true;
     }
-    if (engineName === 'claude' && (!this.isPersistentExecutorEnabled() || this.config.claude.backend === 'sdk')) {
-      await notice('Claude Code 功能未启用', '压缩和插话需要默认的持久 PTY 后端。');
-      return true;
-    }
-    const executor = this.executorForEngine(chatId, engineName);
-    const claude = engineName === 'claude' ? this.persistentRegistry?.peek(chatId) : undefined;
-    const canSteer = () => engineName === 'claude' ? claude?.canSteer() : executor.canSteer?.(chatId);
-    const steer = (text: string) => engineName === 'claude' ? claude!.steer(text) : executor.steer!(chatId, text);
+    const executor = this.executorForEngine(chatId, 'codex');
+    const canSteer = () => executor.canSteer?.(chatId);
+    const steer = (text: string) => executor.steer!(chatId, text);
     if (!argument) {
       await notice('插话用法', '在机器人正在工作时发送 /append 补充指示（/steer 同义）。普通消息仍会排队。');
     } else if (!this.isChatBusy(chatId) || !canSteer()) {
@@ -1859,7 +943,7 @@ export class MessageBridge {
     }
 
     // Feishu users often type command names without the leading slash. Treat
-    // an exact bare "reset" as /reset so it can abort a running PTY turn and
+    // an exact bare "reset" as /reset so it can abort a running turn and
     // clear the session instead of being queued behind the old task.
     if (text.trim().toLowerCase() === 'reset') {
       this.shadowMode.stop(chatId);
@@ -1876,18 +960,17 @@ export class MessageBridge {
       if (await this.slashPickers.tryOpen(msg)) return;
 
       const activeEngine = this.sessionManager.getSession(chatId).engine ?? resolveEngineName(this.config);
-      if ((activeEngine === 'codex' || activeEngine === 'claude') && await this.tryHandleSessionCompaction(msg, activeEngine)) return;
-      if ((activeEngine === 'codex' || activeEngine === 'claude') && await this.tryHandleSessionSteering(msg, activeEngine)) return;
+      if (activeEngine === 'codex' && await this.tryHandleSessionCompaction(msg)) return;
+      if (activeEngine === 'codex' && await this.tryHandleSessionSteering(msg)) return;
       if (activeEngine === 'codex' && await this.codexCommands.tryHandleBridgeCommand(msg)) return;
 
       const handled = await this.commandHandler.handle(msg);
       if (handled) return;
 
-      // Mirror /goal state locally so the card can show a persistent badge
-      // across turns. The actual goal mechanism still runs inside Claude Code.
+      // Mirror /goal state locally so the card can show a persistent badge across turns.
       this.codexCommands.mirrorGoalCommand(chatId, text);
 
-      // Unrecognized /xxx command — pass through to Claude
+      // Unrecognized /xxx command — pass through to the active engine
       if (this.isChatBusy(chatId)) {
         await this.sender.sendTextNotice(
           chatId,
@@ -1903,22 +986,8 @@ export class MessageBridge {
 
     this.shadowMode.observeInbound(msg);
 
-    // Between-turn AskUserQuestion reply — must run BEFORE the
-    // running-task / queue branches below, because no `runningTasks` entry
-    // exists for between-turn questions (they fire from the persistent
-    // executor outside of any user-initiated turn). If we let the message
-    // fall through, it would spawn a fresh turn that immediately blocks on
-    // the still-hanging hook for 6 minutes. See:
-    // [[bug_feishu_v2_mobile_action_buttons]] history and
-    // PersistentClaudeExecutor.askUserQuestionHook.
     // Reply to a client-side slash-command picker (e.g. the /effort card).
-    // Must run before the between-turn reply check (same rationale: no
-    // runningTasks entry exists) — it re-injects `<command> <choice>`.
     if (await this.slashPickers.tryHandleReply(msg)) {
-      return;
-    }
-
-    if (await this.tryHandleBetweenTurnQuestionReply(msg)) {
       return;
     }
 
@@ -2022,7 +1091,7 @@ export class MessageBridge {
       answerText = trimmed;
     }
 
-    // Store answer for this question. The Claude Agent SDK's
+    // Store answer for this question. The engine's
     // AskUserQuestionOutput schema (sdk-tools.d.ts) keys answers by the
     // QUESTION TEXT, not the header — the docstring on the `answers` field
     // says "question text -> answer string". Using header as the key produces
@@ -2297,7 +1366,7 @@ export class MessageBridge {
     const enginePromptText = normalizePromptForEngine(text, activeEngine);
 
     // Prepare downloads directory (bot-isolated)
-    const downloadsDir = path.join(this.config.claude.downloadsDir, createHash('sha256').update(chatId).digest('hex'));
+    const downloadsDir = path.join(this.config.runtime.downloadsDir, createHash('sha256').update(chatId).digest('hex'));
     fs.mkdirSync(downloadsDir, { recursive: true });
 
     // Handle image download if present
@@ -2413,7 +1482,7 @@ export class MessageBridge {
     const rateLimiter = new RateLimiter(1500);
 
     // Forward-declare runningTask so the team-event callback can read it
-    // before the assignment below — hooks fire from the spawned Claude
+    // before the assignment below — hooks fire from the spawned
     // process at arbitrary points, not at construction time. Only assigned
     // once; `let` is required because `const` cannot be uninitialised.
     // eslint-disable-next-line prefer-const
@@ -2461,7 +1530,7 @@ export class MessageBridge {
     }
 
     // All turn-starting paths (initial + retry) route through runOneTurn so
-    // persistent mode is enforced consistently and stale-session retries
+    // stale-session retries go through the same path
     // properly release the bound executor before reacquiring.
     let executionHandle: ExecutionHandle;
     try {
@@ -2560,17 +1629,6 @@ export class MessageBridge {
 
         // Check if we hit a waiting_for_input state
         if (state.status === 'waiting_for_input' && state.pendingQuestion) {
-          // PTY backend: the AskUserQuestion menu blocks before flushing its
-          // jsonl record, so it's surfaced from the SCREEN by the executor's
-          // interactive-tool watcher the moment the menu renders. The tool_use
-          // record only reaches THIS stream AFTER the user already answered (the
-          // flush), so surfacing it here would be a post-answer DUPLICATE card.
-          // The synthetic-id watcher path owns AUQ on PTY — just clear and skip.
-          // (Mirrors the continuation-stream guard above.)
-          if (this.config.claude.backend === 'pty') {
-            processor.clearPendingQuestion();
-            continue;
-          }
           // Only initialize tracking when we see a NEW question call (different toolUseId).
           // Multi-question calls (same toolUseId, advance currentQuestionIndex) reuse the
           // already-sent question card via updateQuestionCard below.
@@ -2668,12 +1726,7 @@ export class MessageBridge {
         for (const tool of sdkTools) {
           this.logger.info({ chatId, toolName: tool.name, toolUseId: tool.toolUseId }, 'Detected SDK-handled tool');
           if (tool.name === 'ExitPlanMode') {
-            // Skip if the approval flow already showed this plan up-front.
-            if (this.exitPlanCardsShown.delete(chatId)) {
-              this.logger.debug({ chatId, toolUseId: tool.toolUseId }, 'Plan already shown via approval card; skipping duplicate');
-            } else {
-              await this.sendPlanContent(chatId, processor, state);
-            }
+            await this.sendPlanContent(chatId, processor, state);
           }
         }
 
@@ -2713,19 +1766,19 @@ export class MessageBridge {
           lastState = {
             ...lastState,
             status: lastState.responseText ? 'complete' : 'error',
-            errorMessage: lastState.responseText ? undefined : 'Claude session ended unexpectedly',
+            errorMessage: lastState.responseText ? undefined : 'Agent session ended unexpectedly',
           };
         }
       }
 
-      // Auto-retry with fresh session when Claude can't find the conversation
+      // Auto-retry with fresh session when the engine can't find the conversation
       if (lastState.status === 'error' && isStaleSessionError(lastState.errorMessage) && session.sessionId) {
         this.logger.info({ chatId }, 'Stale session detected, retrying with fresh session');
         this.sessionManager.resetSession(chatId);
         lastState = { ...lastState, status: 'running', errorMessage: undefined };
         await this.sender.updateCard(messageId, { ...lastState, responseText: '_Session expired, retrying..._' });
 
-        // Retry via the shared chokepoint so the persistent executor is
+        // Retry via the shared chokepoint with a fresh session
         // released-then-reacquired (its start() is bound to the now-stale
         // sessionId; without release, acquire would return the same broken
         // instance).
@@ -2818,7 +1871,7 @@ export class MessageBridge {
         durationMs,
       });
 
-      // Send any output files produced by Claude
+      // Send any output files produced by the agent
       await this.outputHandler.sendOutputFiles(chatId, outputsDir, processor, lastState);
       this.codexCommands.maybeScheduleGoalContinuation(
         msg,
@@ -2828,9 +1881,9 @@ export class MessageBridge {
         codexGoalMaxIterations,
       );
     } catch (err: any) {
-      this.logger.error({ err, chatId, userId }, 'Claude execution error');
+      this.logger.error({ err, chatId, userId }, 'Agent execution error');
 
-      // Auto-retry with fresh session when Claude can't find the conversation or context overflows
+      // Auto-retry with fresh session when the engine can't find the conversation or context overflows
       const errMsg: string = err.message || '';
       if ((isStaleSessionError(errMsg) || isContextOverflowError(errMsg)) && session.sessionId) {
         const isOverflow = isContextOverflowError(errMsg);
@@ -3061,11 +2114,11 @@ export class MessageBridge {
       }
     };
 
-    // Persistent vs legacy executor — see executeQuery for the same pattern.
-    // API task path also honors the feature flag, but only for Claude engine
+    // Run via the shared turn chokepoint — see executeQuery for the same pattern.
+    // API task path shares the same execution options handling.
     // and only when no per-turn maxTurns/allowedTools overrides are supplied
     // (those mid-stream knobs are baked into the legacy executor's per-turn
-    // options; persistent executor would need additional plumbing to apply
+    // Per-turn options like maxTurns / allowedTools are forwarded directly.
     // them per-turn — runOneTurn falls back to legacy spawn automatically
     // when those are set.
     let executionHandle: ExecutionHandle;
@@ -3189,11 +2242,7 @@ export class MessageBridge {
         for (const tool of sdkTools) {
           this.logger.info({ chatId, toolName: tool.name, toolUseId: tool.toolUseId }, 'API task: detected SDK-handled tool');
           if (tool.name === 'ExitPlanMode' && sendCards) {
-            if (this.exitPlanCardsShown.delete(chatId)) {
-              this.logger.debug({ chatId, toolUseId: tool.toolUseId }, 'Plan already shown via approval card; skipping duplicate');
-            } else {
-              await this.sendPlanContent(chatId, processor, state);
-            }
+            await this.sendPlanContent(chatId, processor, state);
           }
         }
 
@@ -3222,12 +2271,12 @@ export class MessageBridge {
           lastState = {
             ...lastState,
             status: lastState.responseText ? 'complete' : 'error',
-            errorMessage: lastState.responseText ? undefined : 'Claude session ended unexpectedly',
+            errorMessage: lastState.responseText ? undefined : 'Agent session ended unexpectedly',
           };
         }
       }
 
-      // Auto-retry with fresh session when Claude can't find the conversation or context overflows
+      // Auto-retry with fresh session when the engine can't find the conversation or context overflows
       if (lastState.status === 'error' && (isStaleSessionError(lastState.errorMessage) || isContextOverflowError(lastState.errorMessage)) && session.sessionId) {
         const isOverflow = isContextOverflowError(lastState.errorMessage);
         this.logger.info({ chatId, isOverflow }, isOverflow ? 'API task: context overflow, retrying with fresh session' : 'API task: stale session detected, retrying with fresh session');
@@ -3305,7 +2354,7 @@ export class MessageBridge {
     } catch (err: any) {
       this.logger.error({ err, chatId, userId }, 'API task execution error');
 
-      // Auto-retry with fresh session when Claude can't find the conversation or context overflows
+      // Auto-retry with fresh session when the engine can't find the conversation or context overflows
       const errMsg: string = err.message || '';
       if ((isStaleSessionError(errMsg) || isContextOverflowError(errMsg)) && session.sessionId) {
         const isOverflow = isContextOverflowError(errMsg);
@@ -3443,13 +2492,13 @@ export class MessageBridge {
    * Only sends for tasks that took longer than 10 seconds.
    */
   /** Record session and messages in the cross-platform registry. */
-  private recordSession(chatId: string, prompt: string, responseText: string | undefined, claudeSessionId: string | undefined, costUsd: number | undefined, durationMs: number | undefined): void {
+  private recordSession(chatId: string, prompt: string, responseText: string | undefined, engineSessionId: string | undefined, costUsd: number | undefined, durationMs: number | undefined): void {
     if (!this.sessionRegistry) return;
     try {
       this.sessionRegistry.createOrUpdate({
         chatId,
         botName: this.config.name,
-        claudeSessionId,
+        engineSessionId,
         workingDirectory: this.sessionManager.getSession(chatId).workingDirectory,
         prompt,
         responseText,
@@ -3462,10 +2511,7 @@ export class MessageBridge {
   }
 
   /**
-   * Synchronous teardown of timers / buffers / in-flight tasks, returning the
-   * promise for the inherently-async part (persistent executor release). Both
-   * {@link destroy} (fire-and-forget) and {@link destroyAsync} (awaited) share
-   * this so the cleanup body lives in one place.
+   * Synchronous teardown of timers / buffers / in-flight tasks.
    */
   private teardownSync(): Promise<void> {
     this.shadowMode.destroy();
@@ -3482,63 +2528,22 @@ export class MessageBridge {
       this.logger.info({ chatId }, 'Aborted running task during shutdown');
     }
     this.runningTasks.clear();
-    // Abort any in-flight continuation cards too — their executors are
-    // about to be torn down by shutdownAll below.
-    for (const [chatId, cont] of this.continuationTasks) {
-      cont.abortController.abort();
-      this.logger.info({ chatId }, 'Aborted continuation task during shutdown');
-    }
-    this.continuationTasks.clear();
-    // Stop the periodic chatId cleanup sweep.
-    if (this.chatIdCleanupTimer) {
-      clearInterval(this.chatIdCleanupTimer);
-      this.chatIdCleanupTimer = undefined;
-    }
-    // Clear pending spontaneous-activity buffers (each holds a live coalesce
-    // timer) so neither the timers nor the accumulated state leak past shutdown.
-    for (const [, buf] of this.spontaneousBuffers) {
-      clearTimeout(buf.timer);
-    }
-    this.spontaneousBuffers.clear();
-    this.spontaneousSubscribed.clear();
-    // Clear any in-flight between-turn question timers + the per-chat card
-    // bookkeeping maps that are otherwise only freed on executor-removed.
-    for (const [, pending] of this.pendingBetweenTurnQuestions) {
-      if (pending.timeoutId) clearTimeout(pending.timeoutId);
-    }
-    this.pendingBetweenTurnQuestions.clear();
-    this.recentQuestionCard.clear();
-    this.exitPlanCardsShown.clear();
     for (const task of this.startingTasks.values()) task.abortController.abort();
     this.startingTasks.clear();
     this.messageQueues.clear();
     this.sessionManager.destroy();
-    // Tear down persistent executors (Stage 2). This is the one inherently
-    // async step: registry.shutdownAll awaits clean SDK/PTY process exit and
-    // flushes per-executor buffers. Return its promise so an awaiting caller
-    // (destroyAsync) can let in-flight teardown finish before the process
-    // exits; the legacy sync destroy() fire-and-forgets it.
-    if (this.persistentRegistry) {
-      return this.persistentRegistry.shutdownAll('bridge-destroy');
-    }
     return Promise.resolve();
   }
 
   /**
-   * Synchronous destroy (legacy). Clears all timers/buffers/tasks immediately
-   * and kicks off persistent-executor shutdown without awaiting it. Prefer
-   * {@link destroyAsync} on the real shutdown path so in-flight executor
-   * teardown isn't dropped by a fast process.exit().
+   * Synchronous destroy. Clears all timers/buffers/tasks immediately.
    */
   destroy(): void {
     void this.teardownSync();
   }
 
   /**
-   * Async destroy. Runs the same synchronous teardown, then awaits the
-   * inherently-async persistent-executor release so callers can guarantee
-   * in-flight work is flushed before exiting the process. Idempotent and safe
-   * to call in place of {@link destroy}.
+   * Async destroy. Runs the same synchronous teardown.
    */
   async destroyAsync(): Promise<void> {
     await this.teardownSync();

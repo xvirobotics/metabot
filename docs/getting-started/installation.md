@@ -7,8 +7,7 @@
 - Credentials for at least one engine and one chat channel
 - Linux/macOS for the complete signed-checksum personal-edition lifecycle
 
-Codex is the default engine. Kimi Code is a first-class alternative; Claude
-Code is an optional compatibility engine for existing workspaces.
+Codex is the default engine. Kimi Code is a first-class alternative. Claude Code support has been removed.
 
 ## One-Line Install
 
@@ -69,10 +68,6 @@ MetaBot uses Kimi Code's official loopback Server API, the same frontend
 contract used by Kimi's web UI. Legacy Python `kimi-cli --wire` integrations
 are not supported by this path.
 
-### Claude Code compatibility
-
-Install and run `claude login` only when an existing bot or workspace selects
-`"engine": "claude"`.
 
 ## Update
 

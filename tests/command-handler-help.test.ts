@@ -4,9 +4,8 @@ import type { IncomingMessage } from '../src/types.js';
 
 /**
  * /help is the single user-discoverable entry point for "what can this bot
- * do?". When new top-level commands ship — particularly Claude Code
- * built-ins that pass through (/goal, /background) — /help must mention
- * them or users have no way to find them short of reading the source.
+ * do?". When new top-level commands ship — including /goal and /background —
+ * /help must mention them or users have no way to find them short of reading the source.
  *
  * Test guards against the recurring regression: a major feature ships but
  * is invisible because /help wasn't updated. Treat a missing entry here
@@ -46,8 +45,8 @@ function buildHandler() {
   const handler = new CommandHandler(
     {
       name: 'test-bot',
-      engine: 'claude',
-      claude: { model: 'claude-fable-5' },
+      engine: 'codex',
+      codex: { model: 'gpt-6.1-sol' },
     } as any,
     { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as any,
     sender as any,
@@ -107,11 +106,8 @@ describe('CommandHandler /help', () => {
     expect(notices[0].title).toContain('Help');
   });
 
-  // Regression — /goal and /background are Claude Code built-ins that pass
-  // through to the agent. They are the user-visible surface for Agent Teams
-  // continuity and background tasks; not mentioning them = users never find
-  // them. Do not delete this assertion.
-  it('mentions Claude Code passthrough commands /goal and /background (regression)', async () => {
+  // Regression — /goal and /background are user-visible commands.
+  it('mentions /goal and /background (regression)', async () => {
     const { handler, notices } = buildHandler();
     await handler.handle(helpMessage());
     const body = notices[0].content;
@@ -125,12 +121,12 @@ describe('CommandHandler /help', () => {
     expect(handled).toBe(false);
   });
 
-  it('lists Fable 5 as the default Claude model option', async () => {
+  it('lists Codex models and engines without Claude', async () => {
     const { handler, notices } = buildHandler();
     await handler.handle({ ...helpMessage(), text: '/model list' });
     const body = notices[0].content;
-    expect(body).toContain('claude-fable-5');
-    expect(body).toContain('Fable 5');
-    expect(body).toContain('native 1M context');
+    expect(body).toContain('codex');
+    expect(body).toContain('kimi');
+    expect(body.toLowerCase()).not.toContain('claude');
   });
 });

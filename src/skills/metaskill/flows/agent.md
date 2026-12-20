@@ -10,29 +10,29 @@ Follow these steps precisely:
 
 Use the user's request as the starting point. If it's too vague, ask what the agent should do.
 
-Read any existing CLAUDE.md in the project root for project context:
+Read any existing AGENTS.md in the project root for project context:
 ```
-Read("CLAUDE.md") — if it exists
+Read("AGENTS.md") — if it exists
 ```
 
 Also check for existing agents to avoid conflicts:
 ```
-Glob(".claude/agents/*.md")
-Glob("~/.claude/agents/*.md")
+Glob(".agents/agents/*.md")
+Glob("~/.agents/agents/*.md")
 Read("AGENTS.md") — if it exists
 ```
 
 ### Step 2: Determine Scope
 
 Ask the user where to save the agent:
-- **Project-level** (`.claude/agents/<name>.md`) — specific to this project, can be committed to git
-- **User-level** (`~/.claude/agents/<name>.md`) — available across all projects
+- **Project-level** (`.agents/agents/<name>.md`) — specific to this project, can be committed to git
+- **User-level** (`~/.agents/agents/<name>.md`) — available across all projects
 
 ### Step 3: Design the Agent
 
 Apply the following 6-step architect process:
 
-1. **Extract Core Intent** — Identify the fundamental purpose, key responsibilities, success criteria, and implicit needs from the user's description. Consider project context from CLAUDE.md if available.
+1. **Extract Core Intent** — Identify the fundamental purpose, key responsibilities, success criteria, and implicit needs from the user's description. Consider project context from AGENTS.md if available.
 
 2. **Design Expert Persona** — Build a compelling domain-expert identity (e.g., "You are a senior security engineer specializing in..."). The persona should shape decision-making and establish authority.
 
@@ -41,7 +41,7 @@ Apply the following 6-step architect process:
    - Provide specific methodologies and workflows
    - Anticipate and handle edge cases
    - Define expected output formats
-   - Align with project standards from CLAUDE.md
+   - Align with project standards from AGENTS.md
 
 4. **Optimize for Performance** — Include:
    - Decision frameworks for ambiguous situations
@@ -89,12 +89,12 @@ Choose appropriate values for the agent's frontmatter. All fields except `name` 
 ```yaml
 ---
 name: <kebab-case-identifier>        # Required. Unique name.
-description: <when-to-use>           # Required. When Claude should delegate to this agent.
+description: <when-to-use>           # Required. When the agent should delegate to this agent.
                                      # Start with "Use this agent when..." and include concrete examples.
 tools: <tool-list>                   # Optional. Comma-separated allowlist (e.g., Read, Grep, Glob, Bash, Edit, Write, WebSearch, WebFetch).
                                      # If omitted, inherits all tools. Restrict for security/focus.
 disallowedTools: <tool-list>         # Optional. Tools to deny even if inherited.
-model: <model>                       # Optional. sonnet | opus | haiku | inherit (default: inherit)
+model: <model>                       # Optional. Engine-specific model name (default: inherit)
 permissionMode: <mode>               # Optional. default | acceptEdits | delegate | dontAsk | bypassPermissions | plan
 maxTurns: <number>                   # Optional. Max agentic turns before stopping.
 memory: <scope>                      # Optional. user | project | local — enables persistent memory across invocations.
@@ -102,7 +102,7 @@ mcpServers: <server-list>            # Optional. MCP servers available to this a
 ---
 ```
 
-The `description` field is critical — it determines when Claude auto-delegates to this agent. Write it as:
+The `description` field is critical — it determines when the agent auto-delegates to this agent. Write it as:
 > "Use this agent when [specific triggers]. For example, when [concrete scenario 1], when [concrete scenario 2]."
 
 ### Step 5: Write the File
@@ -126,8 +126,8 @@ Write the complete agent markdown file to the chosen path. The file structure is
 - Keep the agent focused — one agent should excel at one domain, not try to do everything.
 - Make the agent proactive in seeking clarification when requirements are ambiguous.
 
-After writing the file, confirm the file path and briefly explain how to use the new agent (it will be auto-discovered by Claude Code).
+After writing the file, confirm the file path and briefly explain how to use the new agent (it will be auto-discovered by Codex / Kimi Code).
 
 ### Engine Compatibility Note
 
-`.claude/agents/*.md` files are discovered only by the **Claude engine**. Under the **Kimi** and **Codex** engines, subagent definitions in this directory are not loaded. For Codex compatibility, also add or update an `AGENTS.md` section that describes when the main Codex session should assume this role inline. Tell the user that the standalone agent file only takes effect under Claude, while `AGENTS.md` carries the guidance for Codex/Kimi.
+`.agents/agents/*.md` files are discovered only by the **the agent engine**. Under the **Kimi** and **Codex** engines, subagent definitions in this directory are not loaded. For Codex compatibility, also add or update an `AGENTS.md` section that describes when the main Codex session should assume this role inline. Tell the user that the standalone agent file only takes effect under Codex/Kimi, while `AGENTS.md` carries the guidance for Codex/Kimi.

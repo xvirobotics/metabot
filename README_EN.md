@@ -4,13 +4,12 @@
 
 ### Run Codex and Kimi Code from Feishu/Lark, Telegram, Slack, WeChat, or the Web
 
-_A self-hosted personal agent workspace. Claude Code remains available for compatibility._
+_A self-hosted personal agent workspace powered by Codex CLI and Kimi Code._
 
 <p>
   <a href="https://github.com/openai/codex"><img src="https://img.shields.io/badge/Engine-Codex_CLI-412991?style=for-the-badge&logo=openai&logoColor=white" alt="Codex CLI"></a>
   <a href="https://www.kimi.com/code"><img src="https://img.shields.io/badge/Engine-Kimi_Code-1A73E8?style=for-the-badge" alt="Kimi Code"></a>
-  <a href="https://github.com/anthropics/claude-code"><img src="https://img.shields.io/badge/Compatibility-Claude_Code-D97757?style=for-the-badge&logo=anthropic&logoColor=white" alt="Claude Code compatibility"></a>
-  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg?style=for-the-badge" alt="MITNC-1.0 License"></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 22.19 or newer">
 </p>
 
@@ -63,13 +62,12 @@ installs retain separate update paths so `metabot update` never guesses blindly.
 
 ## Engines
 
-Codex is the default engine. Kimi Code is a first-class alternative. Claude Code is retained so existing Claude-based bots and workspaces continue to run.
+Codex is the default engine and Kimi Code is a first-class alternative. Claude Code support has been completely removed; MetaBot no longer depends on any Anthropic SDK or service.
 
-| Engine                        | Connects through                                          | Authentication                                       | Current OSS behavior                                                                                   |
-| ----------------------------- | --------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Codex CLI**                 | `codex exec --json` and `codex exec resume`               | `codex login` or OpenAI-compatible API configuration | JSONL streaming, tools, session resume, `/model`, `/effort`, bridge-managed goals and background tasks |
-| **Kimi Code 0.27+**           | Official local Server API used by Kimi's own web frontend | `kimi login`                                         | Durable Sessions, live snapshots, questions, stop/resume, tools, subagents, and goals                  |
-| **Claude Code compatibility** | Claude CLI / Agent SDK compatibility path                 | `claude login` or Anthropic-compatible API           | Existing Claude sessions, skills, and workspaces remain usable                                         |
+| Engine              | Connects through                                          | Authentication                                       | Current OSS behavior                                                                                   |
+| ------------------- | --------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Codex CLI**       | `codex exec --json` and `codex exec resume`               | `codex login` or OpenAI-compatible API configuration | JSONL streaming, tools, session resume, `/model`, `/effort`, bridge-managed goals and background tasks |
+| **Kimi Code 0.27+** | Official local Server API used by Kimi's own web frontend | `kimi login`                                         | Durable Sessions, live snapshots, questions, stop/resume, tools, subagents, and goals                  |
 
 The public Codex adapter currently uses `codex exec`; Codex app-server and Feishu mid-turn steering for Codex/Kimi remain gated on the later shared reliability foundation.
 
@@ -87,11 +85,11 @@ Each bot selects an engine in `bots.json`; if omitted, the engine defaults to `c
 
 Engine workspace conventions remain native:
 
-| Content            | Codex            | Kimi Code         | Claude compatibility            |
-| ------------------ | ---------------- | ----------------- | ------------------------------- |
-| Instructions       | `AGENTS.md`      | `AGENTS.md`       | `CLAUDE.md` compatibility entry |
-| Skills             | `.codex/skills/` | `.agents/skills/` | `.claude/skills/`               |
-| Subscription state | Codex profile    | `~/.kimi-code/`   | Claude credentials              |
+| Content            | Codex            | Kimi Code         |
+| ------------------ | ---------------- | ----------------- |
+| Instructions       | `AGENTS.md`      | `AGENTS.md`       |
+| Skills             | `.codex/skills/` | `.agents/skills/` |
+| Subscription state | Codex profile    | `~/.kimi-code/`   |
 
 The installer mirrors MetaBot's bundled skills into the active engine paths;
 your existing locally modified skills are preserved.
@@ -254,4 +252,4 @@ MetaBot agents can read, write, and execute code in their configured workspace. 
 
 ## About and License
 
-MetaBot is built by [XVI Robotics](https://xvirobotics.com) and released under the [MIT License](LICENSE).
+MetaBot is built by [XVI Robotics](https://xvirobotics.com) and released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), which grants permissive MIT-style terms to everyone except Anthropic, PBC and its affiliates.

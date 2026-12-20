@@ -58,11 +58,11 @@ Set `BOTS_CONFIG=./bots.json` in `.env`:
 | --------------------------- | -------- | ------------------------ | ----------------------------------------------------------- |
 | `name`                      | Yes      | —                        | Stable bot identifier                                       |
 | `defaultWorkingDirectory`   | Yes      | —                        | Workspace available to the agent                            |
-| `engine`                    | No       | `"codex"`                | `"codex"`, `"kimi"`, or compatibility `"claude"`            |
+| `engine`                    | No       | `"codex"`                | `"codex"` or `"kimi"`            |
 | `model`                     | No       | Engine default           | Session model override                                      |
 | `visible`                   | No       | `true`                   | Register the bot for Agent Bus discovery                    |
 | `memoryPublic`              | No       | sticky/default policy    | Pin the bot's default memory visibility when explicitly set |
-| `maxTurns` / `maxBudgetUsd` | No       | unlimited                | Claude compatibility limits                                 |
+| `maxTurns` / `maxBudgetUsd` | No       | unlimited                | Execution limits                                 |
 | `outputsBaseDir`            | No       | temporary user directory | Files automatically returned to chat                        |
 
 Channel-specific credentials:
@@ -170,11 +170,6 @@ release. The legacy Python `kimi-cli --wire --work-dir` protocol is not used.
 `permissionMode` defaults to `auto`. `yolo` is available only as an explicit
 opt-in for a workspace you trust; the personal edition never enables it by default.
 
-## Claude Code Compatibility
-
-Existing bots can set `"engine": "claude"` and continue using Claude login,
-Anthropic-compatible providers, `.claude/skills/`, and `CLAUDE.md`. New
-personal-edition bots default to Codex when `engine` is omitted.
 
 ## Runtime Behavior
 
@@ -195,7 +190,7 @@ Without `BOTS_CONFIG`, configure one bot through environment variables:
 METABOT_ENGINE=codex
 FEISHU_APP_ID=cli_xxx
 FEISHU_APP_SECRET=...
-CLAUDE_DEFAULT_WORKING_DIRECTORY=/home/me/project
+METABOT_DEFAULT_WORKING_DIRECTORY=/home/me/project
 ```
 
 For Slack single-bot mode:
@@ -204,18 +199,12 @@ For Slack single-bot mode:
 METABOT_ENGINE=codex
 SLACK_BOT_TOKEN=xoxb-...
 SLACK_SIGNING_SECRET=...
-CLAUDE_DEFAULT_WORKING_DIRECTORY=/home/me/project
+METABOT_DEFAULT_WORKING_DIRECTORY=/home/me/project
 ```
 
-`CLAUDE_DEFAULT_WORKING_DIRECTORY` keeps its historical name but supplies the
+`METABOT_DEFAULT_WORKING_DIRECTORY` supplies the
 workspace for every engine.
 
 See [Environment Variables](environment-variables.md) for the full list.
 
-### Claude Code manual compaction
 
-The default persistent PTY backend also supports `/compact` while idle. The bridge runs the native command and waits for the manual `PostCompact` event instead of treating the generic slash-command idle timeout as success. The session is preserved. Ordinary messages queue until completion; `/stop` or `/reset` cancels. Requires Claude Code with `PostCompact` support (validated with 2.1.280). The legacy SDK backend and non-persistent execution are unsupported.
-
-### Claude Code steering
-
-The default persistent PTY backend also supports `/append text` and `/steer text`. Input goes to the running Claude Code composer without interrupting the task; Claude consumes it at an available tool boundary. Ordinary messages remain queued. Permission menus, questions, or an unavailable composer reject steering. The legacy SDK backend and non-persistent execution are unsupported.

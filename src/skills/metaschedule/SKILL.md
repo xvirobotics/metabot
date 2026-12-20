@@ -1,16 +1,14 @@
 ---
 name: metaschedule
-description: "MetaBot's persistent server-side scheduler (cron + one-shot). Optional skill — not installed by default. Use when the user wants tasks that survive Claude session restarts, are visible to other bots, or need to run in MetaBot's PM2 process rather than this Claude session."
+description: "MetaBot's persistent server-side scheduler (cron + one-shot). Optional skill — not installed by default. Use when the user wants tasks that survive agent session restarts, are visible to other bots, or need to run in MetaBot's PM2 process rather than the current session."
 ---
 
 ## MetaBot Scheduler
 
 > Persistent server-side scheduler. Use this when:
-> - The schedule needs to outlive the current Claude session.
+> - The schedule needs to outlive the current agent session.
 > - Another bot or operator may need to list, pause, or cancel it.
-> - You want it to run inside MetaBot's PM2 process (not Claude's).
->
-> For ad-hoc, session-scoped scheduling, prefer the Claude Code native tools `CronCreate` and `/loop` instead — they're faster, in-process, and need no MetaBot server call.
+> - You want it to run inside MetaBot's PM2 process.
 
 ### Quick Commands (metabot CLI)
 
@@ -87,16 +85,17 @@ curl -s -X DELETE http://localhost:${METABOT_API_PORT:-9100}/api/schedule/<id> \
 This skill is not installed by default. To enable it for one bot, copy it into the bot's working directory:
 
 ```bash
-mkdir -p <bot-work-dir>/.claude/skills/metaschedule
-cp $METABOT_HOME/src/skills/metaschedule/SKILL.md <bot-work-dir>/.claude/skills/metaschedule/SKILL.md
+mkdir -p <bot-work-dir>/.codex/skills/metaschedule
+cp $METABOT_HOME/src/skills/metaschedule/SKILL.md <bot-work-dir>/.codex/skills/metaschedule/SKILL.md
 # Mirror for Codex bots:
 mkdir -p <bot-work-dir>/.codex/skills/metaschedule
 cp $METABOT_HOME/src/skills/metaschedule/SKILL.md <bot-work-dir>/.codex/skills/metaschedule/SKILL.md
 ```
 
-Or install globally so every Claude session picks it up:
+Or install globally so every Codex/Kimi session picks it up:
 
 ```bash
-mkdir -p ~/.claude/skills/metaschedule
-cp $METABOT_HOME/src/skills/metaschedule/SKILL.md ~/.claude/skills/metaschedule/SKILL.md
+mkdir -p ~/.codex/skills/metaschedule ~/.agents/skills/metaschedule
+cp $METABOT_HOME/src/skills/metaschedule/SKILL.md ~/.codex/skills/metaschedule/SKILL.md
+cp $METABOT_HOME/src/skills/metaschedule/SKILL.md ~/.agents/skills/metaschedule/SKILL.md
 ```

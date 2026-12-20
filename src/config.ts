@@ -35,7 +35,7 @@ function loadEnvFiles(): void {
 loadEnvFiles();
 
 /** Agent engine backing a bot. */
-export type EngineName = 'claude' | 'kimi' | 'codex';
+export type EngineName = 'kimi' | 'codex';
 export type CodexReasoningEffort = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
 
 export function normalizeCodexReasoningEffort(value: unknown): CodexReasoningEffort | undefined {
@@ -90,32 +90,15 @@ export interface BotConfigBase {
   memoryPublic?: boolean;
   /** Agent engine. Defaults to 'codex' unless METABOT_ENGINE or bots.json overrides it. */
   engine?: EngineName;
-  claude: {
+  /** Shared runtime paths and limits for the bot. */
+  runtime: {
     defaultWorkingDirectory: string;
     maxTurns: number | undefined;
     maxBudgetUsd: number | undefined;
-    model: string | undefined;
-    /** Explicit Anthropic API key. When set, child Claude Code processes use this
-     *  key instead of ~/.claude/.credentials.json. Supports cc-switch compatibility:
-     *  leave unset to let Claude Code resolve auth dynamically. */
-    apiKey: string | undefined;
     outputsBaseDir: string;
     downloadsDir: string;
-    /**
-     * Which backend drives Claude Code turns:
-     *   - 'pty' (default) — a real interactive `claude` TUI driven over a PTY,
-     *                       with structured output reconstructed from the
-     *                       session jsonl. Keeps Claude Code SUBSCRIPTION
-     *                       billing after the mid-June 2026 Agent-SDK cutoff
-     *                       (routed through TeamClaude for Max-account load
-     *                       balancing). Only applies to the persistent executor.
-     *   - 'sdk'           — the legacy Agent SDK `query()`. Opt-out fallback;
-     *                       loses subscription billing after the June 2026 cutoff.
-     * Per-bot field (or env CLAUDE_BACKEND=sdk) overrides back to the SDK path.
-     */
-    backend: 'sdk' | 'pty';
   };
-  /** Kimi-specific overrides. Populated only when engine === 'kimi'. Phase 2. */
+  /** Kimi-specific overrides. Populated only when engine === 'kimi'. */
   kimi?: {
     executable?: string;
     model?: string;
@@ -130,27 +113,6 @@ export interface BotConfigBase {
   };
   /** Codex-specific overrides. Populated only when engine === 'codex'. */
   codex?: CodexBotConfig;
-  /**
-   * Stage 4 — opt-in to the persistent Claude process pool. When enabled,
-   * each chatId is backed by a long-lived Claude Code process (managed by
-   * ExecutorRegistry) instead of spawning a fresh process per turn.
-   *
-   * Benefits:
-   *   - Agent Teams teammates survive between user messages
-   *   - /goal multi-turn auto-drive works (Stop hook fires the next turn)
-   *   - /background tasks and agentProgressSummaries actually persist
-   *
-   * Per-bot field overrides the global METABOT_PERSISTENT_EXECUTOR env var
-   * (true here forces on, false here forces off). Only applies when the
-   * bot's engine is 'claude'.
-   */
-  persistentExecutor?: {
-    enabled?: boolean;
-    /** Idle timeout (ms) before the executor self-shuts. 0 disables. Default 30 min. */
-    idleTimeoutMs?: number;
-    /** Max concurrent executors per bot (LRU-evicted past this). Default 20. */
-    maxConcurrent?: number;
-  };
 }
 
 export interface VoiceReplyConfig {
@@ -269,12 +231,8 @@ export function expandUserPath(value: string): string {
     return path.join(os.homedir(), value.slice(2));
   }
   if (!value) return value;
-  // Resolve relative paths (".", "./x", "x/y") to absolute. Required because
-  // the PTY backend derives a session's jsonl path by escaping cwd
-  // (cwd.replace(/\//g,'-')); a relative cwd like "." escapes to "." and the
-  // scanner tails a non-existent dir → claude runs but the Feishu card renders
-  // BLANK. (Seen 2026-05-30: the `metabot` bot's defaultWorkingDirectory was
-  // ".".) Absolute paths pass through unchanged.
+  // Resolve relative paths (".", "./x", "x/y") to absolute so session lookup
+  // and tool execution always use a stable directory path.
   return path.isAbsolute(value) ? value : path.resolve(value);
 }
 
@@ -321,8 +279,33 @@ interface EngineJsonFields {
   engine?: EngineName;
   kimi?: KimiJsonConfig;
   codex?: CodexJsonConfig;
-  /** Claude turn backend: 'pty' (default) or 'sdk' (legacy opt-out). Overrides env CLAUDE_BACKEND. */
-  backend?: 'sdk' | 'pty';
+}
+
+function validateBotEngine(entry: { name: string; engine?: unknown }): EngineName | undefined {
+  if (entry.engine === undefined) return undefined;
+  if (entry.engine === 'claude') {
+    throw new Error(
+      `Bot "${entry.name}" specifies removed engine "claude". Supported engines are "codex" and "kimi".`,
+    );
+  }
+  if (entry.engine === 'codex' || entry.engine === 'kimi') {
+    return entry.engine;
+  }
+  throw new Error(
+    `Bot "${entry.name}" specifies unsupported engine "${String(entry.engine)}". Supported engines are "codex" and "kimi".`,
+  );
+}
+
+function resolveEnvEngine(): EngineName | undefined {
+  const value = process.env.METABOT_ENGINE;
+  if (!value) return undefined;
+  if (value === 'claude') {
+    throw new Error('METABOT_ENGINE="claude" is no longer supported. Supported engines are "codex" and "kimi".');
+  }
+  if (value === 'codex' || value === 'kimi') {
+    return value;
+  }
+  throw new Error(`Unsupported METABOT_ENGINE "${value}". Supported engines are "codex" and "kimi".`);
 }
 
 export interface FeishuBotJsonEntry extends EngineJsonFields {
@@ -354,6 +337,7 @@ export interface FeishuBotJsonEntry extends EngineJsonFields {
 }
 
 function feishuBotFromJson(entry: FeishuBotJsonEntry): BotConfig {
+  const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
   return {
     name: entry.name,
@@ -367,7 +351,7 @@ function feishuBotFromJson(entry: FeishuBotJsonEntry): BotConfig {
     ...(entry.visible !== undefined ? { visible: entry.visible } : {}),
     ...(entry.memoryPublic !== undefined ? { memoryPublic: entry.memoryPublic } : {}),
     ...(entry.groupNoMention ? { groupNoMention: true } : {}),
-    ...(entry.engine ? { engine: entry.engine } : {}),
+    ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
     feishu: {
@@ -375,7 +359,7 @@ function feishuBotFromJson(entry: FeishuBotJsonEntry): BotConfig {
       appSecret: entry.feishuAppSecret,
       domain: entry.larkDomain,
     },
-    claude: buildClaudeConfig(entry),
+    runtime: buildRuntimeConfig(entry),
   };
 }
 
@@ -405,6 +389,7 @@ export interface TelegramBotJsonEntry extends EngineJsonFields {
 }
 
 function telegramBotFromJson(entry: TelegramBotJsonEntry): TelegramBotConfig {
+  const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
   return {
     name: entry.name,
@@ -417,13 +402,13 @@ function telegramBotFromJson(entry: TelegramBotJsonEntry): TelegramBotConfig {
     ...(entry.voiceReply ? { voiceReply: entry.voiceReply } : {}),
     ...(entry.visible !== undefined ? { visible: entry.visible } : {}),
     ...(entry.memoryPublic !== undefined ? { memoryPublic: entry.memoryPublic } : {}),
-    ...(entry.engine ? { engine: entry.engine } : {}),
+    ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
     telegram: {
       botToken: entry.telegramBotToken,
     },
-    claude: buildClaudeConfig(entry),
+    runtime: buildRuntimeConfig(entry),
   };
 }
 
@@ -451,6 +436,7 @@ export interface WebBotJsonEntry extends EngineJsonFields {
 }
 
 export function webBotFromJson(entry: WebBotJsonEntry): BotConfigBase {
+  const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
   return {
     name: entry.name,
@@ -463,10 +449,10 @@ export function webBotFromJson(entry: WebBotJsonEntry): BotConfigBase {
     ...(entry.voiceReply ? { voiceReply: entry.voiceReply } : {}),
     ...(entry.visible !== undefined ? { visible: entry.visible } : {}),
     ...(entry.memoryPublic !== undefined ? { memoryPublic: entry.memoryPublic } : {}),
-    ...(entry.engine ? { engine: entry.engine } : {}),
+    ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
-    claude: buildClaudeConfig(entry),
+    runtime: buildRuntimeConfig(entry),
   };
 }
 
@@ -491,20 +477,21 @@ export interface WechatBotJsonEntry extends EngineJsonFields {
 }
 
 function wechatBotFromJson(entry: WechatBotJsonEntry): WechatBotConfig {
+  const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
   return {
     name: entry.name,
     ...(entry.description ? { description: entry.description } : {}),
     ...(entry.visible !== undefined ? { visible: entry.visible } : {}),
     ...(entry.memoryPublic !== undefined ? { memoryPublic: entry.memoryPublic } : {}),
-    ...(entry.engine ? { engine: entry.engine } : {}),
+    ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
     wechat: {
       ilinkBaseUrl: entry.ilinkBaseUrl,
       botToken: entry.wechatBotToken,
     },
-    claude: buildClaudeConfig(entry),
+    runtime: buildRuntimeConfig(entry),
   };
 }
 
@@ -538,6 +525,7 @@ export interface SlackBotJsonEntry extends EngineJsonFields {
 }
 
 function slackBotFromJson(entry: SlackBotJsonEntry): SlackBotConfig {
+  const engine = validateBotEngine(entry);
   const codex = buildCodexConfig(entry.codex);
   return {
     name: entry.name,
@@ -551,7 +539,7 @@ function slackBotFromJson(entry: SlackBotJsonEntry): SlackBotConfig {
     ...(entry.visible !== undefined ? { visible: entry.visible } : {}),
     ...(entry.memoryPublic !== undefined ? { memoryPublic: entry.memoryPublic } : {}),
     ...(entry.groupNoMention ? { groupNoMention: true } : {}),
-    ...(entry.engine ? { engine: entry.engine } : {}),
+    ...(engine ? { engine } : {}),
     ...(entry.kimi ? { kimi: entry.kimi } : {}),
     ...(codex ? { codex } : {}),
     slack: {
@@ -559,40 +547,35 @@ function slackBotFromJson(entry: SlackBotJsonEntry): SlackBotConfig {
       signingSecret: entry.slackSigningSecret,
       ...(entry.slackBotUserId ? { botUserId: entry.slackBotUserId } : {}),
     },
-    claude: buildClaudeConfig(entry),
+    runtime: buildRuntimeConfig(entry),
   };
 }
 
-// --- Shared Claude config builder ---
+// --- Shared runtime config builder ---
 
-function buildClaudeConfig(entry: {
+function buildRuntimeConfig(entry: {
   defaultWorkingDirectory: string;
   maxTurns?: number;
   maxBudgetUsd?: number;
-  model?: string;
-  apiKey?: string;
   outputsBaseDir?: string;
   downloadsDir?: string;
-  backend?: 'sdk' | 'pty';
-}): BotConfigBase['claude'] {
-  const backendEnv = process.env.CLAUDE_BACKEND;
+}): BotConfigBase['runtime'] {
   return {
     defaultWorkingDirectory: expandUserPath(entry.defaultWorkingDirectory),
-    backend: entry.backend ?? (backendEnv === 'sdk' ? 'sdk' : 'pty'),
-    maxTurns: entry.maxTurns ?? (process.env.CLAUDE_MAX_TURNS ? parseInt(process.env.CLAUDE_MAX_TURNS, 10) : undefined),
+    maxTurns: entry.maxTurns ?? (process.env.METABOT_MAX_TURNS ? parseInt(process.env.METABOT_MAX_TURNS, 10) : undefined),
     maxBudgetUsd:
       entry.maxBudgetUsd ??
-      (process.env.CLAUDE_MAX_BUDGET_USD ? parseFloat(process.env.CLAUDE_MAX_BUDGET_USD) : undefined),
-    model: entry.model || process.env.CLAUDE_MODEL || process.env.ANTHROPIC_MODEL || 'claude-fable-5',
-    apiKey: entry.apiKey || undefined,
-    outputsBaseDir:
+      (process.env.METABOT_MAX_BUDGET_USD ? parseFloat(process.env.METABOT_MAX_BUDGET_USD) : undefined),
+    outputsBaseDir: expandUserPath(
       entry.outputsBaseDir ||
-      process.env.OUTPUTS_BASE_DIR ||
-      path.join(os.tmpdir(), `metabot-outputs-${os.userInfo().username}`),
-    downloadsDir:
+        process.env.OUTPUTS_BASE_DIR ||
+        path.join(os.tmpdir(), `metabot-outputs-${os.userInfo().username}`),
+    ),
+    downloadsDir: expandUserPath(
       entry.downloadsDir ||
-      process.env.DOWNLOADS_DIR ||
-      path.join(os.tmpdir(), `metabot-downloads-${os.userInfo().username}`),
+        process.env.DOWNLOADS_DIR ||
+        path.join(os.tmpdir(), `metabot-downloads-${os.userInfo().username}`),
+    ),
   };
 }
 
@@ -630,83 +613,60 @@ function buildCodexConfig(entry?: CodexJsonConfig): BotConfigBase['codex'] | und
 // --- Single-bot env var mode ---
 
 function feishuBotFromEnv(): BotConfig {
+  const engine = resolveEnvEngine();
   const codex = buildCodexConfig();
   return {
     name: 'default',
-    ...(process.env.METABOT_ENGINE ? { engine: process.env.METABOT_ENGINE as EngineName } : {}),
+    ...(engine ? { engine } : {}),
     ...(codex ? { codex } : {}),
     feishu: {
       appId: required('FEISHU_APP_ID'),
       appSecret: required('FEISHU_APP_SECRET'),
     },
-    claude: {
-      defaultWorkingDirectory: expandUserPath(required('CLAUDE_DEFAULT_WORKING_DIRECTORY')),
-      maxTurns: process.env.CLAUDE_MAX_TURNS ? parseInt(process.env.CLAUDE_MAX_TURNS, 10) : undefined,
-      maxBudgetUsd: process.env.CLAUDE_MAX_BUDGET_USD ? parseFloat(process.env.CLAUDE_MAX_BUDGET_USD) : undefined,
-      model: process.env.CLAUDE_MODEL || 'claude-fable-5',
-      apiKey: undefined,
-      outputsBaseDir:
-        process.env.OUTPUTS_BASE_DIR || path.join(os.tmpdir(), `metabot-outputs-${os.userInfo().username}`),
-      downloadsDir: process.env.DOWNLOADS_DIR || path.join(os.tmpdir(), `metabot-downloads-${os.userInfo().username}`),
-      backend: process.env.CLAUDE_BACKEND === 'sdk' ? 'sdk' : 'pty',
-    },
+    runtime: buildRuntimeConfig({
+      defaultWorkingDirectory: required('METABOT_DEFAULT_WORKING_DIRECTORY'),
+    }),
   };
 }
 
 function telegramBotFromEnv(): TelegramBotConfig {
+  const engine = resolveEnvEngine();
   const codex = buildCodexConfig();
   return {
     name: 'telegram-default',
-    ...(process.env.METABOT_ENGINE ? { engine: process.env.METABOT_ENGINE as EngineName } : {}),
+    ...(engine ? { engine } : {}),
     ...(codex ? { codex } : {}),
     telegram: {
       botToken: required('TELEGRAM_BOT_TOKEN'),
     },
-    claude: {
-      defaultWorkingDirectory: expandUserPath(required('CLAUDE_DEFAULT_WORKING_DIRECTORY')),
-      maxTurns: process.env.CLAUDE_MAX_TURNS ? parseInt(process.env.CLAUDE_MAX_TURNS, 10) : undefined,
-      maxBudgetUsd: process.env.CLAUDE_MAX_BUDGET_USD ? parseFloat(process.env.CLAUDE_MAX_BUDGET_USD) : undefined,
-      model: process.env.CLAUDE_MODEL || 'claude-fable-5',
-      apiKey: undefined,
-      outputsBaseDir:
-        process.env.OUTPUTS_BASE_DIR || path.join(os.tmpdir(), `metabot-outputs-${os.userInfo().username}`),
-      downloadsDir: process.env.DOWNLOADS_DIR || path.join(os.tmpdir(), `metabot-downloads-${os.userInfo().username}`),
-      backend: process.env.CLAUDE_BACKEND === 'sdk' ? 'sdk' : 'pty',
-    },
+    runtime: buildRuntimeConfig({
+      defaultWorkingDirectory: required('METABOT_DEFAULT_WORKING_DIRECTORY'),
+    }),
   };
 }
 
 function wechatBotFromEnv(): WechatBotConfig {
+  const engine = resolveEnvEngine();
   const codex = buildCodexConfig();
   return {
     name: 'wechat-default',
-    ...(process.env.METABOT_ENGINE ? { engine: process.env.METABOT_ENGINE as EngineName } : {}),
+    ...(engine ? { engine } : {}),
     ...(codex ? { codex } : {}),
     wechat: {
       botToken: process.env.WECHAT_BOT_TOKEN || undefined,
     },
-    claude: {
-      defaultWorkingDirectory: expandUserPath(required('CLAUDE_DEFAULT_WORKING_DIRECTORY')),
-      maxTurns: process.env.CLAUDE_MAX_TURNS ? parseInt(process.env.CLAUDE_MAX_TURNS, 10) : undefined,
-      maxBudgetUsd: process.env.CLAUDE_MAX_BUDGET_USD ? parseFloat(process.env.CLAUDE_MAX_BUDGET_USD) : undefined,
-      model: process.env.CLAUDE_MODEL || 'claude-fable-5',
-      apiKey: undefined,
-      outputsBaseDir: expandUserPath(
-        process.env.OUTPUTS_BASE_DIR || path.join(os.tmpdir(), `metabot-outputs-${os.userInfo().username}`),
-      ),
-      downloadsDir: expandUserPath(
-        process.env.DOWNLOADS_DIR || path.join(os.tmpdir(), `metabot-downloads-${os.userInfo().username}`),
-      ),
-      backend: process.env.CLAUDE_BACKEND === 'sdk' ? 'sdk' : 'pty',
-    },
+    runtime: buildRuntimeConfig({
+      defaultWorkingDirectory: required('METABOT_DEFAULT_WORKING_DIRECTORY'),
+    }),
   };
 }
 
 function slackBotFromEnv(): SlackBotConfig {
+  const engine = resolveEnvEngine();
   const codex = buildCodexConfig();
   return {
     name: 'slack-default',
-    ...(process.env.METABOT_ENGINE ? { engine: process.env.METABOT_ENGINE as EngineName } : {}),
+    ...(engine ? { engine } : {}),
     ...(codex ? { codex } : {}),
     slack: {
       botToken: required('SLACK_BOT_TOKEN'),
@@ -714,20 +674,9 @@ function slackBotFromEnv(): SlackBotConfig {
       ...(process.env.SLACK_BOT_USER_ID ? { botUserId: process.env.SLACK_BOT_USER_ID } : {}),
     },
     ...(process.env.SLACK_GROUP_NO_MENTION === 'true' ? { groupNoMention: true } : {}),
-    claude: {
-      defaultWorkingDirectory: expandUserPath(required('CLAUDE_DEFAULT_WORKING_DIRECTORY')),
-      maxTurns: process.env.CLAUDE_MAX_TURNS ? parseInt(process.env.CLAUDE_MAX_TURNS, 10) : undefined,
-      maxBudgetUsd: process.env.CLAUDE_MAX_BUDGET_USD ? parseFloat(process.env.CLAUDE_MAX_BUDGET_USD) : undefined,
-      model: process.env.CLAUDE_MODEL || 'claude-fable-5',
-      apiKey: undefined,
-      outputsBaseDir: expandUserPath(
-        process.env.OUTPUTS_BASE_DIR || path.join(os.tmpdir(), `metabot-outputs-${os.userInfo().username}`),
-      ),
-      downloadsDir: expandUserPath(
-        process.env.DOWNLOADS_DIR || path.join(os.tmpdir(), `metabot-downloads-${os.userInfo().username}`),
-      ),
-      backend: process.env.CLAUDE_BACKEND === 'sdk' ? 'sdk' : 'pty',
-    },
+    runtime: buildRuntimeConfig({
+      defaultWorkingDirectory: required('METABOT_DEFAULT_WORKING_DIRECTORY'),
+    }),
   };
 }
 
@@ -829,7 +778,7 @@ export function loadAppConfig(): AppConfig {
   const apiPort = process.env.API_PORT ? parseInt(process.env.API_PORT, 10) : 9100;
   const apiSecret = process.env.API_SECRET || undefined;
 
-  // Expose as METABOT_* env vars so Claude Code skills can read them via shell expansion
+  // Expose as METABOT_* env vars so agent skills can read them via shell expansion
   process.env.METABOT_API_PORT = String(apiPort);
   if (apiSecret) {
     process.env.METABOT_API_SECRET = apiSecret;
@@ -911,7 +860,7 @@ function normalizeAgentTeamConfig(team: AgentTeamConfig): AgentTeamConfig {
             .map((agent) => ({
               name: agent.name.trim(),
               ...(agent.role ? { role: agent.role } : {}),
-              ...(agent.engine === 'claude' || agent.engine === 'codex' || agent.engine === 'kimi'
+              ...(agent.engine === 'codex' || agent.engine === 'kimi'
                 ? { engine: agent.engine }
                 : {}),
               ...(agent.prompt ? { prompt: agent.prompt } : {}),

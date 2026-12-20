@@ -545,21 +545,6 @@ else
   success "PM2 already installed"
 fi
 
-# Claude and Kimi CLI installs are driven by the engine choice in Phase 4.
-# We still ensure the Claude CLI is present as a default convenience, since
-# most users start with Claude and may mix engines later.
-if command -v claude &>/dev/null; then
-  success "Claude CLI found: $(command -v claude)"
-else
-  info "Installing Claude CLI..."
-  npm_install_global @anthropic-ai/claude-code
-  if command -v claude &>/dev/null; then
-    success "Claude CLI installed"
-  else
-    warn "Claude CLI install failed. Install manually: sudo npm install -g @anthropic-ai/claude-code"
-  fi
-fi
-
 # Install the current Kimi Code CLI. MetaBot's Kimi adapter requires the 0.27+
 # local Server API; the retired Python kimi-cli `--wire` surface is incompatible.
 kimi_code_version() {
@@ -745,25 +730,18 @@ if [[ "$SKIP_CONFIG" == "false" ]]; then
   echo -e "${BOLD}Agent Engine:${NC}"
   echo "  1) Codex CLI (OpenAI — requires codex login, uses your ChatGPT subscription)"
   echo "  2) Kimi Code (Moonshot AI — requires kimi login, uses your subscription; default model kimi-code/k3)"
-  echo "  3) Claude Code compatibility (Anthropic)"
   prompt_choice ENGINE_CHOICE "1"
 
   BOT_ENGINE="codex"
-  CLAUDE_AUTH_ENV_LINES=""
-  CLAUDE_AUTH_METHOD="codex"
 
   if [[ "$ENGINE_CHOICE" == "2" ]]; then
     BOT_ENGINE="kimi"
-    CLAUDE_AUTH_METHOD="kimi"
     echo ""
     info "Installing Kimi Code..."
     install_kimi_cli || warn "Continuing despite Kimi Code install failure — you can install it later."
     info "After install, run 'kimi login' in a separate terminal to authenticate."
-    # Skip the Claude provider prompt entirely for Kimi — it has its own auth.
-    AUTH_CHOICE="kimi"
-  elif [[ "$ENGINE_CHOICE" == "1" ]]; then
+  else
     BOT_ENGINE="codex"
-    CLAUDE_AUTH_METHOD="codex"
     echo ""
     if command -v codex &>/dev/null; then
       success "Codex CLI found: $(command -v codex)"
@@ -781,78 +759,7 @@ if [[ "$SKIP_CONFIG" == "false" ]]; then
     info "After install, run 'codex login' in a separate terminal to authenticate (or set OPENAI_API_KEY / configure a profile in ~/.codex/config.toml)."
     info "Codex memories and multi-agent defaults are enabled in ~/.codex/config.toml; use 'codex features list' to inspect."
     info "Note: Codex runs with approvalPolicy='never' and sandbox='workspace-write' by default — interactive tool approvals are not surfaced to IM."
-    # Skip the Claude provider prompt entirely for Codex — it has its own auth.
-    AUTH_CHOICE="codex"
-  else
-    # ------ 4b-claude: Claude AI authentication ------
-    echo ""
-    echo -e "${BOLD}Claude AI Authentication:${NC}"
-    echo "  1) Claude Code Subscription (OAuth — run 'claude login' after install)"
-    echo "  2) Anthropic API Key (sk-ant-...)"
-    echo "  3) Third-party provider (Kimi/Moonshot, DeepSeek, GLM, etc.)"
-    prompt_choice AUTH_CHOICE "1"
   fi
-
-  case "$AUTH_CHOICE" in
-    kimi|codex)
-      : # handled above
-      ;;
-    1)
-      CLAUDE_AUTH_METHOD="subscription"
-      info "Using Claude Code Subscription. Run 'claude login' after install."
-      ;;
-    2)
-      CLAUDE_AUTH_METHOD="anthropic_key"
-      prompt_secret ANTHROPIC_API_KEY "Anthropic API Key (sk-ant-...)"
-      if [[ -z "$ANTHROPIC_API_KEY" ]]; then
-        error "API key is required."; exit 1
-      fi
-      CLAUDE_AUTH_ENV_LINES="ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}"
-      ;;
-    3)
-      CLAUDE_AUTH_METHOD="third_party"
-      echo ""
-      echo -e "  ${BOLD}Select provider:${NC}"
-      echo "    1) Kimi/Moonshot  (https://platform.moonshot.cn)"
-      echo "    2) DeepSeek       (https://platform.deepseek.com)"
-      echo "    3) GLM/Zhipu      (https://open.bigmodel.cn)"
-      echo "    4) Custom URL"
-      prompt_choice PROVIDER_CHOICE "1"
-
-      case "$PROVIDER_CHOICE" in
-        1) PROVIDER_NAME="Kimi/Moonshot"; PROVIDER_BASE_URL="https://api.moonshot.ai/anthropic"
-           PROVIDER_DEFAULT_MODEL=""; PROVIDER_DEFAULT_SMALL_MODEL="" ;;
-        2) PROVIDER_NAME="DeepSeek"; PROVIDER_BASE_URL="https://api.deepseek.com/anthropic"
-           PROVIDER_DEFAULT_MODEL="deepseek-chat"; PROVIDER_DEFAULT_SMALL_MODEL="deepseek-chat" ;;
-        3) PROVIDER_NAME="GLM/Zhipu"; PROVIDER_BASE_URL="https://api.z.ai/api/anthropic"
-           PROVIDER_DEFAULT_MODEL="glm-4.5"; PROVIDER_DEFAULT_SMALL_MODEL="" ;;
-        4) PROVIDER_NAME="Custom"
-           prompt_input PROVIDER_BASE_URL "API Base URL (e.g. https://api.example.com/anthropic)"
-           PROVIDER_DEFAULT_MODEL=""; PROVIDER_DEFAULT_SMALL_MODEL="" ;;
-        *) PROVIDER_NAME="Kimi/Moonshot"; PROVIDER_BASE_URL="https://api.moonshot.ai/anthropic"
-           PROVIDER_DEFAULT_MODEL=""; PROVIDER_DEFAULT_SMALL_MODEL="" ;;
-      esac
-
-      info "Provider: ${PROVIDER_NAME} (${PROVIDER_BASE_URL})"
-      prompt_secret PROVIDER_API_KEY "${PROVIDER_NAME} API Key"
-      if [[ -z "$PROVIDER_API_KEY" ]]; then
-        error "API key is required."; exit 1
-      fi
-
-      prompt_input PROVIDER_MODEL "Model name (enter for default)" "${PROVIDER_DEFAULT_MODEL}"
-      prompt_input PROVIDER_SMALL_MODEL "Small/fast model (enter to skip)" "${PROVIDER_DEFAULT_SMALL_MODEL}"
-
-      CLAUDE_AUTH_ENV_LINES="# ${PROVIDER_NAME} Provider
-ANTHROPIC_BASE_URL=${PROVIDER_BASE_URL}
-ANTHROPIC_AUTH_TOKEN=${PROVIDER_API_KEY}"
-      [[ -n "$PROVIDER_MODEL" ]] && CLAUDE_AUTH_ENV_LINES="${CLAUDE_AUTH_ENV_LINES}
-ANTHROPIC_MODEL=${PROVIDER_MODEL}"
-      [[ -n "$PROVIDER_SMALL_MODEL" ]] && CLAUDE_AUTH_ENV_LINES="${CLAUDE_AUTH_ENV_LINES}
-ANTHROPIC_SMALL_FAST_MODEL=${PROVIDER_SMALL_MODEL}"
-      [[ "$PROVIDER_CHOICE" == "2" ]] && CLAUDE_AUTH_ENV_LINES="${CLAUDE_AUTH_ENV_LINES}
-API_TIMEOUT_MS=600000"
-      ;;
-  esac
 
   # ------ 4c: IM Bot platform + credentials ------
   echo ""
@@ -917,11 +824,6 @@ API_TIMEOUT_MS=600000"
   API_PORT="9100"
   LOG_LEVEL="info"
 
-  # Claude executable path
-  CLAUDE_PATH=""
-  if command -v claude &>/dev/null; then
-    CLAUDE_PATH="$(command -v claude)"
-  fi
 
   # ------ 4e: self-hosted metabot-core service ------
   echo ""
@@ -968,11 +870,9 @@ if [[ "$SKIP_CONFIG" == "false" ]]; then
     echo "API_SECRET=${API_SECRET}"
     echo ""
     echo "# Agent Engine Authentication"
-    if [[ "$CLAUDE_AUTH_METHOD" == "subscription" ]]; then
-      echo "# Using Claude Code Subscription (OAuth). Run 'claude login' to authenticate."
-    elif [[ "$CLAUDE_AUTH_METHOD" == "kimi" ]]; then
+    if [[ "$BOT_ENGINE" == "kimi" ]]; then
       echo "# Using Kimi Code 0.27+ (default model: kimi-code/k3). Run 'kimi login' to authenticate."
-    elif [[ "$CLAUDE_AUTH_METHOD" == "codex" ]]; then
+    else
       echo "# Using Codex CLI. Run 'codex login' to authenticate (or set OPENAI_API_KEY / configure ~/.codex/config.toml)."
       echo "# CODEX_EXECUTABLE_PATH="
       echo "# CODEX_APPROVAL_POLICY=never"
@@ -983,18 +883,13 @@ if [[ "$SKIP_CONFIG" == "false" ]]; then
       echo "#   memories = true"
       echo "#   guardian_approval = true"
       echo "#   prevent_idle_sleep = true"
-    elif [[ -n "${CLAUDE_AUTH_ENV_LINES:-}" ]]; then
-      echo "$CLAUDE_AUTH_ENV_LINES"
     fi
     echo ""
-    echo "# Claude Settings"
-    echo "CLAUDE_DEFAULT_WORKING_DIRECTORY=${WORK_DIR}"
-    echo "# CLAUDE_MAX_TURNS="
-    echo "# CLAUDE_MAX_BUDGET_USD="
+    echo "# Runtime Settings"
+    echo "METABOT_DEFAULT_WORKING_DIRECTORY=${WORK_DIR}"
+    echo "# METABOT_MAX_TURNS="
+    echo "# METABOT_MAX_BUDGET_USD="
     echo "LOG_LEVEL=${LOG_LEVEL}"
-    if [[ -n "${CLAUDE_PATH:-}" ]]; then
-      echo "CLAUDE_EXECUTABLE_PATH=${CLAUDE_PATH}"
-    fi
     echo ""
     echo "# self-hosted metabot-core service (MetaMemory + Skill Hub + Agents + T5T)"
     echo "METABOT_CORE_URL=${METABOT_CORE_URL}"
@@ -1042,7 +937,7 @@ if [[ "$SKIP_CONFIG" == "false" ]]; then
       if (engine === 'kimi') { bot.kimi = { model: 'kimi-code/k3', thinking: true, permissionMode: 'auto' }; }
       if (engine === 'codex') { bot.codex = { approvalPolicy: 'never', sandbox: 'workspace-write' }; }
       console.log(JSON.stringify([bot], null, 2))
-    " "$BOT_NAME" "$FEISHU_APP_ID" "$FEISHU_APP_SECRET" "$WORK_DIR" "${BOT_ENGINE:-claude}")
+    " "$BOT_NAME" "$FEISHU_APP_ID" "$FEISHU_APP_SECRET" "$WORK_DIR" "${BOT_ENGINE:-codex}")
   fi
 
   if [[ "$SETUP_TELEGRAM" == "true" ]]; then
@@ -1059,7 +954,7 @@ if [[ "$SKIP_CONFIG" == "false" ]]; then
       if (engine === 'kimi') { bot.kimi = { model: 'kimi-code/k3', thinking: true, permissionMode: 'auto' }; }
       if (engine === 'codex') { bot.codex = { approvalPolicy: 'never', sandbox: 'workspace-write' }; }
       console.log(JSON.stringify([bot], null, 2))
-    " "$TG_NAME" "$TELEGRAM_BOT_TOKEN" "$WORK_DIR" "${BOT_ENGINE:-claude}")
+    " "$TG_NAME" "$TELEGRAM_BOT_TOKEN" "$WORK_DIR" "${BOT_ENGINE:-codex}")
   fi
 
   if [[ "$SETUP_WECHAT" == "true" ]]; then
@@ -1076,7 +971,7 @@ if [[ "$SKIP_CONFIG" == "false" ]]; then
       if (engine === 'kimi') { bot.kimi = { model: 'kimi-code/k3', thinking: true, permissionMode: 'auto' }; }
       if (engine === 'codex') { bot.codex = { approvalPolicy: 'never', sandbox: 'workspace-write' }; }
       console.log(JSON.stringify([bot], null, 2))
-    " "$WX_NAME" "$WORK_DIR" "${BOT_ENGINE:-claude}")
+    " "$WX_NAME" "$WORK_DIR" "${BOT_ENGINE:-codex}")
   fi
 
   node -e "
@@ -1104,10 +999,9 @@ fi
 # ============================================================================
 step "Phase 6: Installing skills and setting up workspace"
 
-SKILLS_DIR="$HOME/.claude/skills"
 CODEX_SKILLS_DIR="${CODEX_HOME:-$HOME/.codex}/skills"
 AGENTS_SKILLS_DIR="$HOME/.agents/skills"
-GLOBAL_SKILL_ROOTS=("$SKILLS_DIR" "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR")
+GLOBAL_SKILL_ROOTS=("$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR")
 mkdir -p "${GLOBAL_SKILL_ROOTS[@]}"
 
 # Sanity check: bundled skill tree must exist in the checked-out repo.
@@ -1130,21 +1024,21 @@ fi
 # Clean up legacy metaskill skill if present — no longer installed by default.
 # Users who still want the agent-team generator can copy it back from
 # $METABOT_HOME/src/skills/metaskill/ (the source files remain bundled in the repo).
-if [[ -d "$SKILLS_DIR/metaskill" ]]; then
-  rm -rf "$SKILLS_DIR/metaskill"
-  info "Removed legacy metaskill skill from $SKILLS_DIR (now opt-in — see src/skills/metaskill/)"
+if [[ -d "$CODEX_SKILLS_DIR/metaskill" ]]; then
+  rm -rf "$CODEX_SKILLS_DIR/metaskill"
+  info "Removed legacy metaskill skill from $CODEX_SKILLS_DIR (now opt-in — see src/skills/metaskill/)"
 fi
 
 # Clean up legacy skill bundles (Phase 4 consolidation: subsumed by unified
 # `metabot` skill that delegates memory/skills/agents/t5t to metabot-core).
 for legacy in metamemory skill-hub memory; do
-  if [[ -d "$SKILLS_DIR/$legacy" ]]; then
-    rm -rf "$SKILLS_DIR/$legacy"
+  if [[ -d "$CODEX_SKILLS_DIR/$legacy" ]]; then
+    rm -rf "$CODEX_SKILLS_DIR/$legacy"
     info "Removed legacy $legacy skill (use \`metabot ${legacy/skill-hub/skills}\` instead)"
   fi
 done
 
-# Install the complete MetaBot-owned skill bundles for Claude, Codex, and the
+# Install the complete MetaBot-owned skill bundles for Codex and the
 # shared Agent Skills location used by Kimi Code 0.27+. Copying the full bundle
 # (rather than only SKILL.md) preserves required references and scripts.
 declare -a METABOT_SKILL_NAMES=("metabot" "metabot-team")
@@ -1224,7 +1118,7 @@ if [[ "$SETUP_LARK_CLI" == "true" ]]; then
     fi
   fi
 
-  # Install lark-cli AI Agent skills for Claude Code
+  # Install lark-cli AI Agent skills
   info "Installing lark-cli AI Agent skills..."
   if npx skills add larksuite/cli --all -y -g 2>/dev/null; then
     success "lark-cli AI Agent skills installed (19 skills)"
@@ -1234,8 +1128,8 @@ if [[ "$SETUP_LARK_CLI" == "true" ]]; then
 fi
 
 # Clean up old feishu-doc skill if present
-if [[ -d "$SKILLS_DIR/feishu-doc" ]]; then
-  rm -rf "$SKILLS_DIR/feishu-doc"
+if [[ -d "$CODEX_SKILLS_DIR/feishu-doc" ]]; then
+  rm -rf "$CODEX_SKILLS_DIR/feishu-doc"
   info "Removed legacy feishu-doc skill (replaced by lark-cli skills)"
 fi
 
@@ -1258,10 +1152,9 @@ fi
 # Retire project-level MetaBot Skill mirrors and deploy only user-selected Lark
 # mirrors. Workspace instruction files are user-owned and never changed.
 if [[ -n "${DEPLOY_WORK_DIR:-}" ]]; then
-  SKILLS_DEST="$DEPLOY_WORK_DIR/.claude/skills"
   CODEX_SKILLS_DEST="$DEPLOY_WORK_DIR/.codex/skills"
   AGENTS_SKILLS_DEST="$DEPLOY_WORK_DIR/.agents/skills"
-  WORKSPACE_SKILL_ROOTS=("$SKILLS_DEST" "$CODEX_SKILLS_DEST" "$AGENTS_SKILLS_DEST")
+  WORKSPACE_SKILL_ROOTS=("$CODEX_SKILLS_DEST" "$AGENTS_SKILLS_DEST")
   mkdir -p "${WORKSPACE_SKILL_ROOTS[@]}"
 
   # Clean up legacy skill bundles from a previously-deployed workspace so the
@@ -1289,14 +1182,14 @@ if [[ -n "${DEPLOY_WORK_DIR:-}" ]]; then
   DEPLOY_SKILLS=""
   if [[ "$SETUP_LARK_CLI" == "true" ]]; then
     for lark_skill in lark-base lark-calendar lark-contact lark-doc lark-drive lark-event lark-im lark-mail lark-minutes lark-openapi-explorer lark-shared lark-sheets lark-skill-maker lark-task lark-vc lark-whiteboard lark-wiki lark-workflow-meeting-summary lark-workflow-standup-report; do
-      [[ -d "$SKILLS_DIR/$lark_skill" ]] && DEPLOY_SKILLS="$DEPLOY_SKILLS $lark_skill"
+      [[ -d "$AGENTS_SKILLS_DIR/$lark_skill" ]] && DEPLOY_SKILLS="$DEPLOY_SKILLS $lark_skill"
     done
   fi
   for SKILL in $DEPLOY_SKILLS; do
-    if [[ -d "$SKILLS_DIR/$SKILL" ]]; then
+    if [[ -d "$AGENTS_SKILLS_DIR/$SKILL" ]]; then
       for skill_dest in "${WORKSPACE_SKILL_ROOTS[@]}"; do
         mkdir -p "$skill_dest/$SKILL"
-        cp -R "$SKILLS_DIR/$SKILL/." "$skill_dest/$SKILL/"
+        cp -R "$AGENTS_SKILLS_DIR/$SKILL/." "$skill_dest/$SKILL/"
         success "Deployed $SKILL → $skill_dest/$SKILL"
       done
     fi
@@ -1515,11 +1408,7 @@ if [[ "${SKIP_CONFIG}" == "false" ]]; then
   echo -e "  ${BOLD}Working Dir:${NC}    ${WORK_DIR}"
   echo -e "  ${BOLD}API:${NC}            http://localhost:${API_PORT}"
   echo -e "  ${BOLD}API Secret:${NC}     ${API_SECRET:0:8}...${API_SECRET: -4}"
-  echo -e "  ${BOLD}Engine:${NC}         ${BOT_ENGINE:-claude}"
-  echo -e "  ${BOLD}Auth Method:${NC}    ${CLAUDE_AUTH_METHOD}"
-  if [[ "${CLAUDE_AUTH_METHOD}" == "third_party" ]]; then
-    echo -e "  ${BOLD}Provider:${NC}       ${PROVIDER_NAME}"
-  fi
+  echo -e "  ${BOLD}Engine:${NC}         ${BOT_ENGINE:-codex}"
 fi
 CORE_URL_DISPLAY="${METABOT_CORE_URL:-http://localhost:9200}"
 echo -e "  ${BOLD}metabot-core:${NC}    ${CORE_URL_DISPLAY}"
@@ -1549,15 +1438,10 @@ fi
 if [[ "${SKIP_CONFIG}" == "false" ]]; then
   echo -e "  ${BOLD}Next Steps:${NC}"
   STEP_NUM=1
-  if [[ "${CLAUDE_AUTH_METHOD}" == "subscription" ]]; then
-    echo "    ${STEP_NUM}. Run 'claude login' in a separate terminal"
-    STEP_NUM=$((STEP_NUM + 1))
-  fi
-  if [[ "${CLAUDE_AUTH_METHOD}" == "kimi" ]]; then
+  if [[ "${BOT_ENGINE:-codex}" == "kimi" ]]; then
     echo "    ${STEP_NUM}. Run 'kimi login' in a separate terminal (https://kimi.com to sign up)"
     STEP_NUM=$((STEP_NUM + 1))
-  fi
-  if [[ "${CLAUDE_AUTH_METHOD}" == "codex" ]]; then
+  else
     if ! command -v codex &>/dev/null; then
       echo "    ${STEP_NUM}. Install Codex CLI: sudo npm install -g @openai/codex"
       STEP_NUM=$((STEP_NUM + 1))

@@ -80,7 +80,7 @@ describe('Feishu WebSocket network-switch recovery', () => {
     registry.register({
       name: 'personal-bot',
       platform: 'feishu',
-      config: { claude: { defaultWorkingDirectory: '/tmp' } } as never,
+      config: { runtime: { defaultWorkingDirectory: '/tmp' } } as never,
       bridge: {} as never,
       sender: {} as never,
       connectionStatus: () => ({
@@ -106,7 +106,7 @@ describe('Feishu WebSocket network-switch recovery', () => {
     registry.register({
       name: 'broken',
       platform: 'feishu',
-      config: { claude: { defaultWorkingDirectory: '/tmp' } } as never,
+      config: { runtime: { defaultWorkingDirectory: '/tmp' } } as never,
       bridge: {} as never,
       sender: {} as never,
       connectionStatus: () => { throw new Error('status unavailable'); },

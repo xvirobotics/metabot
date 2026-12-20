@@ -236,11 +236,10 @@ cmd_update() {
     success "CLI tools updated"
   fi
 
-  # Update MetaBot-owned Skills in user-global Claude, Codex, and Kimi roots.
-  SKILLS_DIR="$HOME/.claude/skills"
+  # Update MetaBot-owned Skills in user-global Codex and Kimi roots.
   CODEX_SKILLS_DIR="$HOME/.codex/skills"
   AGENTS_SKILLS_DIR="$HOME/.agents/skills"
-  mkdir -p "$SKILLS_DIR" "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"
+  mkdir -p "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"
   info "Updating skills..."
   local src=""
   local -a lark_skill_names=(
@@ -276,12 +275,12 @@ cmd_update() {
       *)            src="" ;;
     esac
     if [[ -n "$src" && -d "$src" ]]; then
-      for dst_root in "$SKILLS_DIR" "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
+      for dst_root in "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
         _install_skill_bundle "$src" "$dst_root/$skill" "$HOME/.metabot/skill-backups"
       done
     fi
   done
-  for dst_root in "$SKILLS_DIR" "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
+  for dst_root in "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
     if [[ -e "$dst_root/voice" || -L "$dst_root/voice" ]]; then
       _backup_skill_path "$dst_root/voice" "$HOME/.metabot/skill-backups"
       info "Retired voice Skill from $dst_root"
@@ -289,7 +288,7 @@ cmd_update() {
   done
   # Strip legacy skill bundles (Phase 4 consolidation).
   for legacy in metamemory skill-hub; do
-    for dst_root in "$SKILLS_DIR" "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
+    for dst_root in "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
       if [[ -e "$dst_root/$legacy" || -L "$dst_root/$legacy" ]]; then
         _backup_skill_path "$dst_root/$legacy" "$HOME/.metabot/skill-backups"
         info "Removed legacy $legacy skill from $dst_root (use \`metabot ${legacy/skill-hub/skills}\` instead)"
@@ -297,27 +296,21 @@ cmd_update() {
     done
   done
   # Clean up legacy feishu-doc skill
-  if [[ -d "$SKILLS_DIR/feishu-doc" ]]; then
-    rm -rf "$SKILLS_DIR/feishu-doc"
-    info "Removed legacy feishu-doc skill"
-  fi
   if [[ -d "$CODEX_SKILLS_DIR/feishu-doc" ]]; then
     rm -rf "$CODEX_SKILLS_DIR/feishu-doc"
+    info "Removed legacy feishu-doc skill"
   fi
   # Clean up legacy metaskill — now opt-in. Override with KEEP_METASKILL=1.
-  if [[ -d "$SKILLS_DIR/metaskill" ]] && [[ "${KEEP_METASKILL:-}" != "1" ]]; then
-    rm -rf "$SKILLS_DIR/metaskill"
-    info "Removed legacy metaskill (opt-in — set KEEP_METASKILL=1 to keep)"
-  fi
   if [[ -d "$CODEX_SKILLS_DIR/metaskill" ]] && [[ "${KEEP_METASKILL:-}" != "1" ]]; then
     rm -rf "$CODEX_SKILLS_DIR/metaskill"
+    info "Removed legacy metaskill (opt-in — set KEEP_METASKILL=1 to keep)"
   fi
 
   # Update lark-cli and its AI Agent skills only if previously installed.
   # New installs still opt in via install.sh; updates keep existing setups fresh.
   local has_lark_skills=false
   local skill_root
-  for skill_root in "$AGENTS_SKILLS_DIR" "$SKILLS_DIR" "$CODEX_SKILLS_DIR"; do
+  for skill_root in "$AGENTS_SKILLS_DIR" "$CODEX_SKILLS_DIR"; do
     if [[ -d "$skill_root/lark-doc" ]]; then
       has_lark_skills=true
       break
@@ -339,23 +332,22 @@ cmd_update() {
     else
       warn "lark-cli skills update failed; keeping existing installed copies"
     fi
-    # Mirror lark-cli skills into Claude/Codex skill roots. Recent lark-cli
-    # installs use ~/.agents/skills, while older installs may use ~/.claude.
+    # Mirror lark-cli skills into Codex/Agent skill roots.
     local lark_skill
     for lark_skill in "${lark_skill_names[@]}"; do
       local lark_src=""
-      for skill_root in "$AGENTS_SKILLS_DIR" "$SKILLS_DIR" "$CODEX_SKILLS_DIR"; do
+      for skill_root in "$AGENTS_SKILLS_DIR" "$CODEX_SKILLS_DIR"; do
         if [[ -d "$skill_root/$lark_skill" ]]; then
           lark_src="$skill_root/$lark_skill"
           break
         fi
       done
       if [[ -n "$lark_src" ]]; then
-        for dst_root in "$SKILLS_DIR" "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
+        for dst_root in "$CODEX_SKILLS_DIR" "$AGENTS_SKILLS_DIR"; do
           mkdir -p "$dst_root/$lark_skill"
           # Skip when src and dst already resolve to the same inode
           # (lark-cli installs ~/.agents/skills/* and symlinks them into
-          # ~/.claude/skills + ~/.codex/skills — cp would error on same-file).
+          # ~/.codex/skills — cp would error on same-file).
           [[ "$lark_src" -ef "$dst_root/$lark_skill" ]] && continue
           if [[ "$lark_src" != "$dst_root/$lark_skill" ]]; then
             cp -r "$lark_src/." "$dst_root/$lark_skill/"
@@ -375,10 +367,9 @@ cmd_update() {
       if(b[0])console.log(b[0].defaultWorkingDirectory);
     " 2>/dev/null || true)
     if [[ -n "$work_dir" ]]; then
-      local ws_skills_dir="$work_dir/.claude/skills"
       local ws_codex_skills_dir="$work_dir/.codex/skills"
       local ws_agents_skills_dir="$work_dir/.agents/skills"
-      local -a ws_skill_roots=("$ws_skills_dir" "$ws_codex_skills_dir" "$ws_agents_skills_dir")
+      local -a ws_skill_roots=("$ws_codex_skills_dir" "$ws_agents_skills_dir")
       mkdir -p "${ws_skill_roots[@]}"
 
       # MetaBot-owned Skills are global-only. Retire historical project
@@ -404,7 +395,7 @@ cmd_update() {
         local lark_skill
         for lark_skill in "${lark_skill_names[@]}"; do
           local lark_src=""
-          for skill_root in "$AGENTS_SKILLS_DIR" "$SKILLS_DIR" "$CODEX_SKILLS_DIR"; do
+          for skill_root in "$AGENTS_SKILLS_DIR" "$CODEX_SKILLS_DIR"; do
             if [[ -d "$skill_root/$lark_skill" ]]; then
               lark_src="$skill_root/$lark_skill"
               break
@@ -420,14 +411,10 @@ cmd_update() {
         done
       fi
       # Clean up legacy feishu-doc in workspace
-      if [[ -d "$ws_skills_dir/feishu-doc" ]]; then
-        rm -rf "$ws_skills_dir/feishu-doc"
-      fi
       if [[ -d "$ws_codex_skills_dir/feishu-doc" ]]; then
         rm -rf "$ws_codex_skills_dir/feishu-doc"
       fi
-      # Workspace instruction files are user-owned. Updates leave AGENTS.md
-      # and CLAUDE.md untouched.
+      # Workspace instruction files are user-owned. Updates leave AGENTS.md untouched.
       rm -f "$work_dir/.metabot/workspace-harness.sha256"
       success "Workspace Skill mirrors reconciled"
     fi
@@ -662,7 +649,7 @@ cmd_doctor() {
       --json) json=true; shift ;;
       --help|-h)
         echo "Usage: metabot doctor [--json]"
-        echo "  Agent-native local diagnostics for runtime, PM2, package, core, bots, voice, Codex, and TeamClaude."
+        echo "  Agent-native local diagnostics for runtime, PM2, package, core, bots, voice, and Codex."
         exit 0
         ;;
       *)
@@ -977,24 +964,7 @@ check("codex_agent_features", codex_agent_features_ok,
           "mcpServerCount": codex_data["mcpServerCount"],
       })
 
-team_base = None
-for candidate in (env("CODEX_BASE_URL"), env("OPENAI_BASE_URL"), env("ANTHROPIC_BASE_URL")):
-    if candidate and "teamclaude" in candidate:
-        team_base = candidate.split("/openai/")[0].rstrip("/")
-        break
-team_token = env("OPENAI_API_KEY") or env("CODEX_API_KEY") or env("ANTHROPIC_AUTH_TOKEN") or env("ANTHROPIC_API_KEY")
-team_data = {"baseUrl": team_base, "tokenPresent": bool(team_token)}
-team_ok = bool(team_base and team_token)
-if team_ok:
-    me = http_json(f"{team_base}/api/me", team_token)
-    team_data.update({"meStatus": me["status"], "me": me["json"] or me["bodyPreview"]})
-    if me["status"] in (401, 403):
-        team_ok = False
-check("teamclaude", team_ok, "teamclaude_not_configured_or_invalid" if not team_ok else "ok",
-      "TeamClaude endpoint/token appear configured." if team_ok else "TeamClaude endpoint/token not configured or token check failed.",
-      "Set TeamClaude base URL and token, then verify token owner before assigning to bots.",
-      False,
-      team_data)
+# (TeamClaude check removed with Claude support)
 
 report["ok"] = all(c.get("ok") for c in checks if c["name"] in (
     "metabot_home", "pm2_runtime", "bridge_health", "channel_connections"
@@ -1351,7 +1321,7 @@ def usage():
   metabot teams next <team> <agent> [--read] [--summary|--plain]
   metabot teams watch <team> [--interval sec] [--count n] [--summary|--plain]
   metabot teams agents list <team>
-  metabot teams agents spawn <team> <name> [--role r] [--engine claude|codex|kimi] [--prompt p]
+  metabot teams agents spawn <team> <name> [--role r] [--engine codex|kimi] [--prompt p]
   metabot teams agents stop <team> <name>
   metabot teams agents delete <team> <name>
   metabot teams send <team> <to> <message> [--from name] [--summary text]

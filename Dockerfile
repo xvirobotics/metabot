@@ -1,5 +1,5 @@
 # ---- Build stage ----
-FROM node:20-slim AS builder
+FROM node:22-slim AS builder
 
 WORKDIR /app
 
@@ -22,15 +22,15 @@ COPY web/ ./web/
 RUN npm run build
 
 # ---- Runtime stage ----
-FROM node:20-slim
+FROM node:22-slim
 
 WORKDIR /app
 
-# Install runtime deps for better-sqlite3 and Claude CLI
+# Install runtime deps for better-sqlite3 and engine CLIs
 RUN apt-get update && apt-get install -y python3 make g++ git curl && rm -rf /var/lib/apt/lists/*
 
-# Install Claude Code CLI
-RUN npm install -g @anthropic-ai/claude-code
+# Install Codex CLI
+RUN npm install -g @openai/codex
 
 # Install production dependencies (rebuilds native modules for this stage)
 COPY package.json package-lock.json ./

@@ -75,9 +75,9 @@ export async function startSlackBot(config: SlackBotConfig, logger: Logger): Pro
 
   botLogger.info(
     {
-      defaultWorkingDirectory: config.claude.defaultWorkingDirectory,
-      maxTurns: config.claude.maxTurns ?? 'unlimited',
-      maxBudgetUsd: config.claude.maxBudgetUsd ?? 'unlimited',
+      defaultWorkingDirectory: config.runtime.defaultWorkingDirectory,
+      maxTurns: config.runtime.maxTurns ?? 'unlimited',
+      maxBudgetUsd: config.runtime.maxBudgetUsd ?? 'unlimited',
     },
     'Configuration',
   );

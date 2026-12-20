@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SlashPickerController } from '../src/bridge/slash-picker-controller.js';
 import type { IncomingMessage } from '../src/types.js';
-import type { SessionSummary } from '../src/engines/claude/session-lister.js';
+import type { SessionSummary } from '../src/engines/types.js';
 
 function message(text: string): IncomingMessage {
   return {
@@ -30,16 +30,13 @@ function buildController() {
   const controller = new SlashPickerController({
     config: {
       name: 'test',
-      engine: 'claude',
-      claude: {
+      engine: 'codex',
+      runtime: {
         defaultWorkingDirectory: '/tmp',
         maxTurns: undefined,
         maxBudgetUsd: undefined,
-        model: undefined,
-        apiKey: undefined,
         outputsBaseDir: '/tmp/outputs',
         downloadsDir: '/tmp/downloads',
-        backend: 'sdk',
       },
     },
     logger: {
@@ -59,7 +56,7 @@ function buildController() {
     } as any,
     sessionManager: {
       getSession: vi.fn(() => ({
-        engine: 'claude',
+        engine: 'codex',
         workingDirectory: '/tmp',
       })),
     } as any,

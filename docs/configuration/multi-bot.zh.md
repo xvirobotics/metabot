@@ -57,11 +57,11 @@
 | --------------------------- | ---- | ------------- | ----------------------------------------- |
 | `name`                      | 是   | —             | 稳定的 Bot 标识                           |
 | `defaultWorkingDirectory`   | 是   | —             | Agent 可访问的工作区                      |
-| `engine`                    | 否   | `"codex"`     | `"codex"`、`"kimi"` 或兼容引擎 `"claude"` |
+| `engine`                    | 否   | `"codex"`     | `"codex"` 或 `"kimi"` |
 | `model`                     | 否   | 引擎默认      | Session 模型覆盖                          |
 | `visible`                   | 否   | `true`        | 是否注册到 Agent Bus 供发现               |
 | `memoryPublic`              | 否   | 粘性/默认策略 | 显式设置时固定 Bot 的默认 Memory 可见性   |
-| `maxTurns` / `maxBudgetUsd` | 否   | 不限制        | Claude 兼容限制                           |
+| `maxTurns` / `maxBudgetUsd` | 否   | 不限制        | 执行限制                           |
 | `outputsBaseDir`            | 否   | 用户临时目录  | 自动回传到聊天的文件目录                  |
 
 渠道凭证字段：
@@ -160,22 +160,17 @@ MetaBot 使用与 Kimi Web 前端同源的官方本地 Server API，支持持久
 `permissionMode` 默认是 `auto`。只有在完全可信的工作区中才应显式选择
 `yolo`；个人版不会默认开启该模式。
 
-## Claude Code 兼容
 
-现有 Bot 可以设置 `"engine": "claude"`，继续使用 Claude 登录、Anthropic
-兼容 Provider、`.claude/skills/` 和 `CLAUDE.md`。个人版新 Bot 省略
-`engine` 时默认为 Codex。
+## 运行时行为
 
-## 运行行为
-
-- 每个 Bot 拥有独立渠道连接和工作区。
+- 每个 Bot 拥有独立的渠道连接和工作区。
 - 会话按 Bot 和 `chatId` 隔离。
-- Chat 可以使用 `/model` 切换引擎/模型，不会改变 Bot 身份。
+- 聊天内可通过 `/model` 切换引擎/模型，不会重命名 Bot。
 - 飞书群回复模式按 Bot 和群持久化。
-- Agent Teams 和 Agent Bus 可以协调不同引擎的 Bot。
-- 环境变量提供默认值；显式 `bots.json` 字段优先。
+- Agent Teams 和 Agent Bus 可以协调运行不同引擎的 Bot。
+- 环境变量提供默认值，`bots.json` 显式字段优先。
 
-设置 `BOTS_CONFIG` 后，单 Bot 的渠道环境变量会被忽略。
+设置 `BOTS_CONFIG` 后，单 Bot 渠道环境变量会被忽略。
 
 ## 单 Bot 模式
 
@@ -185,7 +180,7 @@ MetaBot 使用与 Kimi Web 前端同源的官方本地 Server API，支持持久
 METABOT_ENGINE=codex
 FEISHU_APP_ID=cli_xxx
 FEISHU_APP_SECRET=...
-CLAUDE_DEFAULT_WORKING_DIRECTORY=/home/me/project
+METABOT_DEFAULT_WORKING_DIRECTORY=/home/me/project
 ```
 
 Slack 单 Bot 模式：
@@ -194,17 +189,11 @@ Slack 单 Bot 模式：
 METABOT_ENGINE=codex
 SLACK_BOT_TOKEN=xoxb-...
 SLACK_SIGNING_SECRET=...
-CLAUDE_DEFAULT_WORKING_DIRECTORY=/home/me/project
+METABOT_DEFAULT_WORKING_DIRECTORY=/home/me/project
 ```
 
-`CLAUDE_DEFAULT_WORKING_DIRECTORY` 保留了历史名称，但会为所有引擎提供工作区。
+`METABOT_DEFAULT_WORKING_DIRECTORY` 会为所有引擎提供工作区。
 
 完整列表见[环境变量](environment-variables.md)。
 
-### Claude Code 手动压缩
 
-默认的持久 PTY 后端同样支持空闲时发送 `/compact`。桥接层执行原生命令，并等待 `PostCompact` 的 manual 完成信号，而不使用普通斜杠命令的空闲超时判断成功。压缩保留原会话；期间普通消息排队，完成后处理，`/stop` 或 `/reset` 可取消。需要支持 `PostCompact` 的 Claude Code（已验证 2.1.280）。旧 SDK 后端或关闭持久执行器时不支持。
-
-### Claude Code 插话
-
-默认的持久 PTY 后端同样支持 `/append 内容` 和 `/steer 内容`。消息送入运行中的 Claude Code 输入框，不中断当前任务；Claude 会在可处理输入的工具执行边界读取。普通消息仍排队。权限选择、问答或输入框暂不可用时会提示未接收。旧 SDK 后端或关闭持久执行器时不支持。

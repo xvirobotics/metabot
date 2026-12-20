@@ -40,6 +40,6 @@ metabot_verify_native() {
   [[ -f "$target/scripts/check-native.cjs" ]] || { echo "Missing native module probe in $target" >&2; return 1; }
   if ! (cd "$target" && "$METABOT_NODE_PATH" scripts/check-native.cjs); then
     echo 'Repairing native dependencies for the selected bridge Node...' >&2
-    (cd "$target" && npm rebuild better-sqlite3 node-pty --build-from-source && "$METABOT_NODE_PATH" scripts/check-native.cjs) || return 1
+    (cd "$target" && npm rebuild better-sqlite3 --build-from-source && "$METABOT_NODE_PATH" scripts/check-native.cjs) || return 1
   fi
 }

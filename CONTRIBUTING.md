@@ -29,7 +29,7 @@ npm run dev
 
 **Prerequisites:** Node.js >= 22.19 and Git. Install and authenticate only the
 engine needed for engine-specific work: Codex CLI, Kimi Code 0.27+, or the
-Claude Code compatibility CLI. Documentation and most unit tests do not
+Kimi Code CLI. Documentation and most unit tests do not
 require an authenticated engine.
 
 ## Project Structure
@@ -37,7 +37,7 @@ require an authenticated engine.
 ```
 src/
   bridge/        # Message routing & task management
-  engines/       # Codex, Kimi Code, and Claude compatibility adapters
+  engines/       # Codex and Kimi Code adapters
   feishu/        # Feishu API client & card builder
   telegram/      # Telegram integration
   wechat/        # WeChat/ClawBot integration

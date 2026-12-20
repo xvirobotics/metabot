@@ -31,23 +31,23 @@ echo ""
 # ---- 1. Check Node.js ----
 info "Checking Node.js..."
 if ! command -v node &>/dev/null; then
-  fail "Node.js is not installed. Please install Node.js 18+ first: https://nodejs.org"
+  fail "Node.js is not installed. Please install Node.js 22.19+ first: https://nodejs.org"
 fi
 NODE_VER=$(node -v | sed 's/v//' | cut -d. -f1)
-if [ "$NODE_VER" -lt 18 ]; then
-  fail "Node.js 18+ is required (found: $(node -v))"
+if [ "$NODE_VER" -lt 22 ]; then
+  fail "Node.js 22.19+ is required (found: $(node -v))"
 fi
 ok "Node.js $(node -v)"
 
-# ---- 2. Check Claude CLI ----
-info "Checking Claude Code CLI..."
-if ! command -v claude &>/dev/null; then
-  warn "Claude Code CLI not found. Installing..."
-  npm install -g @anthropic-ai/claude-code
+# ---- 2. Check Codex CLI ----
+info "Checking Codex CLI..."
+if ! command -v codex &>/dev/null; then
+  warn "Codex CLI not found. Installing..."
+  npm install -g @openai/codex
 fi
-ok "Claude CLI: $(which claude)"
+ok "Codex CLI: $(which codex)"
 echo ""
-warn "Make sure Claude is authenticated (run 'claude login' in a separate terminal)"
+warn "Make sure Codex is authenticated (run 'codex login' in a separate terminal)"
 echo ""
 
 # ---- 3. Install dependencies ----
@@ -140,6 +140,6 @@ echo "    pm2 startup"
 echo "    pm2 save"
 echo ""
 echo "  Next steps:"
-echo "    1. Make sure Claude CLI is authenticated (claude login)"
+echo "    1. Make sure Codex CLI is authenticated (codex login)"
 echo "    2. Open Feishu and send a message to your bot"
 echo ""

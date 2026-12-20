@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { StreamProcessor } from '../src/engines/claude/stream-processor.js';
+import { StreamProcessor } from '../src/engines/stream-processor.js';
 import {
   createCodexTranslatorState,
   translateCodexJsonEvent,

@@ -1,4 +1,4 @@
-import type { SessionSummary } from '../claude/session-lister.js';
+import type { SessionSummary } from '../types.js';
 import { KimiDaemonClient, type KimiWireSession } from './daemon-client.js';
 
 export interface KimiSessionListerClient {

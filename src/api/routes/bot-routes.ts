@@ -36,7 +36,7 @@ export async function handleBotRoutes(
       platform: bot.platform,
       engine: resolveEngineName(bot.config),
       model: defaultModelForConfig(bot.config),
-      workingDirectory: bot.config.claude.defaultWorkingDirectory,
+      workingDirectory: bot.config.runtime.defaultWorkingDirectory,
       maxConcurrentTasks: bot.config.maxConcurrentTasks,
       budgetLimitDaily: bot.config.budgetLimitDaily,
       stats: botStats || { totalTasks: 0, completedTasks: 0, failedTasks: 0, totalCostUsd: 0 },
@@ -305,7 +305,7 @@ export async function handleBotRoutes(
 
     const running = registry.get(name);
     const runningInfo = running
-      ? { running: true, workingDirectory: running.config.claude.defaultWorkingDirectory }
+      ? { running: true, workingDirectory: running.config.runtime.defaultWorkingDirectory }
       : { running: false };
 
     if (botsConfigPath) {
@@ -362,8 +362,6 @@ export async function handleBotRoutes(
 
 function defaultModelForConfig(config: import('../../config.js').BotConfigBase): string | undefined {
   switch (resolveEngineName(config)) {
-    case 'claude':
-      return config.claude.model;
     case 'kimi':
       return config.kimi?.model;
     case 'codex':

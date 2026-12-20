@@ -7,7 +7,7 @@ import { sendCompletionNotice } from '../src/bridge/notification-policy.js';
 function makeConfig(overrides: Partial<BotConfigBase> = {}): BotConfigBase {
   return {
     name: 'test',
-    claude: {
+    runtime: {
       defaultWorkingDirectory: '/tmp',
       maxTurns: undefined,
       maxBudgetUsd: undefined,

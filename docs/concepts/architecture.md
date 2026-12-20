@@ -2,7 +2,7 @@
 
 MetaBot is a Node.js >= 22.19 TypeScript ESM monorepo. The Bridge connects
 Feishu/Lark, Telegram, Slack, WeChat, and Web clients to an engine-neutral message
-pipeline; each bot or chat can run Codex, Kimi Code, or Claude compatibility.
+pipeline; each bot or chat can run Codex or Kimi Code.
 
 ## System Overview
 
@@ -17,7 +17,7 @@ Feishu/Lark · Telegram · Slack · WeChat · Web
               Engine Router
           ┌─────────┼──────────┐
           │         │          │
-   Codex CLI    Kimi Code    Claude Code
+   Codex CLI    Kimi Code
    exec JSONL   local Server  compatibility
    + resume     API 0.27+     CLI / SDK
           └─────────┼──────────┘
@@ -36,8 +36,6 @@ Codex is the default engine and currently uses `codex exec --json` plus
 native mid-turn steering. Kimi Code 0.27+ uses its official loopback Server API
 for durable Sessions, snapshots, questions, tools, subagents, goals, and
 completion state. Feishu mid-turn steering is not exposed in this release.
-Claude remains an explicit
-compatibility engine for existing bots and workspaces.
 
 ## Three Pillars
 
@@ -55,7 +53,7 @@ compatibility engine for existing bots and workspaces.
 Channel event
   → EventHandler (parse, media, exact @Bot routing)
   → MessageBridge (commands, queue, task/session state)
-  → Engine.createExecutor() (Codex, Kimi, or Claude compatibility)
+  → Engine.createExecutor() (Codex or Kimi)
   → engine output translated into shared SDKMessage/CardState events
   → throttled streaming card or channel response
 ```
@@ -85,7 +83,6 @@ renderer.
 | -------------------- | ----------------------------------- | --------------------------------------------------------- |
 | Codex                | `codex exec --json` JSONL           | `codex exec resume` continues a saved session             |
 | Kimi Code            | Official `/api/v1` local Server API | Durable Kimi Sessions and atomic frontend snapshots       |
-| Claude compatibility | Claude CLI / Agent SDK              | Existing Claude sessions and persistent-executor behavior |
 
 ## Key Modules
 
@@ -98,7 +95,6 @@ renderer.
 | `src/engines/codex/executor.ts`                | Spawns Codex exec/resume and translates JSONL events.                                 |
 | `src/engines/kimi/daemon-client.ts`            | Starts or connects to the Kimi Code local Server API.                                 |
 | `src/engines/kimi/executor.ts`                 | Drives Kimi Sessions, snapshots, steering, questions, goals, and completion.          |
-| `src/engines/claude/`                          | Claude compatibility executor, session, and stream-processing code.                   |
 | `src/feishu/event-handler.ts`                  | Feishu event parsing, media cache, group modes, and exact mention routing.            |
 | `src/telegram/` / `src/slack/` / `src/wechat/` | Telegram, Slack, and WeChat channel adapters.                                         |
 | `src/agent-teams/`                             | Durable local team, task, member, and run orchestration.                              |

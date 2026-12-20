@@ -172,9 +172,9 @@ async function startFeishuBot(
   botLogger.info('Feishu bot channel initialized');
   botLogger.info(
     {
-      defaultWorkingDirectory: botConfig.claude.defaultWorkingDirectory,
-      maxTurns: botConfig.claude.maxTurns ?? 'unlimited',
-      maxBudgetUsd: botConfig.claude.maxBudgetUsd ?? 'unlimited',
+      defaultWorkingDirectory: botConfig.runtime.defaultWorkingDirectory,
+      maxTurns: botConfig.runtime.maxTurns ?? 'unlimited',
+      maxBudgetUsd: botConfig.runtime.maxBudgetUsd ?? 'unlimited',
     },
     'Configuration',
   );

@@ -120,7 +120,7 @@ export class BotRegistry {
       platform: b.platform,
       engine: resolveEngineName(b.config),
       ...(defaultModelForEngine(b.config) ? { model: defaultModelForEngine(b.config) } : {}),
-      workingDirectory: b.config.claude.defaultWorkingDirectory,
+      workingDirectory: b.config.runtime.defaultWorkingDirectory,
       ...(b.config.ttsVoice ? { ttsVoice: b.config.ttsVoice } : {}),
     }));
   }
@@ -128,8 +128,6 @@ export class BotRegistry {
 
 function defaultModelForEngine(config: BotConfigBase): string | undefined {
   switch (resolveEngineName(config)) {
-    case 'claude':
-      return config.claude.model;
     case 'kimi':
       return config.kimi?.model;
     case 'codex':
