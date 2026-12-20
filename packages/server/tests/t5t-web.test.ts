@@ -77,6 +77,25 @@ function seedProject(
 }
 
 describe('t5t web routes — MR2', () => {
+  it('POST /api/t5t/projects cannot recreate and take over an existing slug', async () => {
+    kit = await startTestServer('t5t-web-create-conflict', { uiAllowedEmails: [WEB_EMAIL] });
+    seedProject(kit, {
+      slug: 'existing-project',
+      leaderEmail: 'real-owner@xvirobotics.com',
+    });
+    const res = await rawRequest(
+      kit.port,
+      'POST',
+      '/api/t5t/projects',
+      { 'X-Forwarded-Email': WEB_EMAIL, 'Content-Type': 'application/json' },
+      JSON.stringify({ slug: 'existing-project', leaderEmail: WEB_EMAIL }),
+    );
+    expect(res.status).toBe(409);
+    expect(JSON.parse(res.body).error).toBe('project_already_exists');
+    expect(kit.handle.t5tStore.getProject('existing-project')?.leaderEmail)
+      .toBe('real-owner@xvirobotics.com');
+  });
+
   it('GET /api/t5t/board as web-identity → 200 with projects + anomalies', async () => {
     kit = await startTestServer('t5t-board-web', { uiAllowedEmails: [WEB_EMAIL] });
     seedProject(kit, {
@@ -111,10 +130,110 @@ describe('t5t web routes — MR2', () => {
     expect(res.status).toBe(200);
     const body = JSON.parse(res.body);
     expect(body.project.slug).toBe('beta');
+    expect(body.project.clickCount).toBe(1);
+    expect(body.project.lastClickedAt).toBeTruthy();
     expect(Array.isArray(body.entries)).toBe(true);
     expect(body.entries.length).toBe(1);
     expect(Array.isArray(body.feedback)).toBe(true);
     expect(Array.isArray(body.wipBoard)).toBe(true);
+  });
+
+  it('GET /api/t5t/projects/:slug?limit= paginates the timeline; /entries serves older pages', async () => {
+    kit = await startTestServer('t5t-project-paged', { uiAllowedEmails: [WEB_EMAIL] });
+    const store = kit.handle.t5tStore;
+    const author = mkCred('seed-bot');
+    store.appendProject({ slug: 'paged', leaderEmail: 'lead@xvirobotics.com' }, author);
+    for (let i = 1; i <= 15; i++) {
+      store.appendEntry(
+        { project: 'paged', items: [`entry ${i}`], date: `2026-08-${String(i).padStart(2, '0')}` },
+        author,
+      );
+    }
+
+    const first = await rawRequest(kit.port, 'GET', '/api/t5t/projects/paged?limit=10', {
+      'X-Forwarded-Email': WEB_EMAIL,
+    });
+    expect(first.status).toBe(200);
+    const detail = JSON.parse(first.body);
+    expect(detail.entries.length).toBe(10);
+    expect(detail.entriesTotal).toBe(15);
+    expect(typeof detail.nextEntriesCursor).toBe('string');
+    expect(detail.entries[0].date).toBe('2026-08-15');
+
+    const second = await rawRequest(
+      kit.port,
+      'GET',
+      `/api/t5t/projects/paged/entries?limit=10&before=${encodeURIComponent(detail.nextEntriesCursor)}`,
+      { 'X-Forwarded-Email': WEB_EMAIL },
+    );
+    expect(second.status).toBe(200);
+    const page2 = JSON.parse(second.body);
+    expect(page2.entries.length).toBe(5);
+    expect(page2.total).toBe(15);
+    expect(page2.nextCursor).toBeNull();
+
+    // No overlap across pages and the full corpus stays newest-first.
+    const ids = [...detail.entries, ...page2.entries].map((e: { entryId: string }) => e.entryId);
+    expect(new Set(ids).size).toBe(15);
+    const dates = [...detail.entries, ...page2.entries].map((e: { date: string }) => e.date);
+    expect(dates).toEqual([...dates].sort().reverse());
+
+    const missing = await rawRequest(kit.port, 'GET', '/api/t5t/projects/nope/entries', {
+      'X-Forwarded-Email': WEB_EMAIL,
+    });
+    expect(missing.status).toBe(404);
+  });
+
+  it('GET /api/t5t/tree as web-identity → 200 with nested projects', async () => {
+    kit = await startTestServer('t5t-tree-web', { uiAllowedEmails: [WEB_EMAIL] });
+    const cred = mkCred('seed-bot');
+    kit.handle.t5tStore.appendProject({ slug: 'foundation', name: 'Foundation' }, cred);
+    kit.handle.t5tStore.appendProject({ slug: 'data', name: 'Data', parentSlug: 'foundation' }, cred);
+    kit.handle.t5tStore.appendEntry({ project: 'foundation', items: ['fresh work'] }, cred);
+    kit.handle.t5tStore.appendEntry({ project: 'data', items: ['fresh work'] }, cred);
+
+    const res = await rawRequest(kit.port, 'GET', '/api/t5t/tree', {
+      'X-Forwarded-Email': WEB_EMAIL,
+    });
+    expect(res.status).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.roots[0].slug).toBe('foundation');
+    expect(body.roots[0].children[0].slug).toBe('data');
+    expect(body.roots[0].rollup.projectCount).toBe(2);
+  });
+
+  it('GET /api/t5t/tree hides dormant projects while preserving the full CLI tree', async () => {
+    kit = await startTestServer('t5t-tree-web-dormant', { uiAllowedEmails: [WEB_EMAIL] });
+    const cred = mkCred('seed-bot');
+    kit.handle.t5tStore.appendProject({ slug: 'current', name: 'Current' }, cred);
+    kit.handle.t5tStore.appendEntry({ project: 'current', items: ['fresh work'] }, cred);
+    kit.handle.t5tStore.appendProject({ slug: 'paused', name: 'Paused' }, cred);
+
+    const res = await rawRequest(kit.port, 'GET', '/api/t5t/tree', {
+      'X-Forwarded-Email': WEB_EMAIL,
+    });
+    expect(res.status).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.projects.map((p: { slug: string }) => p.slug)).toEqual(['current']);
+  });
+
+  it('POST /api/t5t/projects/:slug/move as project owner updates hierarchy', async () => {
+    kit = await startTestServer('t5t-move-web', { uiAllowedEmails: [WEB_EMAIL] });
+    const cred = mkCred('seed-bot');
+    kit.handle.t5tStore.appendProject({ slug: 'root', leaderEmail: WEB_EMAIL }, cred);
+    kit.handle.t5tStore.appendProject({ slug: 'child', leaderEmail: WEB_EMAIL }, cred);
+
+    const res = await rawRequest(
+      kit.port,
+      'POST',
+      '/api/t5t/projects/child/move',
+      { 'X-Forwarded-Email': WEB_EMAIL, 'Content-Type': 'application/json' },
+      JSON.stringify({ parentSlug: 'root', order: 3 }),
+    );
+    expect(res.status).toBe(200);
+    const body = JSON.parse(res.body);
+    expect(body.parentSlug).toBe('root');
+    expect(body.order).toBe(3);
   });
 
   it('POST /api/t5t/feedback as web-identity → 200, author stamped from X-Forwarded-Email', async () => {

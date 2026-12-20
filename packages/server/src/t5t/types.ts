@@ -6,7 +6,7 @@
  * the snake_case Pydantic field names don't leak past this file.
  */
 
-export type ProjectStatus = 'green' | 'yellow' | 'red' | 'killed' | 'unknown';
+export type ProjectStatus = 'green' | 'yellow' | 'red' | 'killed' | 'archived' | 'unknown';
 export type WipStatus = 'queued' | 'doing' | 'done';
 export type TopFiveStatus = 'open' | 'done' | 'removed';
 export type AnomalyReason =
@@ -82,13 +82,40 @@ export interface ProjectSummary {
   name: string;
   leaderEmail: string | null;
   allowedUsers: string[];
+  /** Preferred product name for allowedUsers; retained as an alias for compatibility. */
+  collaborators: string[];
   status: ProjectStatus;
   killCriteria: string | null;
+  archiveReason?: string | null;
+  parentSlug: string | null;
+  order: number;
   goal: string | null;
   bottleneck: Bottleneck | null;
   evaluators: Evaluator[];
   lastPush: string | null;
   lastAuthor: string | null;
+  clickCount: number;
+  lastClickedAt: string | null;
+}
+
+export interface ProjectTreeRollup {
+  projectCount: number;
+  childCount: number;
+  statusCounts: Record<ProjectStatus, number>;
+  staleCount: number;
+  openBottleneckCount: number;
+  latestPush: string | null;
+}
+
+export interface ProjectTreeNode {
+  project: ProjectSummary;
+  slug: string;
+  name: string;
+  parentSlug: string | null;
+  path: string[];
+  depth: number;
+  children: ProjectTreeNode[];
+  rollup: ProjectTreeRollup;
 }
 
 export interface T5TEntry {
@@ -126,6 +153,26 @@ export interface BoardResponse {
   projects: ProjectSummary[];
   recentEntries: T5TEntry[];
   anomalies: AnomalyItem[];
+  /** CLI scoping metadata — present on scoped CLI board/status payloads. */
+  scope?: 'active' | 'all';
+  projectsTotal?: number;
+  activeWindowDays?: number;
+  /** True when the projects list hit the CLI board cap (use search). */
+  projectsTruncated?: boolean;
+}
+
+/** GET /api/t5t/cli/search response — bounded project + entry hits. */
+export interface CliSearchResponse {
+  query: string;
+  limit: number;
+  projects: ProjectSummary[];
+  entries: T5TEntry[];
+}
+
+export interface ProjectTreeResponse {
+  generatedAt: string;
+  roots: ProjectTreeNode[];
+  projects: ProjectSummary[];
 }
 
 export interface WIPBoardColumn {
@@ -139,6 +186,21 @@ export interface ProjectDetailResponse {
   feedback: FeedbackEntry[];
   wipBoard: WIPBoardColumn[];
   topFive: TopFiveItem[];
+  /**
+   * Present when the read was paginated (`limit` given): total entry count
+   * for the project and the opaque cursor for the next (older) page, or null
+   * when everything fits in `entries`.
+   */
+  entriesTotal?: number;
+  nextEntriesCursor?: string | null;
+}
+
+/** Page response for GET /api/t5t/projects/:slug/entries?limit&before. */
+export interface ProjectEntriesPageResponse {
+  entries: T5TEntry[];
+  feedback: FeedbackEntry[];
+  total: number;
+  nextCursor: string | null;
 }
 
 export interface WhoamiResponse {
@@ -155,4 +217,19 @@ export interface ProjectCreateInput {
   allowedUsers?: string[];
   status?: ProjectStatus;
   killCriteria?: string | null;
+  archiveReason?: string | null;
+  parentSlug?: string | null;
+  order?: number;
+}
+
+export interface ProjectMetaInput {
+  slug: string;
+  name?: string;
+  leaderEmail?: string | null;
+  allowedUsers?: string[];
+  status?: ProjectStatus;
+  killCriteria?: string | null;
+  archiveReason?: string | null;
+  parentSlug?: string | null;
+  order?: number;
 }

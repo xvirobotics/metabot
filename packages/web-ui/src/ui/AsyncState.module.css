@@ -1,0 +1,31 @@
+.loading {
+  padding: var(--space-4) 0;
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  font-family: var(--font-sans);
+  border: 1px solid color-mix(in oklch, var(--destructive) 40%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklch, var(--destructive) 6%, transparent);
+}
+
+.errorWhat {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: var(--leading-md);
+  color: var(--foreground);
+}
+
+.errorWhy,
+.errorHow {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--muted-foreground);
+}

@@ -1,0 +1,110 @@
+/* Project page chrome (routes/t5t-project.tsx). Tokens only; breakpoints are
+   the app-wide 1024 from the shell contract. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6) var(--space-8);
+  max-width: calc(var(--space-12) * 14);
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-xl);
+}
+
+.slug {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.meta strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.readOnlyNote {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.loadMore {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3) 0;
+}
+
+@media (max-width: 1024px) {
+  .page {
+    padding: var(--space-4) var(--space-4) var(--space-6);
+  }
+
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

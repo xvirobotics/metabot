@@ -1,0 +1,103 @@
+/* ChatPage — rail + thread inside the AppShell content region (§5.3).
+   Centered conversation column: 6 × --space-12 = 768px, within the
+   680–760px design band once paddings land. Two breakpoints only —
+   the app-wide 1024px / 640px contract. */
+
+.page {
+  display: grid;
+  grid-template-columns: calc(var(--space-8) * 5) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.thread {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+.header {
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-3) var(--space-5);
+  background: var(--background);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: calc(var(--space-12) * 6);
+  margin: 0 auto;
+}
+
+.back {
+  display: none;
+}
+
+.titleBlock {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-lg);
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.banner {
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--foreground);
+  background: color-mix(in oklch, var(--warning) 14%, var(--background));
+  border-bottom: 1px solid var(--border);
+}
+
+.emptyWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--space-5);
+}
+
+.openers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+@media (max-width: 1024px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page[data-pane='list'] .thread {
+    display: none;
+  }
+
+  .page[data-pane='thread'] .rail {
+    display: none;
+  }
+
+  .back {
+    display: inline-flex;
+  }
+}

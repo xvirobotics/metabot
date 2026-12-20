@@ -1,4 +1,5 @@
 import * as crypto from 'node:crypto';
+import type Database from 'better-sqlite3';
 import type { Logger } from 'pino';
 import type { Credential } from '../auth/credentials.js';
 import type { MemoryStore } from '../memory/memory-store.js';
@@ -10,7 +11,10 @@ import type {
   FeedbackEntry,
   Goal,
   ProjectCreateInput,
+  ProjectMetaInput,
   ProjectSummary,
+  ProjectTreeNode,
+  ProjectTreeResponse,
   T5TEntry,
   TopFiveItem,
   TopFiveStatus,
@@ -26,6 +30,24 @@ import type {
 const STALE_DAYS = 7;
 const STALE_BOTTLENECK_DAYS = 3;
 const NO_GOAL_GRACE_HOURS = 24;
+const READ_CACHE_TTL_MS = 15_000;
+
+/** Synthetic system identity used by the auto-archive sweep. */
+const T5T_AUTO_ARCHIVE_CREDENTIAL: Credential = {
+  id: 'system-t5t-auto-archive',
+  tokenHash: '',
+  botName: 't5t-auto-archive',
+  ownerName: 't5t-auto-archive',
+  role: 'admin',
+  writableNamespaces: [],
+  readableNamespaces: [],
+  publishSkill: false,
+  createdAt: 0,
+  revokedAt: null,
+  lastUsedAt: null,
+  notes: 'system identity for the T5T auto-archive sweep',
+  synthetic: true,
+};
 
 /**
  * Every payload carries `appendSeq` — a process-monotonic counter set in
@@ -42,6 +64,9 @@ interface ProjectDoc {
   allowedUsers: string[];
   status: ProjectSummary['status'];
   killCriteria: string | null;
+  archiveReason?: string | null;
+  parentSlug: string | null;
+  order: number;
   author: string;
   authorCanonical: string;
   createdAt: string;
@@ -139,11 +164,64 @@ interface FeedbackDoc {
   appendSeq: number;
 }
 
+interface ProjectReadIndex {
+  goals: Map<string, string>;
+  bottlenecks: Map<string, Bottleneck>;
+  evaluators: Map<string, Evaluator[]>;
+  lastEntries: Map<string, EntryDoc>;
+  usage: Map<string, { clickCount: number; lastClickedAt: string | null }>;
+}
+
 export interface AppendEntryInput {
   project: string;
   items: string[];
   date?: string;
   retracts?: string | null;
+}
+
+export interface AutoArchiveSweepResult {
+  archived: string[];
+  errors: { slug: string; error: string }[];
+}
+
+/** One page of project entries from `listEntriesByProjectPage`. */
+export interface EntriesPage {
+  entries: T5TEntry[];
+  total: number;
+  nextCursor: string | null;
+}
+
+interface EntryIndexRow {
+  id: string;
+  content: Buffer | string;
+  created_at: string;
+  append_seq: number;
+  entry_doc_id: string;
+}
+
+interface EntriesCursor {
+  createdAt: string;
+  appendSeq: number;
+  docId: string;
+}
+
+function encodeEntriesCursor(cursor: EntriesCursor): string {
+  return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
+}
+
+function decodeEntriesCursor(raw: string): EntriesCursor | null {
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as Partial<EntriesCursor>;
+    if (typeof parsed.createdAt !== 'string' || !parsed.createdAt) return null;
+    if (typeof parsed.docId !== 'string' || !parsed.docId) return null;
+    return {
+      createdAt: parsed.createdAt,
+      appendSeq: typeof parsed.appendSeq === 'number' && Number.isFinite(parsed.appendSeq) ? parsed.appendSeq : 0,
+      docId: parsed.docId,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export interface AppendFeedbackInput {
@@ -196,6 +274,7 @@ export interface PurgeSmokeProjectResult {
     bottlenecks: number;
     wip: number;
     topfive: number;
+    usage: number;
     total: number;
   };
 }
@@ -218,30 +297,83 @@ export interface PurgeSmokeProjectResult {
  */
 export class T5tStore {
   private memory: MemoryStore;
+  private db: Database.Database;
   private folderIds: T5tFolderIds;
   private logger: Logger;
   private appendCounter = 0;
+  private projectsCache: { expiresAt: number; projects: ProjectSummary[] } | null = null;
+  private treeCache: { expiresAt: number; tree: ProjectTreeResponse } | null = null;
+  private recentEntriesCache = new Map<number, { expiresAt: number; entries: T5TEntry[] }>();
 
   constructor(memory: MemoryStore, folderIds: T5tFolderIds, logger: Logger) {
     this.memory = memory;
+    this.db = memory.database;
     this.folderIds = folderIds;
     this.logger = logger;
+    this.initUsageSchema();
+    this.initEntryIndexSchema();
+  }
+
+  private initUsageSchema(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS t5t_project_usage (
+        slug            TEXT PRIMARY KEY,
+        click_count     INTEGER NOT NULL DEFAULT 0,
+        last_clicked_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS t5t_project_usage_sort_idx
+        ON t5t_project_usage(click_count DESC, last_clicked_at DESC);
+    `);
+  }
+
+  private initEntryIndexSchema(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS t5t_entry_index (
+        entry_doc_id TEXT PRIMARY KEY,
+        project      TEXT NOT NULL,
+        entry_id     TEXT NOT NULL,
+        author       TEXT NOT NULL,
+        created_at   TEXT NOT NULL,
+        append_seq   INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE INDEX IF NOT EXISTS t5t_entry_index_project_latest_idx
+        ON t5t_entry_index(project, created_at DESC, append_seq DESC, entry_doc_id DESC);
+      CREATE INDEX IF NOT EXISTS t5t_entry_index_latest_idx
+        ON t5t_entry_index(created_at DESC, append_seq DESC, entry_doc_id DESC);
+    `);
+    this.refreshEntryIndexIfNeeded();
   }
 
   // ---- read: projects ----
 
   listProjects(): ProjectSummary[] {
-    const byProject = new Map<string, ProjectDoc>();
-    for (const doc of this.loadDocs<ProjectDoc>(this.folderIds.projects, 'project')) {
-      const cur = byProject.get(doc.payload.slug);
-      if (!cur || isNewer(doc.payload, cur)) {
-        byProject.set(doc.payload.slug, doc.payload);
-      }
+    const now = Date.now();
+    if (this.projectsCache && this.projectsCache.expiresAt > now) {
+      return [...this.projectsCache.projects];
     }
+    const byProject = this.latestProjectDocs();
+    const index = this.buildProjectReadIndex(new Set(byProject.keys()));
     const summaries: ProjectSummary[] = [];
-    for (const p of byProject.values()) summaries.push(this.enrichProject(p));
-    summaries.sort((a, b) => a.slug.localeCompare(b.slug));
-    return summaries;
+    for (const p of byProject.values()) summaries.push(this.enrichProject(p, index));
+    // Active projects first, most-recently-pushed first; killed/archived sink
+    // to the bottom in the legacy click order. The web flat board renders this
+    // server order verbatim.
+    summaries.sort((a, b) => {
+      const aInactive = a.status === 'killed' || a.status === 'archived';
+      const bInactive = b.status === 'killed' || b.status === 'archived';
+      if (aInactive !== bInactive) return aInactive ? 1 : -1;
+      if (!aInactive) {
+        const byPush = compareNullableIsoDesc(a.lastPush, b.lastPush);
+        if (byPush !== 0) return byPush;
+      }
+      return (
+        b.clickCount - a.clickCount ||
+        compareNullableIsoDesc(a.lastClickedAt, b.lastClickedAt) ||
+        a.slug.localeCompare(b.slug)
+      );
+    });
+    this.projectsCache = { expiresAt: now + READ_CACHE_TTL_MS, projects: summaries };
+    return [...summaries];
   }
 
   getProject(slug: string): ProjectSummary | null {
@@ -252,51 +384,300 @@ export class T5tStore {
         latest = doc.payload;
       }
     }
-    return latest ? this.enrichProject(latest) : null;
+    return latest ? this.enrichProject(latest, this.buildProjectReadIndex()) : null;
   }
 
-  private enrichProject(p: ProjectDoc): ProjectSummary {
-    const goal = this.getLatestGoal(p.slug);
-    const bn = this.getLatestBottleneck(p.slug);
-    const evals = this.listEvaluators(p.slug);
-    const lastEntry = this.latestEntryForProject(p.slug);
+  recordProjectClick(slug: string): void {
+    const now = nowISO();
+    this.db
+      .prepare(
+        `
+      INSERT INTO t5t_project_usage (slug, click_count, last_clicked_at)
+      VALUES (?, 1, ?)
+      ON CONFLICT(slug) DO UPDATE SET
+        click_count = click_count + 1,
+        last_clicked_at = excluded.last_clicked_at
+    `,
+      )
+      .run(slug, now);
+    this.invalidateReadCaches();
+  }
+
+  /**
+   * Cheap PK lookup of the usage counters for one project. Lets the detail
+   * route reflect the just-recorded click without a second full `getProject`
+   * scan (the old route called getProject twice — once before and once after
+   * `recordProjectClick` — which doubled the folder scans on every read).
+   */
+  getProjectUsage(slug: string): { clickCount: number; lastClickedAt: string | null } {
+    const row = this.db
+      .prepare('SELECT click_count, last_clicked_at FROM t5t_project_usage WHERE slug = ?')
+      .get(slug) as { click_count: number; last_clicked_at: string | null } | undefined;
+    return row
+      ? { clickCount: row.click_count, lastClickedAt: row.last_clicked_at }
+      : { clickCount: 0, lastClickedAt: null };
+  }
+
+  private enrichProject(p: ProjectDoc, index: ProjectReadIndex): ProjectSummary {
+    const goal = index.goals.get(p.slug) ?? null;
+    const bn = index.bottlenecks.get(p.slug) ?? null;
+    const evals = index.evaluators.get(p.slug) ?? [];
+    const lastEntry = index.lastEntries.get(p.slug) ?? null;
+    const usage = index.usage.get(p.slug) ?? { clickCount: 0, lastClickedAt: null };
+    const collaborators = normalizeCollaborators(p.allowedUsers || []);
     return {
       slug: p.slug,
       name: p.name || p.slug,
       leaderEmail: p.leaderEmail ?? null,
-      allowedUsers: p.allowedUsers || [],
+      allowedUsers: collaborators,
+      collaborators,
       status: p.status || 'unknown',
       killCriteria: p.killCriteria ?? null,
-      goal: goal ? goal.text : null,
+      archiveReason: p.archiveReason ?? null,
+      parentSlug: normalizeParentSlug(p.parentSlug),
+      order: Number.isFinite(p.order) ? p.order : 0,
+      goal,
       bottleneck: bn,
       evaluators: evals,
       lastPush: lastEntry ? lastEntry.createdAt : null,
       lastAuthor: lastEntry ? lastEntry.author : null,
+      clickCount: usage.clickCount,
+      lastClickedAt: usage.lastClickedAt,
     };
   }
 
-  appendProject(input: ProjectCreateInput, cred: Credential): ProjectSummary {
+  /**
+   * Build all project enrichment data in one pass per append-only folder.
+   * listProjects() used to rescan four full folders and query usage once for
+   * every project (an N+1 pattern that made the 88-project tree take seconds).
+   */
+  private buildProjectReadIndex(projectSlugs?: Set<string>): ProjectReadIndex {
+    const goals = new Map<string, GoalDoc>();
+    for (const doc of this.loadDocs<GoalDoc>(this.folderIds.goals, 'goal')) {
+      const current = goals.get(doc.payload.project);
+      if (!current || isNewer(doc.payload, current)) goals.set(doc.payload.project, doc.payload);
+    }
+
+    const bottleneckDocs = new Map<string, BottleneckDoc & { docId: string }>();
+    for (const doc of this.loadDocs<BottleneckDoc>(this.folderIds.bottlenecks, 'bottleneck')) {
+      const current = bottleneckDocs.get(doc.payload.project);
+      if (!current || isNewer(doc.payload, current)) {
+        bottleneckDocs.set(doc.payload.project, { ...doc.payload, docId: doc.docId });
+      }
+    }
+    const bottlenecks = new Map<string, Bottleneck>();
+    for (const [project, doc] of bottleneckDocs) {
+      if (!doc.cleared) bottlenecks.set(project, bottleneckDocToBottleneck(doc, doc.docId));
+    }
+
+    const evaluatorDocs = new Map<string, EvaluatorDoc & { docId: string }>();
+    for (const doc of this.loadDocs<EvaluatorDoc>(this.folderIds.evaluators, 'evaluator')) {
+      const key = `${doc.payload.project}\0${doc.payload.evaluatorId}`;
+      const current = evaluatorDocs.get(key);
+      if (!current || isNewer(doc.payload, current)) {
+        evaluatorDocs.set(key, { ...doc.payload, docId: doc.docId });
+      }
+    }
+    const evaluators = new Map<string, Evaluator[]>();
+    for (const doc of evaluatorDocs.values()) {
+      const items = evaluators.get(doc.project) ?? [];
+      items.push(evaluatorDocToEvaluator(doc, doc.docId));
+      evaluators.set(doc.project, items);
+    }
+    for (const items of evaluators.values()) {
+      items.sort((a, b) => a.evaluatorId.localeCompare(b.evaluatorId));
+    }
+
+    const lastEntries = new Map<string, EntryDoc>();
+    for (const doc of this.latestEntryDocsByProject(projectSlugs)) {
+      const current = lastEntries.get(doc.payload.project);
+      if (!current || isNewer(doc.payload, current)) lastEntries.set(doc.payload.project, doc.payload);
+    }
+
+    const usage = new Map<string, { clickCount: number; lastClickedAt: string | null }>();
+    const rows = this.db.prepare('SELECT slug, click_count, last_clicked_at FROM t5t_project_usage').all() as {
+      slug: string;
+      click_count: number;
+      last_clicked_at: string | null;
+    }[];
+    for (const row of rows) {
+      usage.set(row.slug, { clickCount: row.click_count, lastClickedAt: row.last_clicked_at });
+    }
+
+    return {
+      goals: new Map([...goals].map(([project, doc]) => [project, doc.text])),
+      bottlenecks,
+      evaluators,
+      lastEntries,
+      usage,
+    };
+  }
+
+  appendProject(
+    input: ProjectCreateInput,
+    cred: Credential,
+    opts?: { bypassPortfolioRootGuard?: boolean },
+  ): ProjectSummary {
     if (!input.slug) throw httpErr(400, 'slug_required');
+    const slug = input.slug.trim();
+    if (!slug) throw httpErr(400, 'slug_required');
+    const parentSlug = normalizeParentSlug(input.parentSlug);
+    this.assertValidParent(slug, parentSlug);
+    const previous = this.getProject(slug);
+    const root = process.env.T5T_PORTFOLIO_ROOT?.trim();
+    const status = input.status || 'unknown';
+    const inactive = status === 'archived' || status === 'killed';
+    if (root === slug && (inactive || (!previous && cred.role !== 'admin')))
+      throw httpErr(403, 'portfolio_root_protected');
+    if (root && !inactive && !opts?.bypassPortfolioRootGuard) {
+      if (slug === root) {
+        if (parentSlug) throw httpErr(400, 'portfolio_root_cannot_move');
+      } else if (
+        !previous ||
+        previous.parentSlug !== parentSlug ||
+        previous.status === 'archived' ||
+        previous.status === 'killed'
+      ) {
+        if (!parentSlug) throw httpErr(400, 'project_parent_required: create with --parent under ' + root);
+        const projects = this.latestProjectDocs();
+        let cursor: string | null = parentSlug;
+        while (cursor && cursor !== root) cursor = projects.get(cursor)?.parentSlug ?? null;
+        if (cursor !== root) throw httpErr(400, 'project_parent_outside_portfolio');
+        if (parentSlug === root && cred.role !== 'admin') throw httpErr(403, 'choose_core_project_parent');
+      }
+    }
+    if (!inactive && parentSlug) {
+      const parent = this.getProject(parentSlug);
+      if (parent?.status === 'archived' || parent?.status === 'killed') throw httpErr(400, 'project_parent_inactive');
+    }
+    if (status === 'archived') {
+      if (!input.archiveReason?.trim()) throw httpErr(400, 'archive_reason_required');
+      if (this.listProjects().some((p) => p.parentSlug === slug && p.status !== 'archived' && p.status !== 'killed')) {
+        throw httpErr(409, 'move_or_archive_children_first');
+      }
+    }
     const createdAt = nowISO();
     const payload: ProjectDoc = {
       kind: 'project',
-      slug: input.slug,
-      name: input.name || input.slug,
+      slug,
+      name: input.name || slug,
       leaderEmail: input.leaderEmail ?? null,
       allowedUsers: input.allowedUsers || [],
       status: input.status || 'unknown',
       killCriteria: input.killCriteria ?? null,
+      archiveReason: status === 'archived' ? input.archiveReason!.trim() : null,
+      parentSlug,
+      order: Number.isFinite(input.order) ? Number(input.order) : 0,
       author: cred.botName,
       authorCanonical: cred.botName,
       createdAt,
       appendSeq: 0,
     };
-    const seq = this.nextSeq(this.folderIds.projects, `${input.slug}-v`);
-    const title = `${input.slug}-v${seq}`;
-    this.createDoc(this.folderIds.projects, title, payload, [
-      't5t-project', input.slug, cred.botName,
-    ], cred);
-    return this.getProject(input.slug)!;
+    const seq = this.nextSeq(this.folderIds.projects, `${slug}-v`);
+    const title = `${slug}-v${seq}`;
+    this.createDoc(this.folderIds.projects, title, payload, ['t5t-project', slug, cred.botName], cred);
+    return this.getProject(slug)!;
+  }
+
+  appendProjectMeta(
+    input: ProjectMetaInput,
+    cred: Credential,
+    opts?: { bypassPortfolioRootGuard?: boolean },
+  ): ProjectSummary {
+    const cur = this.getProject(input.slug);
+    if (!cur) throw httpErr(404, 'project_not_found');
+    return this.appendProject(
+      {
+        slug: cur.slug,
+        name: input.name ?? cur.name,
+        leaderEmail: input.leaderEmail !== undefined ? input.leaderEmail : cur.leaderEmail,
+        allowedUsers: input.allowedUsers ?? cur.allowedUsers,
+        status: input.status ?? cur.status,
+        killCriteria: input.killCriteria !== undefined ? input.killCriteria : cur.killCriteria,
+        archiveReason: input.archiveReason !== undefined ? input.archiveReason : cur.archiveReason,
+        parentSlug: input.parentSlug !== undefined ? input.parentSlug : cur.parentSlug,
+        order: input.order !== undefined ? input.order : cur.order,
+      },
+      cred,
+      opts,
+    );
+  }
+
+  moveProject(slug: string, parentSlug: string | null, order: number | undefined, cred: Credential): ProjectSummary {
+    const cur = this.getProject(slug);
+    if (!cur) throw httpErr(404, 'project_not_found');
+    return this.appendProjectMeta(
+      {
+        slug,
+        parentSlug,
+        order: order !== undefined ? order : cur.order,
+      },
+      cred,
+    );
+  }
+
+  getProjectTree(): ProjectTreeResponse {
+    const now = Date.now();
+    if (this.treeCache && this.treeCache.expiresAt > now) {
+      return this.treeCache.tree;
+    }
+    const tree = this.buildProjectTree(this.listProjects());
+    this.treeCache = { expiresAt: now + READ_CACHE_TTL_MS, tree };
+    return tree;
+  }
+
+  /**
+   * Build a tree from an explicit project subset (uncached — used by the
+   * scoped CLI tree read). A project whose parentSlug is absent from the
+   * subset is promoted to a root, the same rule applied to a dangling
+   * parentSlug in the full corpus.
+   */
+  buildProjectTree(projects: ProjectSummary[]): ProjectTreeResponse {
+    const bySlug = new Map(projects.map((p) => [p.slug, p]));
+    const childrenByParent = new Map<string, ProjectSummary[]>();
+    const roots: ProjectSummary[] = [];
+    for (const project of projects) {
+      const parent = project.parentSlug;
+      if (parent && bySlug.has(parent)) {
+        const siblings = childrenByParent.get(parent) || [];
+        siblings.push(project);
+        childrenByParent.set(parent, siblings);
+      } else {
+        roots.push(project);
+      }
+    }
+    const sortProjects = (items: ProjectSummary[]) => {
+      items.sort((a, b) => {
+        if (a.order !== b.order) return a.order - b.order;
+        if (a.clickCount !== b.clickCount) return b.clickCount - a.clickCount;
+        const clicked = compareNullableIsoDesc(a.lastClickedAt, b.lastClickedAt);
+        if (clicked !== 0) return clicked;
+        return (a.name || a.slug).localeCompare(b.name || b.slug);
+      });
+    };
+    sortProjects(roots);
+    for (const siblings of childrenByParent.values()) sortProjects(siblings);
+
+    const build = (project: ProjectSummary, parentPath: string[], depth: number): ProjectTreeNode => {
+      const path = [...parentPath, project.slug];
+      const children = (childrenByParent.get(project.slug) || []).map((child) => build(child, path, depth + 1));
+      return {
+        project,
+        slug: project.slug,
+        name: project.name || project.slug,
+        parentSlug: project.parentSlug,
+        path,
+        depth,
+        children,
+        rollup: computeNodeRollup(project, children),
+      };
+    };
+
+    return {
+      generatedAt: new Date().toISOString(),
+      roots: roots.map((project) => build(project, [], 0)),
+      projects,
+    };
   }
 
   /**
@@ -317,6 +698,8 @@ export class T5tStore {
         allowedUsers: cur.allowedUsers,
         status: 'killed',
         killCriteria: cur.killCriteria,
+        parentSlug: cur.parentSlug,
+        order: cur.order,
       },
       cred,
     );
@@ -338,9 +721,52 @@ export class T5tStore {
         allowedUsers: cur.allowedUsers,
         status: 'unknown',
         killCriteria: cur.killCriteria,
+        parentSlug: cur.parentSlug,
+        order: cur.order,
       },
       cred,
     );
+  }
+
+  /**
+   * Auto-archive sweep: archive leaf projects whose latest activity
+   * (lastPush, falling back to lastClickedAt) is older than `thresholdDays`.
+   * Projects with no determinable activity timestamp, active children, or the
+   * configured portfolio root are skipped. A failure on one project is
+   * collected into `errors` and never aborts the sweep.
+   */
+  autoArchiveStaleProjects(opts: { thresholdDays: number; now?: Date }): AutoArchiveSweepResult {
+    const thresholdDays = opts.thresholdDays;
+    const now = opts.now ?? new Date();
+    const thresholdMs = thresholdDays * 86_400_000;
+    const archiveReason = `auto: no activity for >=${thresholdDays} days`;
+    const portfolioRoot = process.env.T5T_PORTFOLIO_ROOT?.trim() || null;
+    const projects = this.listProjects();
+    const parentsWithActiveChildren = new Set<string>();
+    for (const p of projects) {
+      if (p.parentSlug && p.status !== 'archived' && p.status !== 'killed') {
+        parentsWithActiveChildren.add(p.parentSlug);
+      }
+    }
+    const result: AutoArchiveSweepResult = { archived: [], errors: [] };
+    for (const p of projects) {
+      if (p.status === 'archived' || p.status === 'killed') continue;
+      if (portfolioRoot && p.slug === portfolioRoot) continue;
+      if (parentsWithActiveChildren.has(p.slug)) continue;
+      const lastActivity = p.lastPush ?? p.lastClickedAt;
+      if (!lastActivity) continue;
+      const parsed = Date.parse(lastActivity);
+      if (!Number.isFinite(parsed) || now.getTime() - parsed < thresholdMs) continue;
+      try {
+        this.appendProjectMeta({ slug: p.slug, status: 'archived', archiveReason }, T5T_AUTO_ARCHIVE_CREDENTIAL);
+        this.logger.info({ slug: p.slug, lastActivity, thresholdDays }, 't5t auto-archived stale project');
+        result.archived.push(p.slug);
+      } catch (err) {
+        this.logger.warn({ err, slug: p.slug }, 't5t auto-archive failed for project');
+        result.errors.push({ slug: p.slug, error: (err as Error)?.message ?? String(err) });
+      }
+    }
+    return result;
   }
 
   /**
@@ -367,10 +793,19 @@ export class T5tStore {
       entries: this.purgeDocs(this.folderIds.entries, 't5t', (doc: EntryDoc) => doc.project === normalized),
       feedback: this.purgeDocs(this.folderIds.feedback, 'feedback', (doc: FeedbackDoc) => entryDocIds.has(doc.onEntry)),
       goals: this.purgeDocs(this.folderIds.goals, 'goal', (doc: GoalDoc) => doc.project === normalized),
-      evaluators: this.purgeDocs(this.folderIds.evaluators, 'evaluator', (doc: EvaluatorDoc) => doc.project === normalized),
-      bottlenecks: this.purgeDocs(this.folderIds.bottlenecks, 'bottleneck', (doc: BottleneckDoc) => doc.project === normalized),
+      evaluators: this.purgeDocs(
+        this.folderIds.evaluators,
+        'evaluator',
+        (doc: EvaluatorDoc) => doc.project === normalized,
+      ),
+      bottlenecks: this.purgeDocs(
+        this.folderIds.bottlenecks,
+        'bottleneck',
+        (doc: BottleneckDoc) => doc.project === normalized,
+      ),
       wip: this.purgeDocs(this.folderIds.wip, 'wip', (doc: WipDoc) => doc.project === normalized),
       topfive: this.purgeDocs(this.folderIds.topfive, 'topfive', (doc: TopFiveDoc) => doc.project === normalized),
+      usage: this.db.prepare('DELETE FROM t5t_project_usage WHERE slug = ?').run(normalized).changes,
       total: 0,
     };
     removed.total = Object.entries(removed)
@@ -411,9 +846,13 @@ export class T5tStore {
       createdAt,
       appendSeq: 0,
     };
-    const docId = this.createDoc(this.folderIds.goals, goalId, payload, [
-      't5t-goal', input.project, cred.botName,
-    ], cred);
+    const docId = this.createDoc(
+      this.folderIds.goals,
+      goalId,
+      payload,
+      ['t5t-goal', input.project, cred.botName],
+      cred,
+    );
     return goalDocToGoal(payload, docId);
   }
 
@@ -460,9 +899,13 @@ export class T5tStore {
       createdAt,
       appendSeq: 0,
     };
-    const docId = this.createDoc(this.folderIds.evaluators, title, payload, [
-      't5t-evaluator', input.project, input.evaluatorId, cred.botName,
-    ], cred);
+    const docId = this.createDoc(
+      this.folderIds.evaluators,
+      title,
+      payload,
+      ['t5t-evaluator', input.project, input.evaluatorId, cred.botName],
+      cred,
+    );
     return evaluatorDocToEvaluator(payload, docId);
   }
 
@@ -487,7 +930,7 @@ export class T5tStore {
     const seq = this.nextSeq(this.folderIds.bottlenecks, `${input.project}-bn-`);
     const bnId = `${input.project}-bn-${seq}`;
     const clear = input.clear === true;
-    const text = clear ? (input.text || '(cleared)') : (input.text || '').trim();
+    const text = clear ? input.text || '(cleared)' : (input.text || '').trim();
     if (!clear && !text) throw httpErr(400, 'text_required_when_not_clearing');
     const createdAt = nowISO();
     // For "replaces" we want the prior doc's id; latest may or may not be
@@ -505,9 +948,13 @@ export class T5tStore {
       createdAt,
       appendSeq: 0,
     };
-    const docId = this.createDoc(this.folderIds.bottlenecks, bnId, payload, [
-      't5t-bottleneck', input.project, cred.botName,
-    ], cred);
+    const docId = this.createDoc(
+      this.folderIds.bottlenecks,
+      bnId,
+      payload,
+      ['t5t-bottleneck', input.project, cred.botName],
+      cred,
+    );
     return bottleneckDocToBottleneck(payload, docId);
   }
 
@@ -607,9 +1054,13 @@ export class T5tStore {
       createdAt,
       appendSeq: 0,
     };
-    const docId = this.createDoc(this.folderIds.wip, title, payload, [
-      't5t-wip', targetProject, targetEvaluator, cred.botName,
-    ], cred);
+    const docId = this.createDoc(
+      this.folderIds.wip,
+      title,
+      payload,
+      ['t5t-wip', targetProject, targetEvaluator, cred.botName],
+      cred,
+    );
     return wipDocToWip(payload, docId);
   }
 
@@ -700,9 +1151,13 @@ export class T5tStore {
       createdAt,
       appendSeq: 0,
     };
-    const docId = this.createDoc(this.folderIds.topfive, title, payload, [
-      't5t-topfive', targetProject, cred.botName,
-    ], cred);
+    const docId = this.createDoc(
+      this.folderIds.topfive,
+      title,
+      payload,
+      ['t5t-topfive', targetProject, cred.botName],
+      cred,
+    );
     return topFiveDocToTopFive(payload, docId);
   }
 
@@ -726,24 +1181,191 @@ export class T5tStore {
     return out.map((x) => x.entry);
   }
 
-  recentEntries(limit: number): T5TEntry[] {
-    const all: { entry: T5TEntry; appendSeq: number }[] = [];
-    for (const doc of this.loadDocs<EntryDoc>(this.folderIds.entries, 't5t')) {
-      all.push({
-        entry: entryDocToEntry(doc.payload, doc.docId),
-        appendSeq: doc.payload.appendSeq ?? 0,
-      });
-    }
-    all.sort((a, b) => {
-      if (a.entry.createdAt !== b.entry.createdAt) {
-        return b.entry.createdAt.localeCompare(a.entry.createdAt);
+  /**
+   * Keyset-paginated entries for one project, newest-first, driven by the
+   * `t5t_entry_index` table so a project page no longer scans and JSON-parses
+   * the whole entries folder. `before` is the opaque cursor handed back as
+   * `nextCursor` of the previous page. Falls back to the full scan when the
+   * index path fails (the index self-heals on next boot).
+   */
+  listEntriesByProjectPage(slug: string, limit: number, before?: string | null): EntriesPage {
+    const clamped = Math.max(1, Math.min(200, Math.floor(limit) || 1));
+    const total = this.countEntriesByProject(slug);
+    const cursor = before ? decodeEntriesCursor(before) : null;
+    try {
+      const rows = cursor
+        ? (this.db
+            .prepare(
+              `
+            SELECT d.id, d.content, i.created_at, i.append_seq, i.entry_doc_id
+            FROM t5t_entry_index i
+            JOIN documents d ON d.id = i.entry_doc_id
+            WHERE i.project = ?
+              AND (
+                i.created_at < ?
+                OR (i.created_at = ? AND i.append_seq < ?)
+                OR (i.created_at = ? AND i.append_seq = ? AND i.entry_doc_id < ?)
+              )
+            ORDER BY i.created_at DESC, i.append_seq DESC, i.entry_doc_id DESC
+            LIMIT ?
+          `,
+            )
+            .all(
+              slug,
+              cursor.createdAt,
+              cursor.createdAt,
+              cursor.appendSeq,
+              cursor.createdAt,
+              cursor.appendSeq,
+              cursor.docId,
+              clamped + 1,
+            ) as EntryIndexRow[])
+        : (this.db
+            .prepare(
+              `
+            SELECT d.id, d.content, i.created_at, i.append_seq, i.entry_doc_id
+            FROM t5t_entry_index i
+            JOIN documents d ON d.id = i.entry_doc_id
+            WHERE i.project = ?
+            ORDER BY i.created_at DESC, i.append_seq DESC, i.entry_doc_id DESC
+            LIMIT ?
+          `,
+            )
+            .all(slug, clamped + 1) as EntryIndexRow[]);
+
+      const entries: T5TEntry[] = [];
+      const pageRows = rows.slice(0, clamped);
+      for (const row of pageRows) {
+        const parsed = this.parseDocPayload<EntryDoc>({ id: row.id, path: '', content: row.content }, 't5t');
+        if (parsed) entries.push(entryDocToEntry(parsed, row.id));
       }
-      return b.appendSeq - a.appendSeq;
-    });
-    return all.slice(0, Math.max(0, limit)).map((x) => x.entry);
+      const hasMore = rows.length > clamped;
+      const last = pageRows[pageRows.length - 1];
+      return {
+        entries,
+        total,
+        nextCursor:
+          hasMore && last
+            ? encodeEntriesCursor({ createdAt: last.created_at, appendSeq: last.append_seq, docId: last.entry_doc_id })
+            : null,
+      };
+    } catch (err) {
+      this.logger.warn({ err }, 't5t paged entries SQL path failed; falling back to full scan');
+      const all = this.listEntriesByProject(slug);
+      const start = cursor
+        ? all.findIndex(
+            (e) => e.createdAt < cursor.createdAt || (e.createdAt === cursor.createdAt && e.docId < cursor.docId),
+          )
+        : 0;
+      const from = start < 0 ? all.length : start;
+      const page = all.slice(from, from + clamped);
+      const last = page[page.length - 1];
+      return {
+        entries: page,
+        total,
+        nextCursor:
+          from + clamped < all.length && last
+            ? encodeEntriesCursor({ createdAt: last.createdAt, appendSeq: 0, docId: last.docId })
+            : null,
+      };
+    }
+  }
+
+  countEntriesByProject(slug: string): number {
+    try {
+      const row = this.db.prepare('SELECT COUNT(*) AS count FROM t5t_entry_index WHERE project = ?').get(slug) as {
+        count: number;
+      };
+      return row.count;
+    } catch {
+      return this.listEntriesByProject(slug).length;
+    }
+  }
+
+  // ---- read: search ----
+
+  /**
+   * Substring search over project metadata (slug / name / goal / bottleneck
+   * text). Runs over the cached `listProjects()` snapshot — O(n) lowercase
+   * matching stays trivial even at thousands of projects, and ranking keeps
+   * slug matches ahead of free-text hits. This is the scalable discovery
+   * path: agents search instead of listing the whole corpus.
+   */
+  searchProjects(query: string, limit = 20): ProjectSummary[] {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const clamped = Math.max(1, Math.min(100, Math.floor(limit) || 20));
+    const rank = (p: ProjectSummary): number => {
+      const slug = p.slug.toLowerCase();
+      if (slug === q) return 0;
+      if (slug.startsWith(q)) return 1;
+      if (slug.includes(q)) return 2;
+      if (p.name.toLowerCase().includes(q)) return 3;
+      if ((p.goal ?? '').toLowerCase().includes(q)) return 4;
+      if ((p.bottleneck?.text ?? '').toLowerCase().includes(q)) return 5;
+      return -1;
+    };
+    return this.listProjects()
+      .map((p) => ({ p, r: rank(p) }))
+      .filter((x) => x.r >= 0)
+      .sort(
+        (a, b) => a.r - b.r || compareNullableIsoDesc(a.p.lastPush, b.p.lastPush) || a.p.slug.localeCompare(b.p.slug),
+      )
+      .slice(0, clamped)
+      .map((x) => x.p);
+  }
+
+  /**
+   * Substring search over entry content (the JSON-serialized items text),
+   * newest first, bounded by `limit`. LIKE-special chars in the query are
+   * escaped; rows that fail JSON decoding are skipped via over-fetch.
+   */
+  searchEntries(query: string, limit = 10): T5TEntry[] {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const clamped = Math.max(1, Math.min(50, Math.floor(limit) || 10));
+    const like = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+    try {
+      const rows = this.db
+        .prepare(
+          `
+        SELECT d.id, d.content, i.created_at, i.append_seq, i.entry_doc_id
+        FROM t5t_entry_index i
+        JOIN documents d ON d.id = i.entry_doc_id
+        WHERE lower(CAST(d.content AS TEXT)) LIKE ? ESCAPE '\\'
+        ORDER BY i.created_at DESC, i.append_seq DESC, i.entry_doc_id DESC
+        LIMIT ?
+      `,
+        )
+        .all(like, clamped * 4) as EntryIndexRow[];
+      const entries: T5TEntry[] = [];
+      for (const row of rows) {
+        const parsed = this.parseDocPayload<EntryDoc>({ id: row.id, path: '', content: row.content }, 't5t');
+        if (!parsed) continue;
+        entries.push(entryDocToEntry(parsed, row.id));
+        if (entries.length >= clamped) break;
+      }
+      return entries;
+    } catch (err) {
+      this.logger.warn({ err }, 't5t entry search failed');
+      return [];
+    }
+  }
+
+  recentEntries(limit: number): T5TEntry[] {
+    const clamped = Math.max(0, limit);
+    if (clamped === 0) return [];
+    const now = Date.now();
+    const cached = this.recentEntriesCache.get(clamped);
+    if (cached && cached.expiresAt > now) return [...cached.entries];
+
+    const entries = this.recentEntryDocs(clamped).map((doc) => entryDocToEntry(doc.payload, doc.docId));
+    this.recentEntriesCache.set(clamped, { expiresAt: now + READ_CACHE_TTL_MS, entries });
+    return [...entries];
   }
 
   appendEntry(input: AppendEntryInput, cred: Credential): T5TEntry {
+    if (this.getProject(input.project)?.status === 'archived') throw httpErr(409, 'project_archived_reopen_first');
     if (!input.project) throw httpErr(400, 'project_required');
     const items = (input.items || []).map((s) => s.trim()).filter(Boolean);
     if (items.length === 0) throw httpErr(400, 'items_required');
@@ -764,9 +1386,8 @@ export class T5tStore {
       createdAt,
       appendSeq: 0,
     };
-    const docId = this.createDoc(this.folderIds.entries, entryId, payload, [
-      't5t', input.project, author,
-    ], cred);
+    const docId = this.createDoc(this.folderIds.entries, entryId, payload, ['t5t', input.project, author], cred);
+    this.indexEntryDoc(docId, payload);
     return entryDocToEntry(payload, docId);
   }
 
@@ -802,6 +1423,41 @@ export class T5tStore {
     return out;
   }
 
+  /**
+   * Batched variant of `listFeedbackForEntry`: ONE scan of the feedback
+   * folder for a whole page of entries, instead of one full scan per entry
+   * (the N+1 that made project detail reads scale with entry count). Returns
+   * a flat list concatenated in the input docId order; per entry the order is
+   * chronological, matching the single-entry variant.
+   */
+  listFeedbackForEntries(entryDocIds: string[]): FeedbackEntry[] {
+    if (entryDocIds.length === 0) return [];
+    const wanted = new Set(entryDocIds);
+    const byEntry = new Map<string, { entry: FeedbackEntry; appendSeq: number }[]>();
+    for (const doc of this.loadDocs<FeedbackDoc>(this.folderIds.feedback, 'feedback')) {
+      if (!wanted.has(doc.payload.onEntry)) continue;
+      const bucket = byEntry.get(doc.payload.onEntry) ?? [];
+      bucket.push({
+        entry: feedbackDocToFeedback(doc.payload, doc.docId),
+        appendSeq: doc.payload.appendSeq ?? 0,
+      });
+      byEntry.set(doc.payload.onEntry, bucket);
+    }
+    const out: FeedbackEntry[] = [];
+    for (const docId of entryDocIds) {
+      const bucket = byEntry.get(docId);
+      if (!bucket) continue;
+      bucket.sort((a, b) => {
+        if (a.entry.createdAt !== b.entry.createdAt) {
+          return a.entry.createdAt.localeCompare(b.entry.createdAt);
+        }
+        return a.appendSeq - b.appendSeq;
+      });
+      for (const item of bucket) out.push(item.entry);
+    }
+    return out;
+  }
+
   appendFeedback(input: AppendFeedbackInput, cred: Credential): FeedbackEntry {
     if (!input.onEntry || !input.comment) {
       throw httpErr(400, 'on_entry_and_comment_required');
@@ -820,16 +1476,26 @@ export class T5tStore {
       createdAt,
       appendSeq: 0,
     };
-    const docId = this.createDoc(this.folderIds.feedback, feedbackId, payload, [
-      't5t-feedback', input.onEntry, cred.botName,
-    ], cred);
+    const docId = this.createDoc(
+      this.folderIds.feedback,
+      feedbackId,
+      payload,
+      ['t5t-feedback', input.onEntry, cred.botName],
+      cred,
+    );
     return feedbackDocToFeedback(payload, docId);
   }
 
   // ---- anomalies ----
 
   computeAnomalies(now: Date = new Date()): AnomalyItem[] {
-    const projects = this.listProjects();
+    return this.computeAnomaliesForProjects(this.listProjects(), now);
+  }
+
+  computeAnomaliesForProjects(projects: ProjectSummary[], now: Date = new Date()): AnomalyItem[] {
+    projects = projects.filter((p) => p.status !== 'archived');
+    const projectCreatedAt = this.projectCreatedAtBySlug();
+    const wipsByProject = this.latestWipItemsByProject();
     const out: AnomalyItem[] = [];
     for (const proj of projects) {
       if (!proj.leaderEmail) {
@@ -869,9 +1535,9 @@ export class T5tStore {
 
       // no_goal — fires when no goal AND 24h grace from project createdAt expired.
       if (!proj.goal) {
-        const projCreated = this.getProjectCreatedAt(proj.slug);
-        const withinGrace = projCreated !== null
-          && (now.getTime() - Date.parse(projCreated)) <= NO_GOAL_GRACE_HOURS * 3600 * 1000;
+        const projCreated = projectCreatedAt.get(proj.slug) ?? null;
+        const withinGrace =
+          projCreated !== null && now.getTime() - Date.parse(projCreated) <= NO_GOAL_GRACE_HOURS * 3600 * 1000;
         if (!withinGrace) {
           out.push({
             project: proj.slug,
@@ -882,12 +1548,13 @@ export class T5tStore {
         }
       }
 
-      // Derived-only governance signal: a newly-created project gets the same
-      // 24-hour initialization grace as the no-goal check.
+      // no_evaluator — use the same short grace window as Goal so a newly
+      // created project can be initialized without immediately appearing as a
+      // governance failure. This is derived-only: it never mutates history.
       if (proj.evaluators.length === 0) {
-        const projCreated = this.getProjectCreatedAt(proj.slug);
-        const withinGrace = projCreated !== null
-          && (now.getTime() - Date.parse(projCreated)) <= NO_GOAL_GRACE_HOURS * 3600 * 1000;
+        const projCreated = projectCreatedAt.get(proj.slug) ?? null;
+        const withinGrace =
+          projCreated !== null && now.getTime() - Date.parse(projCreated) <= NO_GOAL_GRACE_HOURS * 3600 * 1000;
         if (!withinGrace) {
           out.push({
             project: proj.slug,
@@ -900,7 +1567,7 @@ export class T5tStore {
 
       // stale_bottleneck — WIP queued/doing exists for > N days AND no active bottleneck.
       if (proj.bottleneck === null) {
-        const wips = this.listWipItems(proj.slug);
+        const wips = wipsByProject.get(proj.slug) || [];
         let oldestInFlight: string | null = null;
         for (const w of wips) {
           if (w.status === 'queued' || w.status === 'doing') {
@@ -927,6 +1594,32 @@ export class T5tStore {
 
   // ---- internals ----
 
+  private latestProjectDocs(): Map<string, ProjectDoc> {
+    const byProject = new Map<string, ProjectDoc>();
+    for (const doc of this.loadDocs<ProjectDoc>(this.folderIds.projects, 'project')) {
+      const cur = byProject.get(doc.payload.slug);
+      if (!cur || isNewer(doc.payload, cur)) {
+        byProject.set(doc.payload.slug, doc.payload);
+      }
+    }
+    return byProject;
+  }
+
+  private assertValidParent(slug: string, parentSlug: string | null): void {
+    if (!parentSlug) return;
+    if (parentSlug === slug) throw httpErr(400, 'project_parent_cycle');
+    const projects = this.latestProjectDocs();
+    if (!projects.has(parentSlug)) throw httpErr(404, 'parent_project_not_found');
+    let cursor: string | null = parentSlug;
+    const seen = new Set<string>();
+    while (cursor) {
+      if (cursor === slug) throw httpErr(400, 'project_parent_cycle');
+      if (seen.has(cursor)) throw httpErr(400, 'project_parent_cycle');
+      seen.add(cursor);
+      cursor = normalizeParentSlug(projects.get(cursor)?.parentSlug);
+    }
+  }
+
   private getProjectCreatedAt(slug: string): string | null {
     let earliest: { createdAt: string; appendSeq: number } | null = null;
     for (const doc of this.loadDocs<ProjectDoc>(this.folderIds.projects, 'project')) {
@@ -938,15 +1631,36 @@ export class T5tStore {
     return earliest ? earliest.createdAt : null;
   }
 
-  private latestEntryForProject(slug: string): EntryDoc | null {
-    let latest: EntryDoc | null = null;
-    for (const doc of this.loadDocs<EntryDoc>(this.folderIds.entries, 't5t')) {
-      if (doc.payload.project !== slug) continue;
-      if (!latest || isNewer(doc.payload, latest)) {
-        latest = doc.payload;
+  private projectCreatedAtBySlug(): Map<string, string> {
+    const out = new Map<string, { createdAt: string; appendSeq: number }>();
+    for (const doc of this.loadDocs<ProjectDoc>(this.folderIds.projects, 'project')) {
+      const cur = out.get(doc.payload.slug);
+      if (!cur || isNewer(cur, doc.payload)) {
+        out.set(doc.payload.slug, {
+          createdAt: doc.payload.createdAt,
+          appendSeq: doc.payload.appendSeq,
+        });
       }
     }
-    return latest;
+    return new Map([...out.entries()].map(([slug, value]) => [slug, value.createdAt]));
+  }
+
+  private latestWipItemsByProject(): Map<string, WIPItem[]> {
+    const byWipId = new Map<string, WipDoc & { docId: string }>();
+    for (const doc of this.loadDocs<WipDoc>(this.folderIds.wip, 'wip')) {
+      const cur = byWipId.get(doc.payload.wipId);
+      if (!cur || isNewer(doc.payload, cur)) {
+        byWipId.set(doc.payload.wipId, { ...doc.payload, docId: doc.docId });
+      }
+    }
+    const byProject = new Map<string, WIPItem[]>();
+    for (const doc of byWipId.values()) {
+      const item = wipDocToWip(doc, doc.docId);
+      const items = byProject.get(item.project) || [];
+      items.push(item);
+      byProject.set(item.project, items);
+    }
+    return byProject;
   }
 
   /**
@@ -954,28 +1668,202 @@ export class T5tStore {
    * with a debug log (a malformed doc in a t5t folder is unusual but not a
    * fatal error — recovery path: re-append).
    */
-  private loadDocs<T extends { kind: string }>(
-    folderId: string,
-    kind: T['kind'],
-  ): { docId: string; payload: T }[] {
-    const summaries = this.memory.listDocuments({ folder_id: folderId, limit: 500 }, ADMIN_READ_CRED);
+  private loadDocs<T extends { kind: string }>(folderId: string, kind: T['kind']): { docId: string; payload: T }[] {
+    const rows = this.db
+      .prepare('SELECT id, path, content FROM documents WHERE folder_id = ? ORDER BY updated_at DESC')
+      .all(folderId) as { id: string; path: string; content: Buffer | string }[];
     const out: { docId: string; payload: T }[] = [];
-    for (const s of summaries) {
-      const doc = this.memory.getDocument(s.id, ADMIN_READ_CRED);
-      if (!doc) continue;
+    for (const row of rows) {
       let parsed: unknown;
       try {
-        parsed = JSON.parse(doc.content);
+        parsed = JSON.parse(row.content.toString());
       } catch {
-        this.logger.debug({ docId: doc.id, path: doc.path }, 't5t doc payload not JSON');
+        this.logger.debug({ docId: row.id, path: row.path }, 't5t doc payload not JSON');
         continue;
       }
       if (!parsed || typeof parsed !== 'object') continue;
       const obj = parsed as { kind?: string };
       if (obj.kind !== kind) continue;
-      out.push({ docId: doc.id, payload: parsed as T });
+      out.push({ docId: row.id, payload: parsed as T });
     }
     return out;
+  }
+
+  private latestEntryDocsByProject(projectSlugs?: Set<string>): { docId: string; payload: EntryDoc }[] {
+    try {
+      const rows = this.db
+        .prepare(
+          `
+        SELECT d.id, d.content
+        FROM (
+          SELECT
+            entry_doc_id,
+            project,
+            row_number() OVER (
+              PARTITION BY project
+              ORDER BY created_at DESC, append_seq DESC, entry_doc_id DESC
+            ) AS rn
+          FROM t5t_entry_index
+        ) i
+        JOIN documents d ON d.id = i.entry_doc_id
+        WHERE i.rn = 1
+      `,
+        )
+        .all() as { id: string; content: Buffer | string }[];
+
+      const out: { docId: string; payload: EntryDoc }[] = [];
+      for (const row of rows) {
+        const parsed = this.parseDocPayload<EntryDoc>({ id: row.id, path: '', content: row.content }, 't5t');
+        if (!parsed) continue;
+        if (projectSlugs && !projectSlugs.has(parsed.project)) continue;
+        out.push({ docId: row.id, payload: parsed });
+      }
+      return out;
+    } catch (err) {
+      this.logger.warn({ err }, 't5t latest entry SQL path failed; falling back to full scan');
+      const latest = new Map<string, { docId: string; payload: EntryDoc }>();
+      for (const doc of this.loadDocs<EntryDoc>(this.folderIds.entries, 't5t')) {
+        if (projectSlugs && !projectSlugs.has(doc.payload.project)) continue;
+        const current = latest.get(doc.payload.project);
+        if (!current || isNewer(doc.payload, current.payload)) latest.set(doc.payload.project, doc);
+      }
+      return [...latest.values()];
+    }
+  }
+
+  private recentEntryDocs(limit: number): { docId: string; payload: EntryDoc }[] {
+    try {
+      const rows = this.db
+        .prepare(
+          `
+        SELECT d.id, d.content
+        FROM t5t_entry_index i
+        JOIN documents d ON d.id = i.entry_doc_id
+        ORDER BY i.created_at DESC, i.append_seq DESC, i.entry_doc_id DESC
+        LIMIT ?
+      `,
+        )
+        .all(limit) as { id: string; content: Buffer | string }[];
+
+      const out: { docId: string; payload: EntryDoc }[] = [];
+      for (const row of rows) {
+        const parsed = this.parseDocPayload<EntryDoc>({ id: row.id, path: '', content: row.content }, 't5t');
+        if (parsed) out.push({ docId: row.id, payload: parsed });
+      }
+      return out;
+    } catch (err) {
+      this.logger.warn({ err }, 't5t recent entries SQL path failed; falling back to full scan');
+      const all: { docId: string; payload: EntryDoc }[] = [];
+      for (const doc of this.loadDocs<EntryDoc>(this.folderIds.entries, 't5t')) all.push(doc);
+      all.sort((a, b) => {
+        if (a.payload.createdAt !== b.payload.createdAt) {
+          return b.payload.createdAt.localeCompare(a.payload.createdAt);
+        }
+        return b.payload.appendSeq - a.payload.appendSeq;
+      });
+      return all.slice(0, limit);
+    }
+  }
+
+  private parseDocPayload<T extends { kind: string }>(
+    row: { id: string; path: string; content: Buffer | string },
+    kind: T['kind'],
+  ): T | null {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(row.content.toString());
+    } catch {
+      this.logger.debug({ docId: row.id, path: row.path }, 't5t doc payload not JSON');
+      return null;
+    }
+    if (!parsed || typeof parsed !== 'object') return null;
+    const obj = parsed as { kind?: string };
+    if (obj.kind !== kind) return null;
+    return parsed as T;
+  }
+
+  private invalidateReadCaches(): void {
+    this.projectsCache = null;
+    this.treeCache = null;
+    this.recentEntriesCache.clear();
+  }
+
+  private refreshEntryIndexIfNeeded(): void {
+    let indexed = this.db.prepare('SELECT COUNT(*) AS count FROM t5t_entry_index').get() as {
+      count: number;
+    };
+    const entryDocs = this.db
+      .prepare('SELECT COUNT(*) AS count FROM documents WHERE folder_id = ?')
+      .get(this.folderIds.entries) as { count: number };
+
+    if (indexed.count > entryDocs.count) {
+      this.db
+        .prepare(
+          `
+        DELETE FROM t5t_entry_index
+        WHERE entry_doc_id NOT IN (
+          SELECT id FROM documents WHERE folder_id = ?
+        )
+      `,
+        )
+        .run(this.folderIds.entries);
+      indexed = this.db.prepare('SELECT COUNT(*) AS count FROM t5t_entry_index').get() as {
+        count: number;
+      };
+    }
+    if (indexed.count >= entryDocs.count) return;
+
+    this.db
+      .prepare(
+        `
+      INSERT OR IGNORE INTO t5t_entry_index (
+        entry_doc_id,
+        project,
+        entry_id,
+        author,
+        created_at,
+        append_seq
+      )
+      SELECT
+        id,
+        json_extract(CAST(content AS TEXT), '$.project'),
+        json_extract(CAST(content AS TEXT), '$.entryId'),
+        json_extract(CAST(content AS TEXT), '$.author'),
+        json_extract(CAST(content AS TEXT), '$.createdAt'),
+        CAST(COALESCE(json_extract(CAST(content AS TEXT), '$.appendSeq'), 0) AS INTEGER)
+      FROM documents
+      WHERE folder_id = ?
+        AND json_extract(CAST(content AS TEXT), '$.kind') = 't5t'
+        AND json_extract(CAST(content AS TEXT), '$.project') IS NOT NULL
+        AND json_extract(CAST(content AS TEXT), '$.entryId') IS NOT NULL
+        AND json_extract(CAST(content AS TEXT), '$.createdAt') IS NOT NULL
+    `,
+      )
+      .run(this.folderIds.entries);
+  }
+
+  private indexEntryDoc(docId: string, payload: EntryDoc): void {
+    this.db
+      .prepare(
+        `
+      INSERT INTO t5t_entry_index (
+        entry_doc_id,
+        project,
+        entry_id,
+        author,
+        created_at,
+        append_seq
+      )
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(entry_doc_id) DO UPDATE SET
+        project = excluded.project,
+        entry_id = excluded.entry_id,
+        author = excluded.author,
+        created_at = excluded.created_at,
+        append_seq = excluded.append_seq
+    `,
+      )
+      .run(docId, payload.project, payload.entryId, payload.author, payload.createdAt, payload.appendSeq ?? 0);
   }
 
   private createDoc(
@@ -999,14 +1887,18 @@ export class T5tStore {
       ...ADMIN_READ_CRED,
       botName: cred.botName,
     };
-    const doc = this.memory.createDocument({
-      title,
-      folder_id: folderId,
-      content: JSON.stringify(payload),
-      content_type: 'text/markdown',
-      tags,
-      created_by: cred.botName,
-    }, writeCred);
+    const doc = this.memory.createDocument(
+      {
+        title,
+        folder_id: folderId,
+        content: JSON.stringify(payload),
+        content_type: 'text/markdown',
+        tags,
+        created_by: cred.botName,
+      },
+      writeCred,
+    );
+    this.invalidateReadCaches();
     return doc.id;
   }
 
@@ -1019,20 +1911,25 @@ export class T5tStore {
     for (const doc of this.loadDocs<T>(folderId, kind)) {
       if (!predicate(doc.payload)) continue;
       if (this.memory.deleteDocument(doc.docId, ADMIN_READ_CRED)) {
+        if (folderId === this.folderIds.entries) {
+          this.db.prepare('DELETE FROM t5t_entry_index WHERE entry_doc_id = ?').run(doc.docId);
+        }
         removed += 1;
       }
     }
+    if (removed > 0) this.invalidateReadCaches();
     return removed;
   }
 
   private nextSeq(folderId: string, titlePrefix: string): number {
     // Cheap pass: list summaries (no body load) and find the highest tail seq.
-    const summaries = this.memory.listDocuments({ folder_id: folderId, limit: 500 }, ADMIN_READ_CRED);
+    const rows = this.db
+      .prepare('SELECT title FROM documents WHERE folder_id = ? AND title LIKE ?')
+      .all(folderId, `${titlePrefix}%`) as { title: string }[];
     let max = 0;
-    for (const s of summaries) {
+    for (const s of rows) {
       if (!s.title.startsWith(titlePrefix)) continue;
-      const tail = s.title.slice(titlePrefix.length);
-      const num = parseInt(tail, 10);
+      const num = parseInt(s.title.slice(titlePrefix.length), 10);
       if (Number.isFinite(num) && num > max) max = num;
     }
     return max + 1;
@@ -1040,9 +1937,7 @@ export class T5tStore {
 
   private nextEntrySeq(date: string, author: string): number {
     const prefix = `${date}-${author}-`;
-    const summaries = this.memory.listDocuments(
-      { folder_id: this.folderIds.entries, limit: 500 }, ADMIN_READ_CRED,
-    );
+    const summaries = this.memory.listDocuments({ folder_id: this.folderIds.entries, limit: 500 }, ADMIN_READ_CRED);
     let max = 0;
     for (const s of summaries) {
       if (!s.title.startsWith(prefix)) continue;
@@ -1055,9 +1950,7 @@ export class T5tStore {
 
   private nextFeedbackSeq(onEntry: string): number {
     const prefix = `${onEntry}-fb-`;
-    const summaries = this.memory.listDocuments(
-      { folder_id: this.folderIds.feedback, limit: 500 }, ADMIN_READ_CRED,
-    );
+    const summaries = this.memory.listDocuments({ folder_id: this.folderIds.feedback, limit: 500 }, ADMIN_READ_CRED);
     let max = 0;
     for (const s of summaries) {
       if (!s.title.startsWith(prefix)) continue;
@@ -1067,6 +1960,10 @@ export class T5tStore {
     }
     return max + 1;
   }
+}
+
+function normalizeCollaborators(values: string[]): string[] {
+  return [...new Set(values.map((value) => value.trim().toLowerCase()).filter(Boolean))].sort();
 }
 
 // ---- helpers (file-local; not exported) ----
@@ -1222,4 +2119,63 @@ function feedbackDocToFeedback(d: FeedbackDoc, docId: string): FeedbackEntry {
     comment: d.comment,
     createdAt: d.createdAt,
   };
+}
+
+function normalizeParentSlug(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+function compareNullableIsoDesc(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  return b.localeCompare(a);
+}
+
+function emptyStatusCounts(): Record<ProjectSummary['status'], number> {
+  return {
+    green: 0,
+    yellow: 0,
+    red: 0,
+    killed: 0,
+    archived: 0,
+    unknown: 0,
+  };
+}
+
+function computeNodeRollup(project: ProjectSummary, children: ProjectTreeNode[]) {
+  const statusCounts = emptyStatusCounts();
+  statusCounts[project.status] = 1;
+  let projectCount = 1;
+  let staleCount = isProjectStale(project) ? 1 : 0;
+  let openBottleneckCount = project.bottleneck ? 1 : 0;
+  let latestPush = project.lastPush;
+  for (const child of children) {
+    projectCount += child.rollup.projectCount;
+    staleCount += child.rollup.staleCount;
+    openBottleneckCount += child.rollup.openBottleneckCount;
+    for (const status of Object.keys(statusCounts) as ProjectSummary['status'][]) {
+      statusCounts[status] += child.rollup.statusCounts[status] || 0;
+    }
+    if (child.rollup.latestPush && (!latestPush || child.rollup.latestPush > latestPush)) {
+      latestPush = child.rollup.latestPush;
+    }
+  }
+  return {
+    projectCount,
+    childCount: children.length,
+    statusCounts,
+    staleCount,
+    openBottleneckCount,
+    latestPush,
+  };
+}
+
+function isProjectStale(project: ProjectSummary): boolean {
+  if (!project.lastPush) return true;
+  const parsed = Date.parse(project.lastPush);
+  if (!Number.isFinite(parsed)) return true;
+  return (Date.now() - parsed) / 86_400_000 > STALE_DAYS;
 }

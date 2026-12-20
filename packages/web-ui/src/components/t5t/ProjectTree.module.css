@@ -1,0 +1,189 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--background);
+}
+
+.panel:fullscreen {
+  padding: var(--space-4);
+  overflow: auto;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.summary strong {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.alert {
+  color: var(--warning);
+}
+
+.alert strong {
+  color: var(--warning);
+}
+
+.hint {
+  font-size: var(--text-xs);
+}
+
+.actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.canvas {
+  overflow-x: auto;
+  padding: var(--space-2);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.canvas:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.forest {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: max-content;
+  min-width: 100%;
+}
+
+.branch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.branches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* connector line from a card to its child column */
+.branch[data-open] > .branches {
+  position: relative;
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border);
+}
+
+.card {
+  position: relative;
+  flex: none;
+  width: calc(var(--space-12) * 2);
+}
+
+.card[data-status='killed'] {
+  opacity: 0.58;
+}
+
+.cardLink {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  color: var(--foreground);
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.card[data-status='green'] .cardLink {
+  border-left-color: var(--success);
+}
+
+.card[data-status='yellow'] .cardLink {
+  border-left-color: var(--warning);
+}
+
+.card[data-status='red'] .cardLink {
+  border-left-color: var(--destructive);
+}
+
+.card[data-root] .cardLink {
+  background: var(--popover);
+}
+
+@media (hover: hover) {
+  .cardLink:hover {
+    border-color: var(--input);
+    background: var(--accent);
+  }
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name {
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: var(--leading-base);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.owner {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.owner[data-none] {
+  font-style: italic;
+}
+
+.stats {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.toggle {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .toggle:hover {
+    color: var(--foreground);
+  }
+}

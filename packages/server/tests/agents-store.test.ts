@@ -31,11 +31,13 @@ describe('AgentStore', () => {
     const rec = store.register({
       botName: 'alice-bot',
       url: 'http://10.0.0.1:9100',
+      description: 'Handles Feishu ops requests',
       ownerCredentialId: 'cred-alice',
     });
     expect(rec.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(rec.botName).toBe('alice-bot');
     expect(rec.url).toBe('http://10.0.0.1:9100');
+    expect(rec.description).toBe('Handles Feishu ops requests');
     expect(rec.visible).toBe(true);
     expect(rec.ownerCredentialId).toBe('cred-alice');
     expect(rec.registeredAt).toBe(rec.lastSeenAt);
@@ -62,14 +64,15 @@ describe('AgentStore', () => {
 
   it('re-register by the same owner upserts url/visibility and bumps last_seen_at', async () => {
     const r1 = store.register({
-      botName: 'a', url: 'http://old', ownerCredentialId: 'cred-a',
+      botName: 'a', url: 'http://old', description: 'old purpose', ownerCredentialId: 'cred-a',
     });
     await new Promise((r) => setTimeout(r, 5));
     const r2 = store.register({
-      botName: 'a', url: 'http://new', visible: false, ownerCredentialId: 'cred-a',
+      botName: 'a', url: 'http://new', description: 'new purpose', visible: false, ownerCredentialId: 'cred-a',
     });
     expect(r2.id).toBe(r1.id);
     expect(r2.url).toBe('http://new');
+    expect(r2.description).toBe('new purpose');
     expect(r2.visible).toBe(false);
     expect(r2.registeredAt).toBe(r1.registeredAt);
     expect(Date.parse(r2.lastSeenAt)).toBeGreaterThan(Date.parse(r1.lastSeenAt));
@@ -82,6 +85,19 @@ describe('AgentStore', () => {
     expect(() => store.register({
       botName: 'a', url: 'http://y', ownerCredentialId: 'cred-b',
     })).toThrow(NameSquatError);
+  });
+
+  it('re-register by a rotated credential with the same ownerName transfers ownership', () => {
+    const r1 = store.register({
+      botName: 'a', url: 'http://old', ownerCredentialId: 'cred-old', ownerName: 'alice',
+    });
+    const r2 = store.register({
+      botName: 'a', url: 'http://new', ownerCredentialId: 'cred-new', ownerName: 'alice',
+    });
+    expect(r2.id).toBe(r1.id);
+    expect(r2.url).toBe('http://new');
+    expect(r2.ownerCredentialId).toBe('cred-new');
+    expect(r2.ownerName).toBe('alice');
   });
 
   it('heartbeat bumps last_seen_at and returns the new timestamp', async () => {
@@ -262,6 +278,7 @@ describe('AgentStore', () => {
       expect(rec).toBeDefined();
       // ALTER ADD COLUMN ... DEFAULT 1 backfills the pre-existing row to true.
       expect(rec!.memoryPublic).toBe(true);
+      expect(rec!.description).toBe('');
     } finally {
       db2.close();
       fs.rmSync(dir2, { recursive: true, force: true });

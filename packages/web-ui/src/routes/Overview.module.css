@@ -1,0 +1,234 @@
+/* Overview — dashboard density: compact rows, three sections, one screen
+   each (§5.1). Tables/rows are full-width within the page cap. */
+.page {
+  padding: var(--space-6);
+  max-width: calc(var(--space-12) * 8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+
+.pageHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pageHead p {
+  margin: 0;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-xl);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-2);
+}
+
+.sectionHead p {
+  margin: 0 0 var(--space-1);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: var(--leading-md);
+}
+
+.sectionLinks {
+  display: flex;
+  gap: var(--space-4);
+  flex: none;
+}
+
+.sectionLink {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .sectionLink:hover {
+    color: var(--foreground);
+  }
+}
+
+/* ---- compact data rows ---- */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--accent);
+  }
+}
+
+.rowIcon {
+  flex: none;
+  display: inline-flex;
+  color: var(--muted-foreground);
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--foreground);
+  text-decoration: none;
+  font-size: var(--text-base);
+}
+
+@media (hover: hover) {
+  .rowTitle:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+.rowMeta {
+  flex: none;
+  max-width: calc(var(--space-12) * 2);
+  overflow: hidden;
+}
+
+.rowTime {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+/* ---- roadblocks ---- */
+.roadblocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.anomaly {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  text-decoration: none;
+  color: var(--foreground);
+}
+
+@media (hover: hover) {
+  .anomaly:hover {
+    border-color: var(--input);
+    background: var(--accent);
+  }
+}
+
+.anomalyIcon {
+  flex: none;
+  display: inline-flex;
+  color: var(--warning);
+  align-self: center;
+}
+
+.anomalyBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.anomalyTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.anomalyProject {
+  font-size: var(--text-base);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.anomalyDetail {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blockedCard {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.blockedHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.blockedText {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+
+/* ---- mine lanes ---- */
+.mineGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 2), 1fr));
+  gap: var(--space-5);
+}
+
+.mineLane {
+  min-width: 0;
+}
+
+.laneTitle {
+  margin: 0 0 var(--space-2);
+}
+
+.laneEmpty {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}

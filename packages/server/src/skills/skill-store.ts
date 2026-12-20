@@ -29,6 +29,8 @@ export interface SkillRecord {
   hasReferences: boolean;
   publishedAt: string;
   updatedAt: string;
+  usageCount: number;
+  lastUsedAt: string | null;
 }
 
 export interface SkillSummary {
@@ -44,6 +46,8 @@ export interface SkillSummary {
   tags: string[];
   publishedAt: string;
   updatedAt: string;
+  usageCount: number;
+  lastUsedAt: string | null;
 }
 
 export interface SkillSearchResult extends SkillSummary {
@@ -120,7 +124,9 @@ export class SkillStore {
         skill_md             TEXT NOT NULL,
         references_tar       BLOB,
         published_at         TEXT NOT NULL,
-        updated_at           TEXT NOT NULL
+        updated_at           TEXT NOT NULL,
+        usage_count          INTEGER NOT NULL DEFAULT 0,
+        last_used_at         TEXT
       );
 
       CREATE INDEX IF NOT EXISTS skills_visibility_idx ON skills(visibility);
@@ -147,6 +153,13 @@ export class SkillStore {
         `);
       }
     }
+    if (!skillCols.some((c) => c.name === 'usage_count')) {
+      this.db.exec(`ALTER TABLE skills ADD COLUMN usage_count INTEGER NOT NULL DEFAULT 0`);
+    }
+    if (!skillCols.some((c) => c.name === 'last_used_at')) {
+      this.db.exec(`ALTER TABLE skills ADD COLUMN last_used_at TEXT`);
+    }
+    this.db.exec(`CREATE INDEX IF NOT EXISTS skills_usage_idx ON skills(usage_count DESC, last_used_at DESC, updated_at DESC)`);
 
     const ftsExists = this.db.prepare(
       "SELECT name FROM sqlite_master WHERE type='table' AND name='skills_fts'",
@@ -164,7 +177,7 @@ export class SkillStore {
           VALUES (new.rowid, new.name, new.description, new.tags, new.skill_md);
         END;
 
-        CREATE TRIGGER skills_au AFTER UPDATE ON skills BEGIN
+        CREATE TRIGGER skills_au AFTER UPDATE OF name, description, tags, skill_md ON skills BEGIN
           INSERT INTO skills_fts(skills_fts, rowid, name, description, tags, skill_md)
           VALUES ('delete', old.rowid, old.name, old.description, old.tags, old.skill_md);
           INSERT INTO skills_fts(rowid, name, description, tags, skill_md)
@@ -177,6 +190,15 @@ export class SkillStore {
         END;
       `);
     }
+    this.db.exec(`
+      DROP TRIGGER IF EXISTS skills_au;
+      CREATE TRIGGER skills_au AFTER UPDATE OF name, description, tags, skill_md ON skills BEGIN
+        INSERT INTO skills_fts(skills_fts, rowid, name, description, tags, skill_md)
+        VALUES ('delete', old.rowid, old.name, old.description, old.tags, old.skill_md);
+        INSERT INTO skills_fts(rowid, name, description, tags, skill_md)
+        VALUES (new.rowid, new.name, new.description, new.tags, new.skill_md);
+      END;
+    `);
   }
 
   publish(input: SkillPublishInput): SkillRecord {
@@ -253,6 +275,13 @@ export class SkillStore {
     return rowToRecord(row);
   }
 
+  recordUsage(name: string): void {
+    const now = new Date().toISOString();
+    this.db.prepare(
+      'UPDATE skills SET usage_count = usage_count + 1, last_used_at = ? WHERE name = ?',
+    ).run(now, name);
+  }
+
   getContent(name: string): { skillMd: string; referencesTar?: Buffer } | undefined {
     const row = this.db.prepare('SELECT skill_md, references_tar FROM skills WHERE name = ?').get(name) as
       | { skill_md: string; references_tar: Buffer | null }
@@ -268,11 +297,11 @@ export class SkillStore {
     const { sql, params } = applyVisibilityFilter(
       `SELECT id, name, description, version, author, owner_bot_name, owner_name,
               visibility, content_hash, tags,
-              published_at, updated_at
+              published_at, updated_at, usage_count, last_used_at
        FROM skills`,
       options?.visibility,
     );
-    const rows = this.db.prepare(`${sql} ORDER BY updated_at DESC`).all(...params) as RawSkillSummaryRow[];
+    const rows = this.db.prepare(`${sql} ORDER BY usage_count DESC, last_used_at DESC, updated_at DESC`).all(...params) as RawSkillSummaryRow[];
     return rows.map(summaryRowToRecord);
   }
 
@@ -284,7 +313,7 @@ export class SkillStore {
       `SELECT s.id, s.name, s.description, s.version, s.author,
               s.owner_bot_name, s.owner_name, s.visibility,
               s.content_hash, s.tags,
-              s.published_at, s.updated_at,
+              s.published_at, s.updated_at, s.usage_count, s.last_used_at,
               snippet(skills_fts, 3, '<b>', '</b>', '...', 32) AS snippet
        FROM skills_fts f
        JOIN skills s ON s.rowid = f.rowid
@@ -292,7 +321,7 @@ export class SkillStore {
       options?.visibility,
       's.visibility',
     );
-    const rows = this.db.prepare(`${sql} ORDER BY rank`).all(escaped, ...params) as (RawSkillSummaryRow & { snippet: string | null })[];
+    const rows = this.db.prepare(`${sql} ORDER BY rank, s.usage_count DESC, s.last_used_at DESC, s.updated_at DESC`).all(escaped, ...params) as (RawSkillSummaryRow & { snippet: string | null })[];
     return rows.map((row) => ({
       ...summaryRowToRecord(row),
       snippet: row.snippet || '',
@@ -328,6 +357,8 @@ interface RawSkillRow {
   references_tar: Buffer | null;
   published_at: string;
   updated_at: string;
+  usage_count?: number | null;
+  last_used_at?: string | null;
 }
 
 interface RawSkillSummaryRow {
@@ -343,6 +374,8 @@ interface RawSkillSummaryRow {
   tags: string;
   published_at: string;
   updated_at: string;
+  usage_count?: number | null;
+  last_used_at?: string | null;
 }
 
 function rowToRecord(row: RawSkillRow): SkillRecord {
@@ -365,6 +398,8 @@ function rowToRecord(row: RawSkillRow): SkillRecord {
     hasReferences: !!row.references_tar,
     publishedAt: row.published_at,
     updatedAt: row.updated_at,
+    usageCount: row.usage_count ?? 0,
+    lastUsedAt: row.last_used_at ?? null,
   };
 }
 
@@ -382,6 +417,8 @@ function summaryRowToRecord(row: RawSkillSummaryRow): SkillSummary {
     tags: safeJsonArray(row.tags),
     publishedAt: row.published_at,
     updatedAt: row.updated_at,
+    usageCount: row.usage_count ?? 0,
+    lastUsedAt: row.last_used_at ?? null,
   };
 }
 

@@ -1,0 +1,52 @@
+/* MemoryHub — hub header: view tabs (segmented control) + primary action. */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--muted);
+  border-radius: var(--radius-md);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-5);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  font-size: var(--text-base);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--foreground);
+  }
+}
+
+.tabActive,
+.tabActive:hover {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+@media (max-width: 640px) {
+  .head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tabs {
+    justify-content: center;
+  }
+}

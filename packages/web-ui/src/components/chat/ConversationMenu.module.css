@@ -1,0 +1,16 @@
+/* ConversationMenu — inputs inside the shared Dialog shell. */
+
+.input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+}
+
+.input::placeholder {
+  color: var(--muted-foreground);
+}

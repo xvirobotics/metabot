@@ -18,8 +18,22 @@ export function formatAbsolute(iso: string): string {
   return d.toISOString().replace('T', ' ').slice(0, 19) + 'Z';
 }
 
+/** Normalize a stored content_type to its bare MIME (drop `; charset=…`, case). */
+function bareMime(ct: string | null | undefined): string {
+  return (ct || '').split(';')[0].trim().toLowerCase();
+}
+
+/**
+ * True when a document should be treated as HTML. Tolerates charset suffixes
+ * (`text/html; charset=utf-8`) and casing so HTML docs reliably get the HTML
+ * renderer + full-width reader layout instead of falling through to markdown.
+ */
+export function isHtmlContentType(ct: string | null | undefined): boolean {
+  return bareMime(ct) === 'text/html';
+}
+
 export function contentTypeBadge(ct: string): string {
-  if (ct === 'text/html') return 'HTML';
-  if (ct === 'text/markdown') return 'MD';
+  if (isHtmlContentType(ct)) return 'HTML';
+  if (bareMime(ct) === 'text/markdown') return 'MD';
   return ct;
 }

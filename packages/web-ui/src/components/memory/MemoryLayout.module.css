@@ -1,0 +1,63 @@
+/* MemoryLayout — local sidebar 240px (same grade as the site sidebar:
+   calc(var(--space-8) * 5)) + fluid content column. */
+
+.layout {
+  display: grid;
+  grid-template-columns: calc(var(--space-8) * 5) minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 100%;
+}
+
+.side {
+  min-width: 0;
+  padding: var(--space-3) 0 var(--space-6);
+  border-inline-end: 1px solid var(--border);
+  /* keep the tree on screen while long content scrolls */
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: 100vh;
+  overflow-y: auto;
+}
+
+.sideDrawer {
+  display: none;
+}
+
+.content {
+  min-width: 0;
+  padding: var(--space-3) var(--space-5) var(--space-8);
+}
+
+@media (max-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .side {
+    display: none;
+  }
+
+  .sideDrawer {
+    display: block;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sideDrawerSummary {
+    cursor: pointer;
+    user-select: none;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-base);
+    color: var(--muted-foreground);
+    list-style-position: inside;
+  }
+
+  .sideDrawerBody {
+    padding: 0 var(--space-2) var(--space-3);
+  }
+
+  .content {
+    padding: var(--space-3) var(--space-3) var(--space-6);
+  }
+}

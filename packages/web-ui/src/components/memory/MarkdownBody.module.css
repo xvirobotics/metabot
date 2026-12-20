@@ -1,0 +1,132 @@
+/* MarkdownBody — serif long-form reading column (§5.2): --font-serif,
+   reader line-height, 680px max centered. Document headings keep the
+   reader face (they are content), sized from the capped type scale. */
+
+.body {
+  font-family: var(--font-serif);
+  font-size: var(--text-base);
+  line-height: var(--leading-reader);
+  color: var(--foreground);
+  max-width: calc(var(--space-8) * 14 + var(--space-2)); /* 680px reading column */
+  margin-inline: auto;
+  overflow-wrap: break-word;
+}
+
+.body h1,
+.body h2,
+.body h3,
+.body h4 {
+  font-weight: 600;
+  color: var(--foreground);
+  margin: var(--space-5) 0 var(--space-2);
+  scroll-margin-top: var(--space-5); /* anchor jumps clear the top edge */
+}
+
+.body h1 {
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+}
+
+.body h2 {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+
+.body h3 {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+}
+
+.body h4 {
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+}
+
+.body p {
+  margin: var(--space-3) 0;
+}
+
+.body a {
+  color: var(--primary);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in oklch, var(--primary) 40%, transparent);
+}
+
+@media (hover: hover) {
+  .body a:hover {
+    border-bottom-color: var(--primary);
+  }
+}
+
+.body code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-mono);
+  background: var(--muted);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.body pre {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  overflow-x: auto;
+  margin: var(--space-3) 0;
+}
+
+.body pre code {
+  background: none;
+  padding: 0;
+}
+
+.body ul,
+.body ol {
+  padding-inline-start: var(--space-5);
+  margin: var(--space-3) 0;
+}
+
+.body li + li {
+  margin-top: var(--space-1);
+}
+
+.body blockquote {
+  margin: var(--space-3) 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: calc(var(--space-1) / 2) solid var(--input);
+  color: var(--muted-foreground);
+}
+
+.body img {
+  max-width: 100%;
+  height: auto;
+}
+
+.body hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: var(--space-5) 0;
+}
+
+.body table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: var(--space-3) 0;
+  font-size: var(--text-sm);
+}
+
+.body th,
+.body td {
+  border: 1px solid var(--border);
+  padding: var(--space-1) var(--space-2);
+  text-align: start;
+}
+
+.body th {
+  background: var(--muted);
+  font-family: var(--font-sans);
+  font-weight: 500;
+}

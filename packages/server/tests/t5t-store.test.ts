@@ -3,7 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import Database from 'better-sqlite3';
 import pino from 'pino';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MemoryStore } from '../src/memory/memory-store.js';
 import { loadT5tFolderIds } from '../src/t5t/folder-ids.js';
@@ -89,6 +89,93 @@ describe('T5tStore — append + latest-wins', () => {
     const v2 = store.getProject('motion');
     expect(v2?.name).toBe('Motion v2');
     expect(v2?.status).toBe('green');
+  });
+
+  it('builds a project tree and preserves hierarchy through append-only metadata', () => {
+    const cred = mkCred('ameng');
+    store.appendProject({ slug: 'foundation', name: 'Foundation', order: 2 }, cred);
+    store.appendProject({ slug: 'data', name: 'Data', parentSlug: 'foundation', order: 1 }, cred);
+    store.appendProject({ slug: 'eval', name: 'Eval', parentSlug: 'foundation', order: 2 }, cred);
+    store.appendEntry({ project: 'data', items: ['collected batch'] }, cred);
+    store.appendBottleneck({ project: 'eval', text: 'blocked on benchmark' }, cred);
+
+    const tree = store.getProjectTree();
+    expect(tree.roots.map((n) => n.slug)).toEqual(['foundation']);
+    expect(tree.roots[0].children.map((n) => n.slug)).toEqual(['data', 'eval']);
+    expect(tree.roots[0].rollup.projectCount).toBe(3);
+    expect(tree.roots[0].rollup.openBottleneckCount).toBe(1);
+    expect(tree.roots[0].children[0].path).toEqual(['foundation', 'data']);
+  });
+
+  it('orders projects by click count and uses clicks as tree tie-breaker after explicit order', () => {
+    const cred = mkCred('ameng');
+    store.appendProject({ slug: 'alpha', name: 'Alpha' }, cred);
+    store.appendProject({ slug: 'beta', name: 'Beta' }, cred);
+    store.appendProject({ slug: 'root', name: 'Root' }, cred);
+    store.appendProject({ slug: 'child-a', name: 'Child A', parentSlug: 'root', order: 1 }, cred);
+    store.appendProject({ slug: 'child-b', name: 'Child B', parentSlug: 'root', order: 1 }, cred);
+
+    store.recordProjectClick('beta');
+    store.recordProjectClick('beta');
+    store.recordProjectClick('child-b');
+
+    const projects = store.listProjects();
+    expect(projects[0].slug).toBe('beta');
+    expect(projects[0].clickCount).toBe(2);
+    expect(projects[0].lastClickedAt).toBeTruthy();
+
+    const tree = store.getProjectTree();
+    const root = tree.roots.find((n) => n.slug === 'root')!;
+    expect(root.children.map((n) => n.slug)).toEqual(['child-b', 'child-a']);
+
+    store.appendProject({ slug: 'smoke-usage-check' }, cred);
+    store.recordProjectClick('smoke-usage-check');
+    const removed = store.purgeSmokeProject('smoke-usage-check');
+    expect(removed.removed.usage).toBe(1);
+  });
+
+  it('loads project enrichment with a constant number of database queries', () => {
+    const cred = mkCred('ameng');
+    for (let i = 0; i < 20; i += 1) {
+      const slug = `project-${i}`;
+      store.appendProject({ slug }, cred);
+      store.appendGoal({ project: slug, text: `goal ${i}` }, cred);
+      store.appendEntry({ project: slug, items: [`entry ${i}`] }, cred);
+    }
+
+    const prepare = vi.spyOn(db, 'prepare');
+    const projects = store.listProjects();
+    const readQueries = prepare.mock.calls.filter(([sql]) => /^SELECT\b/i.test(String(sql).trim()));
+
+    expect(projects).toHaveLength(20);
+    expect(projects.every((project) => project.goal?.startsWith('goal '))).toBe(true);
+    expect(readQueries.length).toBeLessThanOrEqual(7);
+    prepare.mockRestore();
+  });
+
+  it('invalidates cached project summaries when a new entry is appended', async () => {
+    const cred = mkCred('ameng');
+    store.appendProject({ slug: 'cached-project' }, cred);
+
+    expect(store.listProjects().find((project) => project.slug === 'cached-project')?.lastPush)
+      .toBeNull();
+
+    await new Promise((r) => setTimeout(r, 3));
+    const entry = store.appendEntry({ project: 'cached-project', items: ['fresh update'] }, cred);
+
+    expect(store.listProjects().find((project) => project.slug === 'cached-project')?.lastPush)
+      .toBe(entry.createdAt);
+  });
+
+  it('moves a project node and rejects parent cycles', () => {
+    const cred = mkCred('ameng');
+    store.appendProject({ slug: 'root', leaderEmail: 'ameng' }, cred);
+    store.appendProject({ slug: 'child', leaderEmail: 'ameng', parentSlug: 'root' }, cred);
+    store.moveProject('child', null, 5, cred);
+    expect(store.getProject('child')?.parentSlug).toBeNull();
+    expect(store.getProject('child')?.order).toBe(5);
+    store.moveProject('child', 'root', undefined, cred);
+    expect(() => store.moveProject('root', 'child', undefined, cred)).toThrow(/project_parent_cycle/);
   });
 
   it('appendGoal stamps replaces=prev.goalId and getLatestGoal returns newest', () => {
@@ -282,21 +369,26 @@ describe('T5tStore — anomalies', () => {
     expect(noGoal).toBeUndefined();
   });
 
-  it('flags no_evaluator after the 24h grace period', () => {
+  it('flags no_evaluator after the 24h grace expires', () => {
     const cred = mkCred('ameng');
     store.appendProject({ slug: 'unevaluated', leaderEmail: 'x@x' }, cred);
     store.appendGoal({ project: 'unevaluated', text: 'set' }, cred);
-    const anomalies = store.computeAnomalies(new Date(Date.now() + 25 * 3600 * 1000));
-    expect(anomalies.find((a) => a.project === 'unevaluated' && a.reason === 'no_evaluator')).toMatchObject({
-      detail: 'no evaluator declared (24h grace)',
-    });
+    const now = new Date(Date.now() + 25 * 3600 * 1000);
+    const anomalies = store.computeAnomalies(now);
+    const noEvaluator = anomalies.find(
+      (a) => a.project === 'unevaluated' && a.reason === 'no_evaluator',
+    );
+    expect(noEvaluator?.detail).toBe('no evaluator declared (24h grace)');
   });
 
-  it('does not flag no_evaluator during the 24h grace period', () => {
+  it('does NOT flag no_evaluator within the 24h grace window', () => {
     const cred = mkCred('ameng');
-    store.appendProject({ slug: 'new-evaluator-later', leaderEmail: 'x@x' }, cred);
-    store.appendGoal({ project: 'new-evaluator-later', text: 'set' }, cred);
-    expect(store.computeAnomalies().some((a) => a.project === 'new-evaluator-later' && a.reason === 'no_evaluator')).toBe(false);
+    store.appendProject({ slug: 'newly-evaluated-later', leaderEmail: 'x@x' }, cred);
+    store.appendGoal({ project: 'newly-evaluated-later', text: 'set' }, cred);
+    const anomalies = store.computeAnomalies();
+    expect(anomalies.find(
+      (a) => a.project === 'newly-evaluated-later' && a.reason === 'no_evaluator',
+    )).toBeUndefined();
   });
 
   it('flags stale_bottleneck when WIP in-flight > 3d and no active bottleneck', () => {
@@ -515,5 +607,174 @@ describe('T5tStore — append-only invariant', () => {
     const recent = store.recentEntries(2);
     expect(recent.length).toBe(2);
     expect(recent.map((e) => e.entryId)).toEqual([ids[2], ids[1]]);
+
+    await new Promise((r) => setTimeout(r, 3));
+    const newest = store.appendEntry({
+      project: 'p', date: '2026-05-18', items: ['new after cache'],
+    }, cred);
+    expect(store.recentEntries(2).map((e) => e.entryId)).toEqual([newest.entryId, ids[2]]);
+  });
+});
+
+describe('portfolio archive and parent governance', () => {
+  it('preserves entries and ownership, rejects active children and new pushes, and restores archives', () => {
+    const cred = mkCred('owner');
+    store.appendProject({ slug: 'parent', leaderEmail: 'owner', allowedUsers: ['colleague'] }, cred);
+    store.appendProject({ slug: 'child', parentSlug: 'parent', leaderEmail: 'owner' }, cred);
+    store.appendEntry({ project: 'parent', items: ['Evidence retained'] }, cred);
+    expect(() => store.appendProjectMeta({ slug: 'parent', status: 'archived', archiveReason: 'Merged' }, cred)).toThrow('move_or_archive_children_first');
+    expect(() => store.appendProjectMeta({ slug: 'child', status: 'archived' }, cred)).toThrow('archive_reason_required');
+    store.appendProjectMeta({ slug: 'child', status: 'archived', archiveReason: 'Completed' }, cred);
+    const p = store.appendProjectMeta({ slug: 'parent', status: 'archived', archiveReason: 'Merged' }, cred);
+    expect(p).toMatchObject({ status: 'archived', archiveReason: 'Merged', leaderEmail: 'owner', allowedUsers: ['colleague'] });
+    expect(store.listEntriesByProjectPage('parent', 20).total).toBe(1);
+    expect(() => store.appendEntry({ project: 'parent', items: ['No implicit resurrection'] }, cred)).toThrow('project_archived_reopen_first');
+    expect(store.reopenProject('parent', cred)).toMatchObject({ status: 'unknown', archiveReason: null });
+    expect(store.listEntriesByProjectPage('parent', 20).total).toBe(1);
+  });
+
+  it('requires new projects to belong to the configured portfolio, including admin implicit creates', () => {
+    const admin = mkCred('admin', 'admin');
+    store.appendProject({ slug: 'company' }, admin);
+    store.appendProject({ slug: 'outside' }, admin);
+    vi.stubEnv('T5T_PORTFOLIO_ROOT', 'company');
+    try {
+      expect(() => store.appendProject({ slug: 'orphan' }, admin)).toThrow('project_parent_required');
+      expect(() => store.appendProject({ slug: 'wrong', parentSlug: 'outside' }, admin)).toThrow('project_parent_outside_portfolio');
+      store.appendProject({ slug: 'program', parentSlug: 'company' }, admin);
+      expect(() => store.appendProject({ slug: 'seventh', parentSlug: 'company' }, mkCred('member'))).toThrow('choose_core_project_parent');
+      store.appendProject({ slug: 'work', parentSlug: 'program' }, mkCred('member'));
+      expect(() => store.moveProject('work', null, 0, admin)).toThrow('project_parent_required');
+      expect(() => store.moveProject('program', 'work', 0, admin)).toThrow('project_parent_cycle');
+      expect(() => store.appendProjectMeta({ slug: 'company', status: 'archived', archiveReason: 'bad' }, admin)).toThrow('portfolio_root_protected');
+    } finally { vi.unstubAllEnvs(); }
+  });
+});
+
+
+describe('T5tStore — active-first board ordering', () => {
+  it('orders active projects by recent lastPush first, killed/archived last', () => {
+    const cred = mkCred('ameng');
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-10-01T00:00:00Z'));
+      store.appendProject({ slug: 'older-active' }, cred);
+      store.appendEntry({ project: 'older-active', items: ['old push'] }, cred);
+
+      vi.setSystemTime(new Date('2026-10-19T00:00:00Z'));
+      store.appendProject({ slug: 'fresh-active' }, cred);
+      store.appendEntry({ project: 'fresh-active', items: ['fresh push'] }, cred);
+
+      vi.setSystemTime(new Date('2026-10-20T00:00:00Z'));
+      store.appendProject({ slug: 'no-push-active' }, cred);
+      store.appendProject({ slug: 'killed-heavy' }, cred);
+      store.appendEntry({ project: 'killed-heavy', items: ['recent push'] }, cred);
+      store.appendProjectMeta({ slug: 'killed-heavy', status: 'killed' }, cred);
+      store.appendProject({ slug: 'archived-proj' }, cred);
+      store.appendProjectMeta({ slug: 'archived-proj', status: 'archived', archiveReason: 'done' }, cred);
+      for (let i = 0; i < 5; i += 1) store.recordProjectClick('killed-heavy');
+      for (let i = 0; i < 3; i += 1) store.recordProjectClick('archived-proj');
+      store.recordProjectClick('no-push-active');
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const slugs = store.listProjects().map((p) => p.slug);
+    expect(slugs).toEqual(['fresh-active', 'older-active', 'no-push-active', 'killed-heavy', 'archived-proj']);
+  });
+});
+
+describe('T5tStore — auto-archive sweep', () => {
+  function withSystemTime<T>(iso: string, fn: () => T): T {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(iso));
+      return fn();
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it('archives a stale leaf project with the auto reason', () => {
+    const cred = mkCred('ameng');
+    withSystemTime('2026-09-20T00:00:00Z', () => {
+      store.appendProject({ slug: 'stale-leaf' }, cred);
+      store.appendEntry({ project: 'stale-leaf', items: ['last push long ago'] }, cred);
+    });
+
+    const result = store.autoArchiveStaleProjects({ thresholdDays: 14, now: new Date('2026-10-21T00:00:00Z') });
+    expect(result.errors).toEqual([]);
+    expect(result.archived).toEqual(['stale-leaf']);
+    const p = store.getProject('stale-leaf');
+    expect(p?.status).toBe('archived');
+    expect(p?.archiveReason).toBe('auto: no activity for >=14 days');
+  });
+
+  it('falls back to lastClickedAt when lastPush is null', () => {
+    const cred = mkCred('ameng');
+    withSystemTime('2026-09-01T00:00:00Z', () => {
+      store.appendProject({ slug: 'clicked-only' }, cred);
+      store.recordProjectClick('clicked-only');
+    });
+
+    const result = store.autoArchiveStaleProjects({ thresholdDays: 14, now: new Date('2026-10-21T00:00:00Z') });
+    expect(result.archived).toEqual(['clicked-only']);
+    expect(store.getProject('clicked-only')?.status).toBe('archived');
+  });
+
+  it('leaves fresh projects untouched', () => {
+    const cred = mkCred('ameng');
+    withSystemTime('2026-10-20T00:00:00Z', () => {
+      store.appendProject({ slug: 'fresh' }, cred);
+      store.appendEntry({ project: 'fresh', items: ['just pushed'] }, cred);
+    });
+
+    const result = store.autoArchiveStaleProjects({ thresholdDays: 14, now: new Date('2026-10-21T00:00:00Z') });
+    expect(result).toEqual({ archived: [], errors: [] });
+    expect(store.getProject('fresh')?.status).not.toBe('archived');
+  });
+
+  it('skips a stale project that still has active children', () => {
+    const cred = mkCred('ameng');
+    withSystemTime('2026-09-01T00:00:00Z', () => {
+      store.appendProject({ slug: 'parent-stale' }, cred);
+      store.appendEntry({ project: 'parent-stale', items: ['old push'] }, cred);
+      store.appendProject({ slug: 'child-active', parentSlug: 'parent-stale' }, cred);
+    });
+    withSystemTime('2026-10-20T00:00:00Z', () => {
+      store.appendEntry({ project: 'child-active', items: ['fresh push'] }, cred);
+    });
+
+    const result = store.autoArchiveStaleProjects({ thresholdDays: 14, now: new Date('2026-10-21T00:00:00Z') });
+    expect(result.errors).toEqual([]);
+    expect(result.archived).toEqual([]);
+    expect(store.getProject('parent-stale')?.status).not.toBe('archived');
+  });
+
+  it('skips projects with no determinable activity timestamp', () => {
+    const cred = mkCred('ameng');
+    store.appendProject({ slug: 'no-activity' }, cred);
+
+    const result = store.autoArchiveStaleProjects({ thresholdDays: 14, now: new Date('2026-10-21T00:00:00Z') });
+    expect(result).toEqual({ archived: [], errors: [] });
+    expect(store.getProject('no-activity')?.status).not.toBe('archived');
+  });
+
+  it('skips killed projects and archives every stale leaf even when one fails', () => {
+    const cred = mkCred('ameng');
+    withSystemTime('2026-09-01T00:00:00Z', () => {
+      store.appendProject({ slug: 'killed-stale' }, cred);
+      store.appendEntry({ project: 'killed-stale', items: ['old push'] }, cred);
+      store.appendProjectMeta({ slug: 'killed-stale', status: 'killed' }, cred);
+      store.appendProject({ slug: 'stale-a' }, cred);
+      store.appendEntry({ project: 'stale-a', items: ['old push'] }, cred);
+      store.appendProject({ slug: 'stale-b' }, cred);
+      store.appendEntry({ project: 'stale-b', items: ['old push'] }, cred);
+    });
+
+    const result = store.autoArchiveStaleProjects({ thresholdDays: 14, now: new Date('2026-10-21T00:00:00Z') });
+    expect(result.errors).toEqual([]);
+    expect(result.archived.sort()).toEqual(['stale-a', 'stale-b']);
+    expect(store.getProject('killed-stale')?.status).toBe('killed');
   });
 });

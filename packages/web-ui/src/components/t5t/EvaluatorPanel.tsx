@@ -1,40 +1,75 @@
+import { Check, ListChecks, Plus, X } from 'lucide-react';
 import type { Evaluator } from '../../lib/api';
+import { Badge, Button, EmptyState, IconButton } from '../../ui';
+import styles from './EvaluatorPanel.module.css';
 
 interface EvaluatorPanelProps {
   evaluators: Evaluator[] | null | undefined;
-  slug: string;
+  canWrite: boolean;
+  /** Toggle the met flag; parent owns the optimistic update + rollback. */
+  onToggleMet: (evaluator: Evaluator) => void;
+  onAdd: () => void;
 }
 
-// Read-only by design: the check is a visual <span>, never an <input>.
-// All mutations happen via the metabot t5t CLI.
-export function EvaluatorPanel({ evaluators, slug }: EvaluatorPanelProps) {
-  if (!evaluators || evaluators.length === 0) {
-    return (
-      <div className="t5t-card muted">
-        评估器未定义 —{' '}
-        <code>metabot t5t evaluator --project {slug} --id &lt;kebab&gt; "&lt;desc&gt;"</code>
-      </div>
-    );
-  }
+/** Kill-criteria checks for a project. Owners toggle met inline; the toggle
+    is a real button (previously read-only with a CLI hint). */
+export function EvaluatorPanel({ evaluators, canWrite, onToggleMet, onAdd }: EvaluatorPanelProps) {
+  const list = evaluators ?? [];
   return (
-    <div className="t5t-card">
-      <div className="kicker">evaluators</div>
-      <ul className="t5t-evals">
-        {evaluators.map((e) => (
-          <li key={e.evaluatorId}>
-            <span
-              className={`t5t-check${e.met ? ' met' : ''}`}
-              aria-label={e.met ? 'met' : 'unmet'}
-            >
-              {e.met ? '✓' : '✗'}
-            </span>
-            <div>
-              <div className="desc">{e.description}</div>
-              <div className="eid">{e.evaluatorId}</div>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <section className={styles.panel} aria-label="Evaluators">
+      <div className={styles.head}>
+        <span className="ds-eyebrow">Evaluators</span>
+        <Badge tone="default">{list.length}</Badge>
+        {canWrite ? (
+          <Button variant="ghost" size="sm" onClick={onAdd} className={styles.add}>
+            <Plus size={14} aria-hidden /> Add evaluator
+          </Button>
+        ) : null}
+      </div>
+
+      {list.length === 0 ? (
+        <EmptyState
+          icon={<ListChecks size={20} aria-hidden />}
+          title="No evaluators defined"
+          description={
+            canWrite
+              ? 'Evaluators are the kill-criteria checks WIP items attach to.'
+              : 'The project owner has not defined evaluators yet.'
+          }
+          action={canWrite ? <Button onClick={onAdd}>Add evaluator</Button> : undefined}
+        />
+      ) : (
+        <ul className={styles.list}>
+          {list.map((e) => (
+            <li key={e.evaluatorId} className={styles.row}>
+              {canWrite ? (
+                <IconButton
+                  aria-label={`Mark evaluator ${e.evaluatorId} ${e.met ? 'unmet' : 'met'}`}
+                  aria-pressed={e.met}
+                  onClick={() => onToggleMet(e)}
+                  className={styles.check}
+                  data-met={e.met ? '' : undefined}
+                >
+                  {e.met ? <Check size={14} aria-hidden /> : <X size={14} aria-hidden />}
+                </IconButton>
+              ) : (
+                <span
+                  className={styles.checkStatic}
+                  data-met={e.met ? '' : undefined}
+                  role="img"
+                  aria-label={e.met ? 'met' : 'unmet'}
+                >
+                  {e.met ? <Check size={14} aria-hidden /> : <X size={14} aria-hidden />}
+                </span>
+              )}
+              <div className={styles.text}>
+                <div className={styles.desc}>{e.description}</div>
+                <div className={`${styles.eid} ds-mono`}>{e.evaluatorId}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

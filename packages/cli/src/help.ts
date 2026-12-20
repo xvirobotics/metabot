@@ -14,6 +14,7 @@ Primary subcommands:
                              optional: --session <sessionId> | --implicit
                                        --origin-chat <oc_...> --origin-bot <name>
                                        --child-direct
+  projects <cmd> [args] manage project workspace records (list / show / register / update)
   t5t <cmd> [args]      daily team status portal (board / projects / entries)
                         e.g. metabot t5t board | metabot t5t push <slug> <date> "<item>"
   help                  this message (also --help, -h, or bare invocation)

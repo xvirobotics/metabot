@@ -1,0 +1,11 @@
+/* App-level route chrome: lazy-route fallback + the 404 view. */
+.routeFallback {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) 0;
+  color: var(--muted-foreground);
+}
+
+.notFound {
+  padding: var(--space-8) var(--space-4);
+}

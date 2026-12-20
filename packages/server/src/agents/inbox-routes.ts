@@ -1,11 +1,16 @@
 import type * as http from 'node:http';
 import type { Credential } from '../auth/credentials.js';
+import type { LegacyUsageAction, LegacyUsageCategory, LegacyUsageSurface } from '../bus/legacy-usage-store.js';
 import type { AgentStore } from './agent-store.js';
 import type { InboxStore, InboxMessage } from './inbox-store.js';
 
 export interface RouteResult {
   status: number;
   body: unknown;
+}
+
+export interface LegacyUsageRecorder {
+  record(surface: LegacyUsageSurface, action: LegacyUsageAction, category?: LegacyUsageCategory): void;
 }
 
 function err(status: number, error: string): RouteResult {
@@ -58,6 +63,8 @@ export function enqueueInbox(
   botName: string,
   body: Record<string, unknown>,
   cred: Credential,
+  usage?: LegacyUsageRecorder,
+  usageCategory: LegacyUsageCategory = 'user',
 ): RouteResult {
   if (!botName) return err(400, 'bot_name_required');
   // Allow enqueueing to a bot that hasn't registered yet — registration is
@@ -84,6 +91,7 @@ export function enqueueInbox(
     fromCredentialId: cred.id,
     content,
   });
+  usage?.record('inbox', 'inbox_enqueue', usageCategory);
   return {
     status: 201,
     body: { message: publicShape(msg) },
@@ -101,6 +109,8 @@ export function peekInbox(
   botName: string,
   query: URLSearchParams,
   cred: Credential,
+  usage?: LegacyUsageRecorder,
+  usageCategory: LegacyUsageCategory = 'user',
 ): RouteResult {
   if (!ownsBot(agents, botName, cred)) return err(403, 'inbox_ownership_required');
   const chatIdRaw = query.get('chatId');
@@ -108,6 +118,7 @@ export function peekInbox(
   const limitRaw = query.get('limit');
   const limit = limitRaw ? Number(limitRaw) : 20;
   const messages = inbox.peek(botName, chatId, Number.isFinite(limit) ? limit : 20);
+  usage?.record('inbox', 'inbox_peek', usageCategory);
   return {
     status: 200,
     body: {
@@ -127,11 +138,14 @@ export function clearInbox(
   botName: string,
   query: URLSearchParams,
   cred: Credential,
+  usage?: LegacyUsageRecorder,
+  usageCategory: LegacyUsageCategory = 'user',
 ): RouteResult {
   if (!ownsBot(agents, botName, cred)) return err(403, 'inbox_ownership_required');
   const chatIdRaw = query.get('chatId');
   const chatId = chatIdRaw === null ? undefined : chatIdRaw;
   const removed = inbox.clear(botName, chatId);
+  usage?.record('inbox', 'inbox_clear', usageCategory);
   return { status: 200, body: { removed } };
 }
 
@@ -158,6 +172,7 @@ const POLL_DEFAULT_WAIT_MS = 30_000;
 export interface PollDeps {
   inbox: InboxStore;
   agents: AgentStore;
+  usage?: LegacyUsageRecorder;
 }
 
 export interface PollOptions {
@@ -165,6 +180,7 @@ export interface PollOptions {
   chatId: string | undefined;
   waitMs: number;
   cred: Credential;
+  usageCategory?: LegacyUsageCategory;
   req: http.IncomingMessage;
   res: http.ServerResponse;
   /**
@@ -206,11 +222,13 @@ export function pollInbox(deps: PollDeps, opts: PollOptions): void {
   // Synchronous first-try — common case where there's already a message.
   const first = inbox.popOne(botName, chatId);
   if (first) {
+    deps.usage?.record('inbox', 'inbox_poll_hit', opts.usageCategory ?? 'user');
     respond(200, { message: publicShape(first) });
     return;
   }
 
   if (waitMs <= 0) {
+    deps.usage?.record('inbox', 'inbox_poll_empty', opts.usageCategory ?? 'user');
     respond(200, { message: null, waitedMs: 0 });
     return;
   }
@@ -247,12 +265,14 @@ export function pollInbox(deps: PollDeps, opts: PollOptions): void {
     if (settled) return;
     const msg = inbox.popOne(botName, chatId);
     if (msg) {
+      deps.usage?.record('inbox', 'inbox_poll_hit', opts.usageCategory ?? 'user');
       settle(200, { message: publicShape(msg) });
     }
   }, POLL_TICK_MS);
 
   timeoutHandle = setT(() => {
     if (settled) return;
+    deps.usage?.record('inbox', 'inbox_poll_empty', opts.usageCategory ?? 'user');
     settle(200, { message: null, waitedMs: now() - startedAt });
   }, cappedWait);
 }

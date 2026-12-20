@@ -1,0 +1,26 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.line {
+  height: var(--space-4);
+  background: var(--muted);
+  border-radius: var(--radius-sm);
+  animation: pulse calc(var(--duration-slow) * 4) ease-in-out infinite;
+}
+
+.line:last-child {
+  width: 60%;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}

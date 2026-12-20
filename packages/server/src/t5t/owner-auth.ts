@@ -43,3 +43,15 @@ export function requireOwner(
 
   return { status: 403, error: 'owner_required' };
 }
+
+/** Only the project leader (or an admin) may change the collaborator ACL. */
+export function requireManager(
+  project: Pick<ProjectSummary, 'leaderEmail'>,
+  cred: Credential,
+): AuthFailure | null {
+  if (cred.role === 'admin') return null;
+  const leaderEmail = (project.leaderEmail || '').trim().toLowerCase();
+  const callerName = (cred.botName || '').trim().toLowerCase();
+  if (leaderEmail && callerName === leaderEmail) return null;
+  return { status: 403, error: 'manager_required' };
+}

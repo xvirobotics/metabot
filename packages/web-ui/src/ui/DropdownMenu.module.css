@@ -1,0 +1,80 @@
+.content {
+  z-index: 50;
+  min-width: calc(var(--space-9) * 3);
+  padding: var(--space-1);
+  font-family: var(--font-sans);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+}
+
+.content[data-state='open'] {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  animation: menu-in var(--duration-quick) ease;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  color: var(--foreground);
+  border-radius: var(--radius-md);
+  cursor: default;
+  outline: none;
+  user-select: none;
+}
+
+/* Radix moves data-highlighted with both keyboard and pointer — one rule
+   covers both, no :hover needed. */
+.item[data-highlighted] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.item[data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.item[data-destructive] {
+  color: var(--destructive);
+}
+
+.item[data-destructive][data-highlighted] {
+  background: color-mix(in oklch, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+}
+
+.itemIcon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-foreground);
+}
+
+.item[data-destructive] .itemIcon {
+  color: var(--destructive);
+}
+
+.itemLabel {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.itemShortcut {
+  margin-left: var(--space-4);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

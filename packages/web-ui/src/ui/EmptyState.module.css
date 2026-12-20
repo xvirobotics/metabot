@@ -1,0 +1,40 @@
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-5);
+  font-family: var(--font-sans);
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--muted-foreground);
+}
+
+/* icons passed in are sized to a spacing-token step */
+.icon svg {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: var(--leading-md);
+  color: var(--foreground);
+}
+
+.description {
+  margin: 0;
+  max-width: calc(var(--space-12) * 3);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  color: var(--muted-foreground);
+}
+
+.action {
+  margin-top: var(--space-2);
+}

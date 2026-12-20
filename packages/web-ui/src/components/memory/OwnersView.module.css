@@ -1,0 +1,171 @@
+/* OwnersView — groups column (same 240px grade as the local sidebar) +
+   the selected group's folders and recent documents. */
+
+.layout {
+  display: grid;
+  grid-template-columns: calc(var(--space-8) * 5) minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.groups {
+  min-width: 0;
+}
+
+.groupList {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.groupRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--space-6); /* 32px compact row */
+  padding-inline: var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .groupRow:hover {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+}
+
+.groupRowActive,
+.groupRowActive:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: inset calc(var(--space-1) / 2) 0 0 0 var(--primary);
+}
+
+.groupName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.groupCount {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.note {
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  line-height: var(--leading-sm);
+  color: var(--muted-foreground);
+}
+
+.groupContent {
+  min-width: 0;
+}
+
+.emptyGroup {
+  color: var(--muted-foreground);
+  font-size: var(--text-base);
+}
+
+.folderList {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.folderLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--space-6);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--foreground);
+  text-decoration: none;
+  font-size: var(--text-base);
+}
+
+@media (hover: hover) {
+  .folderLink:hover {
+    background: var(--secondary);
+  }
+}
+
+.folderIcon {
+  flex: 0 0 auto;
+  color: var(--muted-foreground);
+}
+
+.folderPath {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+
+.folderName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folderCount {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.folderChildren {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-5);
+}
+
+.folderLinkSub {
+  min-height: var(--space-5);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.recent {
+  min-width: 0;
+}
+
+@media (max-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .groupList {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .groupRow {
+    width: auto;
+  }
+}

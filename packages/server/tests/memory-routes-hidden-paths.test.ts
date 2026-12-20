@@ -13,7 +13,9 @@ afterEach(() => {
 
 function issue(kit: TestKit, name: string, role: 'admin' | 'member'): Credential {
   const { credential } = kit.credentials.issue({
-    botName: name, ownerName: name, role,
+    botName: name,
+    ownerName: name,
+    role,
   });
   return kit.credentials.findById(credential.id)!;
 }
@@ -100,12 +102,22 @@ describe('memory-routes hide /t5t from listDocuments / getDocument / search', ()
   function seed(): TestKit {
     const k = makeKit('mem-hidden-docs');
     const admin = issue(k, 'admin', 'admin');
-    k.memory.createDocument({
-      title: 't5t-entry', path: '/t5t/entries/2026-x', content: 'lookmeup unique-token',
-    }, admin);
-    k.memory.createDocument({
-      title: 'user-note', path: '/users/admin/note', content: 'lookmeup also',
-    }, admin);
+    k.memory.createDocument(
+      {
+        title: 't5t-entry',
+        path: '/t5t/entries/2026-x',
+        content: 'lookmeup unique-token',
+      },
+      admin,
+    );
+    k.memory.createDocument(
+      {
+        title: 'user-note',
+        path: '/users/admin/note',
+        content: 'lookmeup also',
+      },
+      admin,
+    );
     return k;
   }
 
@@ -116,6 +128,35 @@ describe('memory-routes hide /t5t from listDocuments / getDocument / search', ()
     const docs = (res.body as { documents: { path: string }[] }).documents;
     expect(docs.some((d) => d.path.startsWith('/t5t/'))).toBe(false);
     expect(docs.some((d) => d.path === '/users/admin/note')).toBe(true);
+  });
+
+  it('fills the requested list limit after hidden rows are excluded', () => {
+    kit = makeKit('mem-hidden-list-limit');
+    const admin = issue(kit, 'admin', 'admin');
+    const visible = kit.memory.createDocument(
+      {
+        title: 'visible target',
+        path: '/users/admin/visible-target',
+        content: 'visible',
+      },
+      admin,
+    );
+    for (let i = 0; i < 501; i += 1) {
+      kit.memory.createDocument(
+        {
+          title: `hidden ${i}`,
+          path: `/t5t/entries/hidden-${i}`,
+          content: 'hidden',
+        },
+        admin,
+      );
+    }
+    kit.db.prepare("UPDATE documents SET updated_at = ? WHERE path LIKE '/t5t/%'").run('2026-01-02T00:00:00.000Z');
+    kit.db.prepare('UPDATE documents SET updated_at = ? WHERE id = ?').run('2026-01-01T00:00:00.000Z', visible.id);
+
+    const res = memoryRoutes.listDocuments(kit.memory, new URLSearchParams({ limit: '1' }), admin);
+    const docs = (res.body as { documents: { path: string }[] }).documents;
+    expect(docs.map((doc) => doc.path)).toEqual(['/users/admin/visible-target']);
   });
 
   it('listDocuments with folder_id of hidden folder returns empty', () => {
@@ -149,8 +190,8 @@ describe('memory-routes hide /t5t from listDocuments / getDocument / search', ()
     const raw = kit.memory.findDocumentPathById('/t5t/entries/2026-x');
     expect(raw).toBe('/t5t/entries/2026-x');
     // Now also via id form: look up by SQL to fetch the id.
-    const id = (kit.db.prepare('SELECT id FROM documents WHERE path = ?')
-      .get('/t5t/entries/2026-x') as { id: string }).id;
+    const id = (kit.db.prepare('SELECT id FROM documents WHERE path = ?').get('/t5t/entries/2026-x') as { id: string })
+      .id;
     const res = memoryRoutes.getDocument(kit.memory, id, admin);
     expect(res.status).toBe(404);
   });
@@ -164,6 +205,39 @@ describe('memory-routes hide /t5t from listDocuments / getDocument / search', ()
     expect(results.some((r) => r.path.startsWith('/t5t/'))).toBe(false);
     expect(results.some((r) => r.path === '/users/admin/note')).toBe(true);
   });
+
+  it('fills the requested search limit after hidden matches are excluded', () => {
+    kit = makeKit('mem-hidden-search-limit');
+    const admin = issue(kit, 'admin', 'admin');
+    const visible = kit.memory.createDocument(
+      {
+        title: 'visible search target',
+        path: '/users/admin/visible-search-target',
+        content: 'hidden-starvation-token',
+      },
+      admin,
+    );
+    for (let i = 0; i < 5; i += 1) {
+      const hidden = kit.memory.createDocument(
+        {
+          title: `hidden search ${i}`,
+          path: `/t5t/entries/hidden-search-${i}`,
+          content: 'hidden-starvation-token',
+        },
+        admin,
+      );
+      kit.db.prepare('UPDATE documents SET updated_at = ? WHERE id = ?').run(`2026-01-02T00:00:0${i}.000Z`, hidden.id);
+    }
+    kit.db.prepare('UPDATE documents SET updated_at = ? WHERE id = ?').run('2026-01-01T00:00:00.000Z', visible.id);
+
+    const res = memoryRoutes.search(
+      kit.memory,
+      new URLSearchParams({ q: 'hidden-starvation-token', limit: '1', mode: 'keyword' }),
+      admin,
+    );
+    const results = (res.body as { results: { path: string }[] }).results;
+    expect(results.map((result) => result.path)).toEqual(['/users/admin/visible-search-target']);
+  });
 });
 
 describe('memory-routes reject writes to hidden namespace', () => {
@@ -172,9 +246,14 @@ describe('memory-routes reject writes to hidden namespace', () => {
     const admin = issue(k, 'admin', 'admin');
     k.memory.createFolder({ path: '/t5t' }, admin);
     k.memory.createFolder({ path: '/t5t/entries' }, admin);
-    k.memory.createDocument({
-      title: 'pre', path: '/t5t/entries/existing', content: 'pre',
-    }, admin);
+    k.memory.createDocument(
+      {
+        title: 'pre',
+        path: '/t5t/entries/existing',
+        content: 'pre',
+      },
+      admin,
+    );
     return k;
   }
 
@@ -188,9 +267,16 @@ describe('memory-routes reject writes to hidden namespace', () => {
   it('createDocument with hidden path → 403', () => {
     kit = seed();
     const admin = issue(kit, 'admin', 'admin');
-    const res = memoryRoutes.createDocument(kit.memory, kit.agents, {
-      title: 'sneaky', path: '/t5t/entries/sneaky', content: 'x',
-    }, admin);
+    const res = memoryRoutes.createDocument(
+      kit.memory,
+      kit.agents,
+      {
+        title: 'sneaky',
+        path: '/t5t/entries/sneaky',
+        content: 'x',
+      },
+      admin,
+    );
     expect(res.status).toBe(403);
   });
 
@@ -198,9 +284,16 @@ describe('memory-routes reject writes to hidden namespace', () => {
     kit = seed();
     const admin = issue(kit, 'admin', 'admin');
     const folder = kit.memory.findFolderByPath('/t5t/entries')!;
-    const res = memoryRoutes.createDocument(kit.memory, kit.agents, {
-      title: 'sneaky', folder_id: folder.id, content: 'x',
-    }, admin);
+    const res = memoryRoutes.createDocument(
+      kit.memory,
+      kit.agents,
+      {
+        title: 'sneaky',
+        folder_id: folder.id,
+        content: 'x',
+      },
+      admin,
+    );
     expect(res.status).toBe(403);
   });
 
@@ -214,9 +307,14 @@ describe('memory-routes reject writes to hidden namespace', () => {
   it('updateDocument with target folder_id hidden → 403', () => {
     kit = seed();
     const admin = issue(kit, 'admin', 'admin');
-    const visible = kit.memory.createDocument({
-      title: 'visible', path: '/users/admin/visible', content: 'v',
-    }, admin);
+    const visible = kit.memory.createDocument(
+      {
+        title: 'visible',
+        path: '/users/admin/visible',
+        content: 'v',
+      },
+      admin,
+    );
     const hiddenFolder = kit.memory.findFolderByPath('/t5t/entries')!;
     const res = memoryRoutes.updateDocument(kit.memory, visible.id, { folder_id: hiddenFolder.id }, admin);
     expect(res.status).toBe(403);

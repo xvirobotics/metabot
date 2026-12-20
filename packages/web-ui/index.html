@@ -1,21 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="referrer" content="no-referrer" />
-    <meta name="color-scheme" content="dark" />
-    <title>metabot-core — console</title>
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Mono:wght@400;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=xvi-1" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=xvi-1" />
+    <link rel="shortcut icon" href="/favicon.ico?v=xvi-1" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=xvi-1" />
+    <title>MetaBot Core · XVI Robotics</title>
+    <style>
+      html[data-theme='light'] body { background: #ffffff; color: #0f1419; }
+      html[data-theme='dark'] body { background: #000000; color: #e7e9ea; }
+    </style>
+    <script>
+      try {
+        var s = localStorage.getItem('metabot-theme');
+        var t = (s === 'light' || s === 'dark')
+          ? s
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = t;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+    <!-- VIS 中文标准字体 MiSans：按 unicode-range 切片，异步加载、不阻塞首屏 -->
+    <link rel="preload" href="/assets/fonts/misans/misans.v5.css" as="style" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="/assets/fonts/misans/misans.v5.css" /></noscript>
   </head>
   <body>
     <div id="root"></div>

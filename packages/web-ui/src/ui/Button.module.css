@@ -1,0 +1,77 @@
+/* Button — tokens only: type scale, --space-* spacing, token durations.
+   Variants via data attributes; hover styles live in @media (hover). */
+.button {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    background-color var(--duration-quick) ease,
+    border-color var(--duration-quick) ease,
+    color var(--duration-quick) ease,
+    opacity var(--duration-quick) ease;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* sizes — padding from spacing tokens, never fixed heights */
+.button[data-size='sm'] {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  padding: var(--space-1) var(--space-2);
+}
+.button[data-size='md'] {
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  padding: var(--space-2) var(--space-3);
+}
+.button[data-size='lg'] {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  padding: var(--space-2) var(--space-4);
+}
+
+/* variants */
+.button[data-variant='primary'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.button[data-variant='secondary'] {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border-color: var(--border);
+}
+.button[data-variant='ghost'] {
+  background: transparent;
+  color: var(--foreground);
+}
+.button[data-variant='destructive'] {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+@media (hover: hover) {
+  .button[data-variant='primary']:not(:disabled):hover {
+    background: color-mix(in oklch, var(--primary) 88%, black);
+  }
+  .button[data-variant='secondary']:not(:disabled):hover {
+    background: var(--accent);
+    border-color: var(--input);
+  }
+  .button[data-variant='ghost']:not(:disabled):hover {
+    background: var(--accent);
+  }
+  .button[data-variant='destructive']:not(:disabled):hover {
+    background: color-mix(in oklch, var(--destructive) 88%, black);
+  }
+}

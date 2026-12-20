@@ -1,0 +1,14 @@
+/* Mirrors the base.css kbd baseline as a class so the component can be
+   placed inside tinted surfaces (menus, toasts) with higher specificity. */
+.kbd {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  padding: 0 var(--space-1);
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}

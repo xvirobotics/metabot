@@ -1,0 +1,37 @@
+/* CollaboratorChips — stacked avatar circles with a slight overlap. */
+
+.chips {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item + .item {
+  margin-inline-start: calc(var(--space-2) * -1); /* avatar stack overlap */
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: var(--leading-xs);
+  text-transform: uppercase;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}

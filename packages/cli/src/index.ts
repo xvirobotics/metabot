@@ -51,6 +51,12 @@ export async function main(argv: string[]): Promise<void> {
       await m.run(rest);
       return;
     }
+    case 'projects':
+    case 'project': {
+      const m = await import('./projects.js');
+      await m.run(rest);
+      return;
+    }
     case 't5t': {
       const m = await import('./t5t.js');
       await m.run(rest);

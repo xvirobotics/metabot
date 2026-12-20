@@ -1,7 +1,6 @@
-import * as os from 'node:os';
-import * as path from 'node:path';
 import pino from 'pino';
 import { startServer } from './server.js';
+import { installShutdownHandlers } from './shutdown.js';
 
 function makeLogger() {
   const level = process.env.LOG_LEVEL || 'info';
@@ -23,7 +22,7 @@ async function main() {
   const host = process.env.METABOT_CORE_HOST || '127.0.0.1';
   const dataDir =
     process.env.METABOT_CORE_DATA_DIR ||
-    path.join(os.homedir(), '.metabot-core', 'data');
+    '/vepfs/users/floodsung/metabot-core-data';
   const instanceName = process.env.METABOT_CORE_INSTANCE_NAME;
   const uiHost = process.env.METABOT_CORE_UI_HOST
     ? process.env.METABOT_CORE_UI_HOST.toLowerCase()
@@ -44,19 +43,7 @@ async function main() {
     logger,
   });
 
-  const shutdown = async (signal: string) => {
-    logger.info({ signal }, 'shutting down');
-    try {
-      await handle.close();
-      process.exit(0);
-    } catch (err) {
-      logger.error({ err }, 'shutdown error');
-      process.exit(1);
-    }
-  };
-
-  process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  installShutdownHandlers(handle, logger);
 }
 
 main().catch((err) => {

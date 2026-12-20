@@ -1,0 +1,94 @@
+/* markdown-body — quiet typography for rendered LLM markdown
+   (renderMarkdown output). Replaces the legacy global .chat-markdown. */
+
+.md {
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.md > :first-child {
+  margin-top: 0;
+}
+
+.md > :last-child {
+  margin-bottom: 0;
+}
+
+.md p,
+.md ul,
+.md ol,
+.md pre,
+.md blockquote {
+  margin: var(--space-2) 0;
+}
+
+.md ul,
+.md ol {
+  padding-inline-start: var(--space-5);
+}
+
+.md code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-mono);
+  background: var(--muted);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+}
+
+.md pre {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  overflow-x: auto;
+}
+
+.md pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.md blockquote {
+  border-inline-start: var(--space-1) solid var(--border);
+  padding-inline-start: var(--space-3);
+  color: var(--muted-foreground);
+}
+
+.md a {
+  color: var(--primary);
+}
+
+.md table {
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.md th,
+.md td {
+  border: 1px solid var(--border);
+  padding: var(--space-1) var(--space-2);
+}
+
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  margin: var(--space-3) 0 var(--space-2);
+  line-height: var(--leading-md);
+}
+
+.md h1 {
+  font-size: var(--text-lg);
+}
+
+.md h2 {
+  font-size: var(--text-md);
+}
+
+.md h3,
+.md h4 {
+  font-size: var(--text-base);
+}

@@ -1,0 +1,22 @@
+/* EntityRefChip — inline entity link; the Badge carries the chrome. */
+.link {
+  text-decoration: none;
+}
+
+.chip {
+  gap: var(--space-1);
+  max-width: 100%;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-foreground);
+}
+
+@media (hover: hover) {
+  .link:hover .chip {
+    border-color: var(--input);
+    color: var(--foreground);
+  }
+}

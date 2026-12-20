@@ -86,6 +86,20 @@ describe('E2E flow', () => {
     expect(listRes.status).toBe(200);
     expect(listRes.body.skills.find((s: any) => s.name === 'dkj-favorite-skill')).toBeTruthy();
 
+    // ?fields=slim trims each row to the agent-facing field set; the default
+    // full row keeps author/usage metadata.
+    const slimRes = await call(baseUrl, 'GET', '/api/skills?fields=slim', memberToken);
+    expect(slimRes.status).toBe(200);
+    expect(slimRes.body.scope).toBe('slim');
+    const slimRow = slimRes.body.skills.find((s: any) => s.name === 'dkj-favorite-skill');
+    expect(slimRow).toBeTruthy();
+    expect(Object.keys(slimRow).sort()).toEqual(
+      ['description', 'id', 'name', 'tags', 'updatedAt', 'version', 'visibility'],
+    );
+    const fullRow = listRes.body.skills.find((s: any) => s.name === 'dkj-favorite-skill');
+    expect(fullRow.author).toBeDefined();
+    expect(fullRow.usageCount).toBeDefined();
+
     // Member cannot delete a skill (admin only)
     const memberDelete = await call(baseUrl, 'DELETE', '/api/skills/dkj-favorite-skill', memberToken);
     expect(memberDelete.status).toBe(403);
@@ -101,7 +115,7 @@ describe('E2E flow', () => {
     expect(afterRevoke.body.error).toBe('credential_revoked');
   });
 
-  it('member without publishSkill flag cannot publish skills', async () => {
+  it('member without publishSkill flag can still publish (gate opened)', async () => {
     kit = await startTestServer('e2e-publish');
     const { baseUrl, adminToken } = kit;
 
@@ -112,20 +126,11 @@ describe('E2E flow', () => {
     const ok = await call(baseUrl, 'POST', '/api/skills/x/publish', token, {
       skillMd: '---\nname: x\n---\nbody',
     });
-    expect(ok.status).toBe(403);
-    expect(ok.body.error).toBe('publish_skill_forbidden');
-
-    const granted = await call(baseUrl, 'POST', '/admin/credentials/issue', adminToken, {
-      botName: 'can-pub', ownerName: 'cp', role: 'member', publishSkill: true,
-    });
-    const publish = await call(baseUrl, 'POST', '/api/skills/x/publish', granted.body.token as string, {
-      skillMd: '---\nname: x\n---\nbody',
-    });
-    expect(publish.status).toBe(201);
+    expect(ok.status).toBe(201);
 
     // But a different member can NOT overwrite it.
     const other = await call(baseUrl, 'POST', '/admin/credentials/issue', adminToken, {
-      botName: 'squatter', ownerName: 'someone-else', role: 'member', publishSkill: true,
+      botName: 'squatter', ownerName: 'someone-else', role: 'member',
     });
     const denied = await call(baseUrl, 'POST', '/api/skills/x/publish', other.body.token as string, {
       skillMd: '---\nname: x\n---\nhostile',

@@ -1,0 +1,79 @@
+/* DocToc — right sticky rail on desktop, top disclosure ≤1024px. */
+
+.rail {
+  display: block;
+  position: sticky;
+  top: var(--space-5);
+  align-self: start;
+  max-height: calc(100vh - var(--space-7));
+  overflow-y: auto;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 1px solid var(--border);
+}
+
+.label {
+  margin-bottom: var(--space-2);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.link {
+  display: block;
+  padding-block: var(--space-1);
+  padding-inline-start: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+@media (hover: hover) {
+  .link:hover {
+    color: var(--foreground);
+    background: var(--secondary);
+  }
+}
+
+.linkNested {
+  padding-inline-start: var(--space-5);
+}
+
+/* ---- mobile disclosure ---- */
+.details {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .rail {
+    display: none;
+  }
+
+  .details {
+    display: block;
+    margin-bottom: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--card);
+  }
+
+  .summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+    user-select: none;
+    padding: var(--space-2) var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-base);
+    list-style: none;
+  }
+
+  .details .list {
+    padding: 0 var(--space-2) var(--space-2);
+  }
+}

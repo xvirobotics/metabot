@@ -1,0 +1,200 @@
+/* Settings — sectioned cards on a 720px form column (§3.3 forms cap).
+
+   TODO(M6): density is persisted + mirrored to <html data-density> by
+   layout/theme.ts, but tokens.css has no --density-* variables yet, so
+   the choice is currently a no-op visually. When the density tokens
+   land (row heights compact 32 / comfortable 40 per §3.3), wire them
+   to [data-density] and delete this note. */
+.page {
+  padding: var(--space-6);
+  max-width: calc(var(--space-12) * 6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.pageHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pageHead p {
+  margin: 0;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-xl);
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cardHead p {
+  margin: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: var(--leading-md);
+}
+
+/* ---- profile ---- */
+.profileRows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.profileRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.profileRow:last-child {
+  border-bottom: none;
+}
+
+.profileLabel {
+  flex: none;
+  width: calc(var(--space-12) + var(--space-7));
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.profileValue {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-base);
+}
+
+/* ---- appearance options ---- */
+.optionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.optionLabel {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.optionRow {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--background);
+  color: var(--foreground);
+  cursor: pointer;
+  font-family: var(--font-sans);
+  text-align: left;
+  transition:
+    border-color var(--duration-quick) ease,
+    background-color var(--duration-quick) ease;
+}
+
+.option[data-active] {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+
+.optionIcon {
+  display: inline-flex;
+  color: var(--muted-foreground);
+}
+
+.option[data-active] .optionIcon {
+  color: var(--primary);
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--leading-sm);
+}
+
+.optionName {
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+.optionHint {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+@media (hover: hover) {
+  .option:hover {
+    border-color: var(--input);
+  }
+}
+
+/* ---- shortcuts ---- */
+.shortcutsNote {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.shortcutGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 2), 1fr));
+  gap: var(--space-5);
+}
+
+.shortcutGroupTitle {
+  margin: 0 0 var(--space-2);
+}
+
+.shortcutList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shortcutRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  font-size: var(--text-sm);
+}
+
+.shortcutKeys {
+  display: inline-flex;
+  gap: var(--space-1);
+  flex: none;
+}
