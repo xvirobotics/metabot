@@ -636,4 +636,67 @@ describe('AgentTeamSupervisor', () => {
     supervisor.destroy();
     store.close();
   });
+
+  it('stops retrying a task after a permanent authentication failure', async () => {
+    const store = makeStore();
+    store.createTeam('demo', 'Demo');
+    store.createAgent('demo', { name: 'worker', kind: 'local' });
+    const task = store.createTask('demo', { subject: 'Do not hot-loop auth failures', owner: 'worker' });
+    const execute = vi.fn(async () => ({ success: false, responseText: '', error: '401 Unauthorized' }));
+    const { registry } = makeRegistry(execute);
+    const supervisor = new AgentTeamSupervisor({ registry, store, logger, intervalMs: 60_000 });
+
+    await supervisor.tick();
+    await waitFor(() => expect(store.listRuns('demo')).toHaveLength(1));
+    await waitFor(() => expect(store.getTask('demo', task.id)).toMatchObject({ status: 'pending' }));
+    await supervisor.tick();
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(store.listRuns('demo')).toHaveLength(1);
+    supervisor.destroy();
+    store.close();
+  });
+
+  it('backs off transient failures and stops after three consecutive failed runs', async () => {
+    vi.useFakeTimers();
+    const store = makeStore();
+    try {
+      vi.setSystemTime(new Date('2026-10-31T00:00:00Z'));
+      store.createTeam('demo', 'Demo');
+      store.createAgent('demo', { name: 'worker', kind: 'local' });
+      store.createTask('demo', { subject: 'Bound transient retries', owner: 'worker' });
+      const execute = vi.fn(async () => ({ success: false, responseText: '', error: 'temporary 503' }));
+      const { registry } = makeRegistry(execute);
+      const supervisor = new AgentTeamSupervisor({ registry, store, logger, intervalMs: 60_000 });
+
+      await supervisor.tick();
+      await vi.waitFor(() => expect(store.listRuns('demo')).toHaveLength(1));
+      await vi.waitFor(() => expect(store.listTasks('demo')[0]?.status).toBe('pending'));
+      await supervisor.tick();
+      expect(store.listRuns('demo')).toHaveLength(1);
+
+      vi.setSystemTime(Date.now() + 60_001);
+      await supervisor.tick();
+      await vi.waitFor(() => expect(store.listRuns('demo')).toHaveLength(2));
+      await vi.waitFor(() => expect(store.listTasks('demo')[0]?.status).toBe('pending'));
+
+      vi.setSystemTime(Date.now() + 60_001);
+      await supervisor.tick();
+      expect(store.listRuns('demo')).toHaveLength(2);
+
+      vi.setSystemTime(Date.now() + 60_000);
+      await supervisor.tick();
+      await vi.waitFor(() => expect(store.listRuns('demo')).toHaveLength(3));
+      await vi.waitFor(() => expect(store.listTasks('demo')[0]?.status).toBe('pending'));
+
+      vi.setSystemTime(Date.now() + 60 * 60_000);
+      await supervisor.tick();
+      expect(store.listRuns('demo')).toHaveLength(3);
+      expect(execute).toHaveBeenCalledTimes(3);
+      supervisor.destroy();
+    } finally {
+      vi.useRealTimers();
+      store.close();
+    }
+  });
 });

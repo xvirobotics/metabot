@@ -950,6 +950,7 @@ export class MessageBridge {
     // clear the session instead of being queued behind the old task.
     if (text.trim().toLowerCase() === 'reset') {
       this.shadowMode.stop(chatId);
+      this.codexCommands.resetChat(chatId);
       await this.commandHandler.handle({ ...msg, text: '/reset' });
       return;
     }
