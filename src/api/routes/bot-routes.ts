@@ -366,5 +366,7 @@ function defaultModelForConfig(config: import('../../config.js').BotConfigBase):
       return config.kimi?.model;
     case 'codex':
       return config.codex?.model || config.codex?.displayModel;
+    case 'antigravity':
+      return config.antigravity?.model;
   }
 }

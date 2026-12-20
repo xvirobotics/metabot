@@ -132,6 +132,34 @@ Use a Codex CLI supporting
 [app-server thread/compact/start](https://developers.openai.com/codex/app-server/).
 An existing session is required; attachments and additional arguments are not accepted.
 
+## Gemini Antigravity Options {#antigravity-options}
+
+```json
+{
+  "engine": "antigravity",
+  "antigravity": {
+    "model": "gemini-4-neon-high",
+    "effort": "high",
+    "mode": "auto",
+    "sandbox": true
+  }
+}
+```
+
+| Field                                    | Default          | Description                                                        |
+| ---------------------------------------- | ---------------- | ------------------------------------------------------------------ |
+| `antigravity.model`                      | `agy` default    | Model slug (e.g. `gemini-4-neon-high`, `gemini-4-carbon-high`)     |
+| `antigravity.effort`                     | `agy` default    | Reasoning effort: `low`, `medium`, `high`, `xhigh`, or `max`       |
+| `antigravity.mode`                       | `agy` default    | Execution mode: `accept-edits`, `auto`, or `plan`                  |
+| `antigravity.agent`                      | `agy` default    | Custom agent name (`agy agents`)                                   |
+| `antigravity.sandbox`                    | `false`          | Enable terminal sandbox containment                                |
+| `antigravity.dangerouslySkipPermissions` | `false`          | Pass `--dangerously-skip-permissions` (trusted environments only)  |
+| `antigravity.executable`                 | `agy` from `PATH`| Path to the `agy` CLI executable                                   |
+| `antigravity.printTimeout`               | `0s`             | Optional timeout for headless print mode (e.g. `15m`)              |
+| `antigravity.contextWindow`              | `512000`         | Display/context override                                           |
+
+Authenticate once before running: `agy login`.
+
 ## Kimi Code Options {#kimi-code-options}
 
 ```json
@@ -155,7 +183,7 @@ An existing session is required; attachments and additional arguments are not ac
 | `kimi.serverUrl`      | `http://127.0.0.1:58627` | Existing loopback Server origin; otherwise started on demand              |
 | `kimi.contextWindow`  | current Kimi default     | Display/context override                                                  |
 
-Kimi requires Kimi Code 0.27+:
+Kimi requires latest Kimi Code (0.27+ `/api/v1` local Server API):
 
 ```bash
 npm install -g @moonshot-ai/kimi-code@latest

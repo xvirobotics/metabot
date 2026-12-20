@@ -2,13 +2,14 @@
 
 # 🤖 MetaBot
 
-### 从飞书/Lark、Telegram、Slack、微信或 Web 使用 Codex 和 Kimi Code
+### 从飞书/Lark、Telegram、Slack、微信或 Web 使用 Codex、Kimi Code 与 Gemini Antigravity
 
-_可自托管的个人 Agent 工作台，原生支持 Codex CLI 与 Kimi Code。_
+_可自托管的个人 Agent 工作台，原生支持 Codex CLI（GPT-6.3 Astra）、最新版 Kimi Code 与 Gemini Antigravity。已全面移除 Claude 支持，采用 MITNC-1.0 协议。_
 
 <p>
   <a href="https://github.com/openai/codex"><img src="https://img.shields.io/badge/Engine-Codex_CLI-412991?style=for-the-badge&logo=openai&logoColor=white" alt="Codex CLI"></a>
   <a href="https://www.kimi.com/code"><img src="https://img.shields.io/badge/Engine-Kimi_Code-1A73E8?style=for-the-badge" alt="Kimi Code"></a>
+  <a href="https://antigravity.google"><img src="https://img.shields.io/badge/Engine-Gemini_Antigravity-0EA5E9?style=for-the-badge" alt="Gemini Antigravity"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg?style=for-the-badge" alt="MITNC-1.0 License"></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 22.19 或更高版本">
 </p>
@@ -62,12 +63,13 @@ MetaBot 运行在你自己的机器上，不依赖企业 SSO、OIDC、VPN 或员
 
 ## 引擎
 
-Codex 是默认引擎，Kimi Code 是一级可选引擎。MetaBot 已全面移除 Claude Code 支持，不再依赖任何 Anthropic SDK 或服务。
+Codex 是默认引擎，最新版 Kimi Code 与 Gemini Antigravity（`agy` CLI）是一级可选引擎。MetaBot 已全面移除 Claude Code 支持，不再依赖任何 Anthropic SDK 或服务。
 
-| 引擎                | 接入方式                                   | 认证                                  | 当前开源版能力                                                                     |
-| ------------------- | ------------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Codex CLI**       | `codex exec --json` 和 `codex exec resume` | `codex login` 或 OpenAI 兼容 API 配置 | JSONL 流式输出、工具、会话续接、`/model`、`/effort`、Bridge 管理的 Goal 和后台任务 |
-| **Kimi Code 0.27+** | Kimi Web 前端同源的官方本地 Server API     | `kimi login`                          | 持久 Session、原子快照、问题交互、停止/续接、工具、子 Agent 和 Goal                |
+| 引擎                   | 接入方式                                       | 认证                                  | 当前开源版能力                                                                     |
+| ---------------------- | ---------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Codex CLI**          | `codex exec --json` 和 `codex exec resume`     | `codex login` 或 OpenAI 兼容 API 配置 | 默认支持 `gpt-6.3-astra`、JSONL 流式输出、工具、会话续接、`/model`、`/effort`、Goal |
+| **Kimi Code（最新版）** | Kimi Web 前端同源的官方本地 `/api/v1` Server API | `kimi login`                          | 持久 Session、原子快照、问题交互、停止/续接、工具、子 Agent 和 Goal                |
+| **Gemini Antigravity** | 无头 `agy` CLI（`stream-json` NDJSON）         | `agy login`                           | 支持 Gemini 4 Neon/Carbon/Helium、`--conversation` 续接、工具卡片、子 Agent 和 `/effort` |
 
 当前公开版 Codex 适配器使用 `codex exec`；Codex app-server 以及 Codex/Kimi 的飞书执行中 steering 将在后续基础链完整后开放。
 
@@ -77,8 +79,11 @@ Codex 是默认引擎，Kimi Code 是一级可选引擎。MetaBot 已全面移�
 npm install -g @openai/codex
 codex login
 
-npm install -g @moonshot-ai/kimi-code@latest   # Kimi Code 0.27+
+npm install -g @moonshot-ai/kimi-code@latest   # Kimi Code 最新版
 kimi login
+
+# Gemini Antigravity CLI（可选）
+agy login
 ```
 
 每个 Bot 在 `bots.json` 中独立选择引擎；省略时默认为 `codex`。详见[多 Bot 配置](docs/configuration/multi-bot.zh.md)和[环境变量](docs/configuration/environment-variables.zh.md)。

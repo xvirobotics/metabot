@@ -57,15 +57,24 @@ codex login
 MetaBot 公开版当前使用 `codex exec --json` 和 `codex exec resume`，不要求、
 也不宣称支持 Codex app-server。
 
-### Kimi Code 0.27+
+### Kimi Code（最新版）
 
 ```bash
 npm install -g @moonshot-ai/kimi-code@latest
 kimi login
 ```
 
-MetaBot 使用 Kimi Code 官方 loopback Server API，与 Kimi Web UI 使用同一套
-前端协议。该路径不再支持旧 Python `kimi-cli --wire` 集成。
+MetaBot 使用 Kimi Code 官方 loopback `/api/v1` Server API，与 Kimi Web UI
+使用同一套前端协议。该路径不再支持旧 Python `kimi-cli --wire` 集成。
+
+### Gemini Antigravity（`agy` CLI）
+
+```bash
+agy login
+```
+
+MetaBot 通过 `stream-json` NDJSON 管道驱动无头 Antigravity CLI，并支持原生
+`--conversation` 会话续接。
 
 
 ## 更新

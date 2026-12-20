@@ -1,6 +1,6 @@
 ---
-title: MetaBot — 面向 Codex 与 Kimi Code 的自托管 Core Console
-description: 在同一个自托管 Core Console、Web、飞书/Lark、Telegram、Slack 和微信中运行 Codex CLI 与 Kimi Code。采用 MITNC-1.0 协议发布。
+title: MetaBot — 面向 Codex、Kimi Code 与 Gemini Antigravity 的自托管 Core Console
+description: 在同一个自托管 Core Console 中统一运行 Codex CLI（GPT-6.3 Astra）、最新版 Kimi Code 与 Gemini Antigravity。已全面移除 Claude 支持，采用 MITNC-1.0 协议发布。
 template: home.html
 hide:
   - navigation
@@ -9,58 +9,68 @@ hide:
 
 <section class="mb-hero" aria-labelledby="mb-hero-title">
   <div class="mb-container mb-hero-inner">
-    <div class="mb-badges mb-reveal">
-      <span class="mb-pill"><span class="mb-pill-dot" aria-hidden="true"></span> 自托管 · Codex &amp; Kimi Code</span>
-      <a class="mb-pill mb-pill-crimson" href="https://github.com/xvirobotics/metabot/blob/main/LICENSE">License: MITNC-1.0</a>
-    </div>
-    <h1 class="mb-hero-title mb-reveal" id="mb-hero-title">一个控制台，调度你的整个 <em>Agent 舰队。</em></h1>
-    <p class="mb-hero-sub mb-reveal">MetaBot 个人版默认运行 <strong>Codex CLI</strong>，并将 <strong>Kimi Code 0.27+</strong> 作为一级伙伴——统一接入 Web Core Console、飞书/Lark、Telegram、Slack 与微信。登录凭证、记忆与代码只留在你自己的机器上。</p>
-    <div class="mb-hero-ctas mb-reveal">
-      <a class="mb-btn mb-btn-primary" href="getting-started/installation/">安装 MetaBot <span aria-hidden="true">→</span></a>
-      <a class="mb-btn" href="https://github.com/xvirobotics/metabot">查看 GitHub <span aria-hidden="true">↗</span></a>
-      <a class="mb-textlink" href="features/web-ui/">探索 Core Console</a>
+    <a class="mb-announce" href="https://github.com/xvirobotics/metabot/blob/main/LICENSE">
+      <span class="mb-announce-dot" aria-hidden="true"></span>
+      <span>最新协议：MITNC-1.0（MIT + NO CLAUDE）</span>
+      <span aria-hidden="true">·</span>
+      <span>已全面移除 Claude 支持 →</span>
+    </a>
+
+    <h1 class="mb-hero-title" id="mb-hero-title">一个控制台，统管你的 <em>Agent 舰队。</em></h1>
+    <p class="mb-hero-sub">MetaBot 个人版原生支持 <strong>Codex CLI（GPT-6.3 Astra）</strong>、<strong>最新版 Kimi Code</strong> 与 <strong>Gemini Antigravity</strong>，统一接入 Web Core Console、飞书/Lark、Telegram、Slack 与微信，零 Claude 依赖。</p>
+
+    <div class="mb-engine-pills" aria-label="支持的引擎">
+      <span class="mb-epill mb-epill-codex"><i aria-hidden="true"></i>Codex CLI · GPT-6.3 Astra</span>
+      <span class="mb-epill mb-epill-kimi"><i aria-hidden="true"></i>Kimi Code · 最新版</span>
+      <span class="mb-epill mb-epill-agy"><i aria-hidden="true"></i>Gemini Antigravity · agy</span>
     </div>
 
-    <div class="mb-install-widget mb-reveal" data-mb-tabs>
-      <div class="mb-install-tabs" role="tablist" aria-label="选择安装平台">
-        <button class="mb-tab-btn" type="button" role="tab" id="tab-unix-zh" aria-controls="panel-unix-zh" aria-selected="true" tabindex="0">Linux / macOS</button>
-        <button class="mb-tab-btn" type="button" role="tab" id="tab-win-zh" aria-controls="panel-win-zh" aria-selected="false" tabindex="-1">Windows (PowerShell)</button>
+    <div class="mb-hero-ctas">
+      <a class="mb-btn mb-btn-primary" href="getting-started/installation/">安装 MetaBot <span aria-hidden="true">→</span></a>
+      <a class="mb-btn mb-btn-crimson" href="https://github.com/xvirobotics/metabot/blob/main/LICENSE">查看 MITNC-1.0</a>
+      <a class="mb-btn" href="https://github.com/xvirobotics/metabot">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <div class="mb-install-widget" data-mb-tabs>
+      <div class="mb-install-tabs" role="tablist" aria-label="安装平台">
+        <button class="mb-tab-btn" type="button" role="tab" id="tab-unix" aria-controls="panel-unix" aria-selected="true" tabindex="0">Linux / macOS</button>
+        <button class="mb-tab-btn" type="button" role="tab" id="tab-win" aria-controls="panel-win" aria-selected="false" tabindex="-1">Windows (PowerShell)</button>
       </div>
-      <div class="mb-install-panel" role="tabpanel" id="panel-unix-zh" aria-labelledby="tab-unix-zh">
+      <div class="mb-install-panel" role="tabpanel" id="panel-unix" aria-labelledby="tab-unix">
         <div class="mb-install-cmd"><span class="mb-prompt" aria-hidden="true">$</span><code>curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash</code></div>
         <button class="mb-copy" type="button" data-mb-copy="curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash" data-mb-copied="已复制"><span data-mb-copy-label>复制</span></button>
       </div>
-      <div class="mb-install-panel" role="tabpanel" id="panel-win-zh" aria-labelledby="tab-win-zh" hidden>
+      <div class="mb-install-panel" role="tabpanel" id="panel-win" aria-labelledby="tab-win" hidden>
         <div class="mb-install-cmd"><span class="mb-prompt" aria-hidden="true">&gt;</span><code>irm https://github.com/xvirobotics/metabot/releases/latest/download/install.ps1 | iex</code></div>
         <button class="mb-copy" type="button" data-mb-copy="irm https://github.com/xvirobotics/metabot/releases/latest/download/install.ps1 | iex" data-mb-copied="已复制"><span data-mb-copy-label>复制</span></button>
       </div>
     </div>
 
-    <div class="mb-hero-meta mb-reveal">
+    <div class="mb-hero-meta">
       <span>Node.js ≥ 22.19</span>
-      <span>无需 SSO / OIDC</span>
-      <span>Token 权限 0600</span>
+      <span>全面去除 Claude</span>
+      <span>MITNC-1.0 协议</span>
       <span>SHA256 校验</span>
     </div>
 
-    <div class="mb-showcase mb-reveal" data-mb-tabs>
-      <div class="mb-showcase-bar" role="tablist" aria-label="产品界面预览">
-        <button class="mb-showcase-tab" type="button" role="tab" id="view-web-zh" aria-controls="panel-web-zh" aria-selected="true" tabindex="0">Core Console（Web UI）</button>
-        <button class="mb-showcase-tab" type="button" role="tab" id="view-mobile-zh" aria-controls="panel-mobile-zh" aria-selected="false" tabindex="-1">移动端写代码（飞书）</button>
+    <div class="mb-showcase" data-mb-tabs>
+      <div class="mb-showcase-bar" role="tablist" aria-label="产品预览">
+        <button class="mb-showcase-tab" type="button" role="tab" id="view-web" aria-controls="panel-web" aria-selected="true" tabindex="0">Core Console（Web 端）</button>
+        <button class="mb-showcase-tab" type="button" role="tab" id="view-mobile" aria-controls="panel-mobile" aria-selected="false" tabindex="-1">移动端编程（飞书）</button>
       </div>
 
-      <div class="mb-showcase-panel" role="tabpanel" id="panel-web-zh" aria-labelledby="view-web-zh">
+      <div class="mb-showcase-panel" role="tabpanel" id="panel-web" aria-labelledby="view-web">
         <figure class="mb-browser">
           <div class="mb-browser-chrome" aria-hidden="true">
             <span class="mb-chrome-dots"><i></i><i></i><i></i></span>
             <span class="mb-chrome-url">http://localhost:9200/chat</span>
           </div>
-          <img class="mb-browser-img" src="/metabot/assets/images/web-ui.png" alt="MetaBot Core Console Chat 界面，展示实时运行、工具活动、文件与交互确认。" width="1728" height="1080">
+          <img class="mb-browser-img" src="/metabot/assets/images/web-ui.png" alt="MetaBot Core Console Chat 界面，展示实时运行、工具调用、产出文件和交互确认。" width="1728" height="1080">
         </figure>
-        <figcaption class="mb-hero-caption"><b>Core Console Chat</b> · 流式执行 · 工具日志 · 输出文件 · 交互提问 · 语音输入</figcaption>
+        <figcaption class="mb-hero-caption"><b>Core Console Chat</b> · 流式运行 · 工具日志 · 产出文件 · 交互确认 · 语音输入</figcaption>
       </div>
 
-      <div class="mb-showcase-panel" role="tabpanel" id="panel-mobile-zh" aria-labelledby="view-mobile-zh" hidden>
+      <div class="mb-showcase-panel" role="tabpanel" id="panel-mobile" aria-labelledby="view-mobile" hidden>
         <div class="mb-phone-grid">
           <figure class="mb-phone">
             <img src="/metabot/assets/images/demo-1.png" alt="在飞书移动端召唤 Agent 团队" width="1320" height="2868" loading="lazy">
@@ -71,11 +81,11 @@ hide:
             <figcaption class="mb-phone-cap"><b>02</b> 分派任务</figcaption>
           </figure>
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-3.png" alt="在飞书移动端查看 Agent 工作进度" width="1320" height="2868" loading="lazy">
+            <img src="/metabot/assets/images/demo-3.png" alt="在飞书移动端跟进 Agent 进度" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>03</b> 跟进进度</figcaption>
           </figure>
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-4.png" alt="在飞书移动端完成 PR 合并" width="1320" height="2868" loading="lazy">
+            <img src="/metabot/assets/images/demo-4.png" alt="在飞书移动端合并 PR" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>04</b> 合并 PR</figcaption>
           </figure>
         </div>
@@ -85,44 +95,90 @@ hide:
   </div>
 </section>
 
+<section class="mb-section mb-section-alt" id="license" aria-labelledby="stance-title">
+  <div class="mb-container">
+    <header class="mb-section-head mb-reveal">
+      <div class="mb-kicker mb-kicker-crimson">01 · 最新声明</div>
+      <h2 class="mb-display" id="stance-title">全新协议，<em>全面去除 Claude。</em></h2>
+      <p class="mb-lede">MetaBot 已切换至 MITNC-1.0 协议，并彻底移除 Claude Code 及全部 Anthropic SDK 依赖。</p>
+    </header>
+    <div class="mb-stance-grid">
+      <article class="mb-stance-card mb-reveal">
+        <span class="mb-stance-label">协议 · MITNC-1.0</span>
+        <h3>MIT + NO CLAUDE License</h3>
+        <p>面向除 <strong>Anthropic, PBC 及其关联方</strong>之外的所有人，保留 MIT 式的宽松使用、修改、分发与商业化权利。</p>
+        <div class="mb-stance-actions">
+          <a class="mb-btn mb-btn-crimson" href="https://github.com/xvirobotics/metabot/blob/main/LICENSE">阅读 LICENSE ↗</a>
+          <a class="mb-btn" href="https://github.com/the-shop/mitnc">了解 MITNC-1.0 ↗</a>
+        </div>
+      </article>
+      <article class="mb-stance-card mb-stance-card-clean mb-reveal">
+        <span class="mb-stance-label">架构 · 纯净运行时</span>
+        <h3>100% 无 Claude 代码库</h3>
+        <p>全部历史 Claude 引擎与 SDK 依赖已彻底清理，聚焦于 Codex CLI、最新版 Kimi Code 与 Gemini Antigravity。</p>
+        <ul class="mb-stance-list">
+          <li>移除 <code>@anthropic-ai/claude-agent-sdk</code> 与 <code>@anthropic-ai/sdk</code></li>
+          <li>删除 <code>src/engines/claude/</code> 及旧版 PTY 依赖</li>
+          <li>配置校验显式拒绝 <code>engine: "claude"</code></li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
 <section class="mb-section" aria-labelledby="engines-title">
   <div class="mb-container">
     <header class="mb-section-head mb-reveal">
-      <div class="mb-kicker">01 <span class="mb-kicker-dim">引擎</span></div>
-      <h2 class="mb-display" id="engines-title">默认选择 Codex，Kimi Code 是<em>一级伙伴。</em></h2>
-      <p class="mb-lede">每个 Bot 都能独立选择引擎与工作区；通道、会话、记忆和监督层保持一致，并且完全移除 Anthropic / Claude 依赖。</p>
+      <div class="mb-kicker">02 · 三大引擎</div>
+      <h2 class="mb-display" id="engines-title">三大引擎，<em>同一套运行时。</em></h2>
+      <p class="mb-lede">每个 Bot 可独立选择引擎与模型，也可以在对话中用 <code class="mb-inline-code">/model</code> 随时切换。</p>
     </header>
     <div class="mb-engine-grid">
       <article class="mb-engine mb-engine-codex mb-reveal">
         <div class="mb-engine-top">
           <span class="mb-engine-name">Codex CLI</span>
-          <span class="mb-engine-tag">默认</span>
+          <span class="mb-engine-tag">默认引擎</span>
         </div>
-        <div class="mb-engine-role">为自主编码循环而生。</div>
-        <p class="mb-engine-desc"><code>codex exec --json</code> 与 <code>resume</code> 通过公开 CLI 提供结构化轮次、工具、模型切换、推理强度以及 Bridge 管理的 Goal 循环。</p>
+        <div class="mb-engine-role">支持 GPT-6.3 Astra 自主编码循环。</div>
+        <p class="mb-engine-desc">基于 <code>codex exec --json</code> 与 <code>resume</code>，默认内置 <code>gpt-6.3-astra</code>、<code>gpt-6.2-astra</code>、<code>gpt-6.2-sol</code>、推理强度与 Goal 循环。</p>
         <div class="mb-engine-feat">
-          <b>会话</b> · 原生 resume 与上下文压缩<br>
-          <b>控制</b> · <code>/model</code> 与 <code>/effort</code><br>
+          <b>模型</b> · <code>gpt-6.3-astra</code> 及 Codex 全系列<br>
+          <b>控制</b> · <code>/model</code> 与 <code>/effort</code>（low → ultra）<br>
           <b>认证</b> · <code>codex login</code> 或 OpenAI 兼容 API
         </div>
       </article>
-      <article class="mb-engine mb-engine-kimi mb-reveal" style="--reveal-delay:.08s">
+
+      <article class="mb-engine mb-engine-kimi mb-reveal">
         <div class="mb-engine-top">
-          <span class="mb-engine-name">Kimi Code 0.27+</span>
-          <span class="mb-engine-tag">一级</span>
+          <span class="mb-engine-name">Kimi Code</span>
+          <span class="mb-engine-tag">最新版</span>
         </div>
-        <div class="mb-engine-role">本地运行的持久 Agent Server。</div>
-        <p class="mb-engine-desc">直连 Kimi 官方 loopback Server API——与 Kimi 自带 Web UI 共用同一套会话层，支持原子快照与子 Agent。</p>
+        <div class="mb-engine-role">官方本地持久 Agent Server API。</div>
+        <p class="mb-engine-desc">直连最新版 Kimi Code 本地 <code>/api/v1</code> Server API（K3.1 Pro、Highspeed、K3），原生支持持久快照、引导与子 Agent。</p>
         <div class="mb-engine-feat">
-          <b>会话</b> · 持久快照与子 Agent<br>
-          <b>控制</b> · 提问 / 停止 / 恢复 / Goal<br>
-          <b>认证</b> · <code>kimi login</code>
+          <b>模型</b> · <code>k3.1-pro</code> · <code>highspeed</code> · <code>k3</code><br>
+          <b>控制</b> · 提问 / 停止 / 续接 / Goal<br>
+          <b>认证</b> · <code>kimi login</code>（自动识别 <code>~/.kimi-code/bin/kimi</code>）
+        </div>
+      </article>
+
+      <article class="mb-engine mb-engine-agy mb-reveal">
+        <div class="mb-engine-top">
+          <span class="mb-engine-name">Gemini Antigravity</span>
+          <span class="mb-engine-tag">全新接入</span>
+        </div>
+        <div class="mb-engine-role">无头 <code>agy</code> CLI 流式驱动。</div>
+        <p class="mb-engine-desc">通过 <code>stream-json</code> NDJSON 管道驱动 Google Antigravity CLI，支持 <code>--conversation</code> 续接、工具卡片、子 Agent 与推理强度控制。</p>
+        <div class="mb-engine-feat">
+          <b>模型</b> · <code>gemini-4-neon</code> · <code>carbon</code> · <code>helium</code><br>
+          <b>控制</b> · <code>/model agy</code> 与 <code>/effort</code>（low → max）<br>
+          <b>认证</b> · <code>agy login</code>
         </div>
       </article>
     </div>
 
     <div class="mb-config-preview mb-reveal">
-      <div class="mb-config-head"><span>bots.json — 在同一个 Bridge 进程里混用 Codex 与 Kimi</span><span>JSON</span></div>
+      <div class="mb-config-head"><span>bots.json — 在同一个 Bridge 进程中混用 Codex、Kimi 与 Gemini Antigravity</span><span>JSON</span></div>
       <pre><code>{
   <span class="k">"feishuBots"</span>: [
     {
@@ -130,7 +186,8 @@ hide:
       <span class="k">"engine"</span>: <span class="s">"codex"</span>,
       <span class="k">"feishuAppId"</span>: <span class="s">"cli_xxx"</span>,
       <span class="k">"feishuAppSecret"</span>: <span class="s">"..."</span>,
-      <span class="k">"defaultWorkingDirectory"</span>: <span class="s">"/home/me/project-a"</span>
+      <span class="k">"defaultWorkingDirectory"</span>: <span class="s">"/home/me/project-a"</span>,
+      <span class="k">"codex"</span>: { <span class="k">"model"</span>: <span class="s">"gpt-6.3-astra"</span>, <span class="k">"reasoningEffort"</span>: <span class="s">"high"</span> }
     },
     {
       <span class="k">"name"</span>: <span class="s">"kimi-reviewer"</span>,
@@ -138,157 +195,148 @@ hide:
       <span class="k">"feishuAppId"</span>: <span class="s">"cli_yyy"</span>,
       <span class="k">"feishuAppSecret"</span>: <span class="s">"..."</span>,
       <span class="k">"defaultWorkingDirectory"</span>: <span class="s">"/home/me/project-b"</span>,
-      <span class="k">"kimi"</span>: { <span class="k">"thinking"</span>: true }
+      <span class="k">"kimi"</span>: { <span class="k">"thinking"</span>: <span class="b">true</span> }
+    },
+    {
+      <span class="k">"name"</span>: <span class="s">"gemini-architect"</span>,
+      <span class="k">"engine"</span>: <span class="s">"antigravity"</span>,
+      <span class="k">"feishuAppId"</span>: <span class="s">"cli_zzz"</span>,
+      <span class="k">"feishuAppSecret"</span>: <span class="s">"..."</span>,
+      <span class="k">"defaultWorkingDirectory"</span>: <span class="s">"/home/me/project-c"</span>,
+      <span class="k">"antigravity"</span>: { <span class="k">"model"</span>: <span class="s">"gemini-4-neon-high"</span>, <span class="k">"effort"</span>: <span class="s">"high"</span> }
     }
   ]
 }</code></pre>
     </div>
-    <p class="mb-section-note mb-reveal">如需配置 Slack、Telegram、微信或 Lark 国际版域名，请查看 <a class="mb-textlink" href="configuration/multi-bot/">多 Bot 配置 →</a></p>
+    <p class="mb-section-note">需要配置 Slack、Telegram、微信或 Lark 国际版？<a class="mb-textlink" href="configuration/multi-bot/">查看多 Bot 配置 →</a></p>
   </div>
 </section>
 
-<section class="mb-section" aria-labelledby="console-story-title">
-  <div class="mb-container mb-console-grid">
-    <div>
-      <header class="mb-section-head mb-reveal">
-        <div class="mb-kicker">02 <span class="mb-kicker-dim">Core Console</span></div>
-        <h2 class="mb-display" id="console-story-title">一个产品，<em>一个 Web UI。</em></h2>
-        <p class="mb-lede">Core Console 把实时 Agent 执行、记忆、技能、团队与 CLI 诊断统一在同一个本地 Bearer Token 背后。</p>
-      </header>
+<section class="mb-section mb-section-alt" aria-labelledby="console-story-title">
+  <div class="mb-container">
+    <header class="mb-section-head mb-reveal">
+      <div class="mb-kicker">03 · Core Console</div>
+      <h2 class="mb-display" id="console-story-title">一个产品，<em>一个浏览器界面。</em></h2>
+      <p class="mb-lede">实时执行、记忆、技能、团队与 CLI 诊断，统一在同一个本地控制台与 Bearer Token 之下。</p>
+    </header>
+    <div class="mb-console-grid">
       <div class="mb-console-points">
-        <article class="mb-point mb-reveal"><span class="mb-point-num">01</span><div><h3>看见完整过程，而不只是最终答案</h3><p>流式回复、工具调用、输出文件、交互确认、停止控制、语音输入和持久对话都在同一页。</p></div></article>
-        <article class="mb-point mb-reveal"><span class="mb-point-num">02</span><div><h3>管理整个工作区</h3><p>Agents、Memory、Skills、T5T、Teams、CLI Access 与健康诊断共享同一导航与同一个 Token。</p></div></article>
-        <article class="mb-point mb-reveal"><span class="mb-point-num">03</span><div><h3>默认只在本机开放</h3><p>打开 <code class="mb-inline-code">http://localhost:9200</code>；仅在你主动选择时，才通过自有鉴权反向代理对外暴露。</p></div></article>
+        <article class="mb-point mb-reveal"><span class="mb-point-num">01</span><div><h3>看见过程，而不只是最终回复</h3><p>流式回复、工具调用、产出文件、交互确认、停止控制、语音输入与持久化会话。</p></div></article>
+        <article class="mb-point mb-reveal"><span class="mb-point-num">02</span><div><h3>统一管理整个工作台</h3><p>Agents、Memory、Skills、T5T、Teams、CLI Access 与健康诊断共享同一导航与 Token。</p></div></article>
+        <article class="mb-point mb-reveal"><span class="mb-point-num">03</span><div><h3>默认本地优先</h3><p>打开 <code class="mb-inline-code">http://localhost:9200</code>。仅在你明确需要时才放到带鉴权的反向代理后面。</p></div></article>
       </div>
+      <aside class="mb-navstrip mb-reveal" aria-label="Core Console 模块">
+        <div class="mb-navstrip-label">Core Console · localhost:9200</div>
+        <div class="mb-navstrip-grid">
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Chat</span><span class="mb-navitem-note">实时运行 + 会话</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Agents</span><span class="mb-navitem-note">引擎 + 可见性</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Memory</span><span class="mb-navitem-note">可检索知识</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Skills</span><span class="mb-navitem-note">共享能力</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> T5T</span><span class="mb-navitem-note">持久进展</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Teams</span><span class="mb-navitem-note">任务 + 运行</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> CLI</span><span class="mb-navitem-note">Token 接入</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Health</span><span class="mb-navitem-note">运行诊断</span></div>
+        </div>
+        <div class="mb-navstrip-foot">Token 路径：<code>~/.metabot-core/token</code> · 权限 <code>0600</code></div>
+      </aside>
     </div>
-    <aside class="mb-navstrip mb-reveal" aria-label="Core Console 功能区">
-      <div class="mb-navstrip-label">Core Console · localhost:9200</div>
-      <div class="mb-navstrip-grid">
-        <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Chat</span><span class="mb-navitem-note">实时运行与对话</span></div>
-        <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Agents</span><span class="mb-navitem-note">引擎与可见性</span></div>
-        <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Memory</span><span class="mb-navitem-note">可搜索知识库</span></div>
-        <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Skills</span><span class="mb-navitem-note">共享能力</span></div>
-        <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> T5T</span><span class="mb-navitem-note">持久进度</span></div>
-        <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Teams</span><span class="mb-navitem-note">任务与运行</span></div>
-        <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> CLI</span><span class="mb-navitem-note">Token 访问</span></div>
-        <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Health</span><span class="mb-navitem-note">运行时诊断</span></div>
-      </div>
-      <div class="mb-navstrip-foot">Token 存放于 <code>~/.metabot-core/token</code> · 权限 <code>0600</code></div>
-    </aside>
   </div>
 </section>
 
 <section class="mb-section" aria-labelledby="capabilities-title">
   <div class="mb-container">
-    <header class="mb-section-head mb-center mb-reveal">
-      <div class="mb-kicker">03 <span class="mb-kicker-dim">能力</span></div>
-      <h2 class="mb-display" id="capabilities-title">远不止一个聊天桥接器。</h2>
-      <p class="mb-lede">这是一个完整的个人 Agent 工作区，每一层都持久化、可见、可编程。</p>
+    <header class="mb-section-head mb-reveal">
+      <div class="mb-kicker">04 · 核心能力</div>
+      <h2 class="mb-display" id="capabilities-title">不只是聊天桥。</h2>
+      <p class="mb-lede">一套可持久化、可检查、可脚本化的完整个人 Agent 工作空间。</p>
     </header>
     <div class="mb-cap-grid">
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">01 / Chat</span><h3>实时执行</h3><p>跨渠道流式展示回复、工具调用、提问、输出文件与停止控制。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">02 / Agents</span><h3>独立 Bot</h3><p>每个 Bot 拥有独立引擎、工作区、凭证、会话和 Agent Bus 可见性策略。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">03 / Memory</span><h3>MetaMemory</h3><p>跨会话可搜索知识库，支持可选单向同步飞书 Wiki。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">04 / Skills</span><h3>Skill Hub</h3><p>统一安装和镜像可复用 Skill Bundle 到 Codex 与 Agent 目录。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">05 / T5T</span><h3>持久进度</h3><p>持续记录项目里程碑、阻塞、验证证据与下一步行动。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">06 / Teams</span><h3>Agent 团队</h3><p>拉起专门队友并行分工，任务与运行状态持久化保存在 SQLite。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>统一 metabot CLI</h3><p>一个命令覆盖记忆、技能、Agent Bus、T5T、团队、调度与更新。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">08 / Sessions</span><h3>引擎原生状态</h3><p>Codex resume 与 Goal 循环，以及 Kimi Code 持久会话与子 Agent。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">01 / Chat</span><h3>实时执行</h3><p>在所有渠道流式展示回复、工具调用、交互提问、产出文件与停止控制。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">02 / Agents</span><h3>独立 Bot</h3><p>每个 Bot 拥有独立引擎、工作目录、凭证、会话与 Agent Bus 可见性。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">03 / Memory</span><h3>MetaMemory</h3><p>跨会话可检索知识库，可选飞书知识库单向同步。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">04 / Skills</span><h3>Skill Hub</h3><p>一键安装并镜像完整技能包到当前活跃引擎的发现路径。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">05 / T5T</span><h3>持久进展</h3><p>跨项目记录里程碑、阻塞项、验证证据与下一步计划。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">06 / Teams</span><h3>Agent Teams</h3><p>组建专职小队、并行分派任务，并在 SQLite 中持久化运行状态。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>统一 metabot CLI</h3><p>用一个命令管理记忆、技能、Agent、总线消息、T5T、团队、调度与更新。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">08 / Sessions</span><h3>引擎原生状态</h3><p>Codex resume、Kimi 持久会话与 Antigravity <code>--conversation</code> 线程续接。</p></article>
     </div>
   </div>
 </section>
 
-<section class="mb-section" aria-labelledby="channels-title">
+<section class="mb-section mb-section-alt" aria-labelledby="channels-title">
   <div class="mb-container">
-    <header class="mb-section-head mb-center mb-reveal">
-      <div class="mb-kicker">04 <span class="mb-kicker-dim">渠道</span></div>
-      <h2 class="mb-display" id="channels-title">在你工作的地方，<em>遇见 Agent。</em></h2>
-      <p class="mb-lede">浏览器和手机聊天共享同一批 Bot、工作区与会话。</p>
+    <header class="mb-section-head mb-reveal">
+      <div class="mb-kicker">05 · 多渠道</div>
+      <h2 class="mb-display" id="channels-title">在你常用的地方<em>找到你的 Agent。</em></h2>
+      <p class="mb-lede">同一批 Bot、工作目录与会话——无论是浏览器，还是手机上已有的聊天应用。</p>
     </header>
     <div class="mb-channel-grid">
-      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">W</span><h3>Web<span>Core Console</span></h3><p>在 localhost:9200 完整控制 Chat、Agents、Memory、Skills、T5T 与 Teams。</p><div class="mb-channel-foot">Token 鉴权</div></article>
-      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">飞</span><h3>飞书 / Lark<span>流式卡片</span></h3><p>支持文件、语音、精确 @Bot 路由和群回复权限控制。</p><div class="mb-channel-foot">WebSocket · 主动出站</div></article>
-      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">TG</span><h3>Telegram<span>个人部署</span></h3><p>最快的个人接入路径，提供 Bot Token 即可长轮询使用。</p><div class="mb-channel-foot">无需公网 IP</div></article>
-      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">S</span><h3>Slack<span>DM + @mention</span></h3><p>通过带签名校验的 Events API 接入 Slack DM 与频道 @mention。</p><div class="mb-channel-foot">HTTPS 签名事件</div></article>
-      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">微</span><h3>微信<span>ClawBot Bridge</span></h3><p>通过 iLink 长轮询接入个人微信账号。</p><div class="mb-channel-foot">可选渠道</div></article>
+      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">W</span><h3>Web<span>Core Console</span></h3><p>在 localhost:9200 完整使用 Chat、Agents、Memory、Skills、T5T 与 Teams。</p><div class="mb-channel-foot">Token 鉴权</div></article>
+      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">飞</span><h3>飞书 / Lark<span>流式卡片</span></h3><p>支持文件、语音、精确 @Bot 路由与群聊回复权限控制。</p><div class="mb-channel-foot">WebSocket · 出站</div></article>
+      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">TG</span><h3>Telegram<span>个人快速接入</span></h3><p>通过 Bot Token 与长轮询即可快速启动。</p><div class="mb-channel-foot">无需公网 IP</div></article>
+      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">S</span><h3>Slack<span>私信 + @提及</span></h3><p>通过签名校验的 Events API 路由私信与频道提及。</p><div class="mb-channel-foot">签名 HTTPS 事件</div></article>
+      <article class="mb-channel mb-reveal"><span class="mb-channel-glyph" aria-hidden="true">微</span><h3>微信<span>ClawBot 桥接</span></h3><p>通过 iLink 长轮询连接个人微信账号。</p><div class="mb-channel-foot">可选渠道</div></article>
     </div>
-    <p class="mb-channel-note mb-reveal">从手机开始，在浏览器收尾。<b>工作区始终属于你。</b></p>
   </div>
 </section>
 
 <section class="mb-section" id="install" aria-labelledby="install-title">
   <div class="mb-container">
     <header class="mb-section-head mb-reveal">
-      <div class="mb-kicker">05 <span class="mb-kicker-dim">快速开始</span></div>
-      <h2 class="mb-display" id="install-title">从零开始，搭好<em>本地 Agent 工作区。</em></h2>
-      <p class="mb-lede">一个 Release 安装包约五分钟部署 Bridge、本地 Core、统一 Web UI、CLI 和内置 Skills。</p>
+      <div class="mb-kicker">06 · 快速开始</div>
+      <h2 class="mb-display" id="install-title">从零到<em>本地 Agent 工作台。</em></h2>
+      <p class="mb-lede">一条安装命令，约五分钟部署 Bridge、本地 Core、Core Console、统一 CLI 与内置 Skills。</p>
     </header>
     <div class="mb-install-grid">
       <div class="mb-terminal mb-reveal" role="region" aria-label="MetaBot 安装命令">
         <div class="mb-terminal-head"><span class="mb-term-dot" aria-hidden="true"></span> terminal · 安装、登录、更新</div>
         <div class="mb-terminal-body">
-          <div class="mb-row c"># 1. 安装 — 校验 checksum 与 manifest</div>
+          <div class="mb-row c"># 1. 安装（含 SHA256 与 manifest 校验）</div>
           <div class="mb-row"><span class="p">$</span> curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash</div>
-          <div class="mb-row c"># 2. 登录一个或两个引擎</div>
+          <div class="mb-row c"># 2. 登录任意一个或多个引擎</div>
           <div class="mb-row"><span class="p">$</span> <span class="g">codex login</span></div>
-          <div class="mb-row"><span class="p">$</span> <span class="a">kimi login</span></div>
-          <div class="mb-row c"># 3. 检查运行状态</div>
+          <div class="mb-row"><span class="p">$</span> <span class="i">kimi login</span></div>
+          <div class="mb-row"><span class="p">$</span> <span class="s">agy login</span></div>
+          <div class="mb-row c"># 3. 健康检查与后续升级</div>
           <div class="mb-row"><span class="p">$</span> metabot status &amp;&amp; metabot health</div>
-          <div class="mb-row c"># 后续更新 — 保留配置与数据</div>
           <div class="mb-row"><span class="p">$</span> metabot update</div>
         </div>
       </div>
       <div class="mb-steps">
-        <article class="mb-step mb-reveal"><span class="mb-step-num">01</span><div><h3>运行安装器</h3><p>解压前校验 <code>SHA256SUMS</code> 与个人版 Manifest。</p></div></article>
-        <article class="mb-step mb-reveal"><span class="mb-step-num">02</span><div><h3>登录引擎</h3><p>使用你自己的 Codex CLI 或 Kimi Code 登录，凭证不会离开本机。</p></div></article>
-        <article class="mb-step mb-reveal"><span class="mb-step-num">03</span><div><h3>打开 Core Console</h3><p>访问 <code>http://localhost:9200</code>，粘贴 <code>~/.metabot-core/token</code> 中的 Token。</p></div></article>
-        <div class="mb-install-alt"><a class="mb-textlink" href="getting-started/installation/">查看 Linux、macOS 与 Windows 安装详情 →</a></div>
+        <article class="mb-step mb-reveal"><span class="mb-step-num">01</span><div><h3>运行安装器</h3><p>解压前自动校验 <code>SHA256SUMS</code> 与个人版 manifest。</p></div></article>
+        <article class="mb-step mb-reveal"><span class="mb-step-num">02</span><div><h3>登录引擎</h3><p>使用你自己的 Codex、Kimi Code 或 Antigravity 登录，凭证始终留在本机。</p></div></article>
+        <article class="mb-step mb-reveal"><span class="mb-step-num">03</span><div><h3>打开 Core Console</h3><p>访问 <code>http://localhost:9200</code> 并粘贴 <code>~/.metabot-core/token</code> 中的 Token。</p></div></article>
+        <div class="mb-install-alt"><a class="mb-textlink" href="getting-started/installation/">查看 Linux / macOS / Windows 完整安装指南 →</a></div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="mb-section" aria-labelledby="trust-title">
+<section class="mb-section mb-section-alt" aria-labelledby="trust-title">
   <div class="mb-container">
-    <header class="mb-section-head mb-center mb-reveal">
-      <div class="mb-kicker">06 <span class="mb-kicker-dim">安全与所有权</span></div>
-      <h2 class="mb-display" id="trust-title">你的机器，就是云。</h2>
-      <p class="mb-lede">围绕本地所有权、校验发布与显式暴露进行设计。</p>
+    <header class="mb-section-head mb-reveal">
+      <div class="mb-kicker">07 · 安全与主权</div>
+      <h2 class="mb-display" id="trust-title">你的机器，就是你的云。</h2>
+      <p class="mb-lede">围绕本地所有权、校验和验证发布与显式暴露而构建。</p>
     </header>
     <div class="mb-trust-grid">
-      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">数据</span>本地状态</h3><p>Core 数据位于 <code>~/.metabot-core</code>；Bridge 会话与状态位于 <code>~/.metabot</code>。</p></article>
-      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">认证</span>Token 控制台</h3><p>Token 自动以 <code>0600</code> 权限生成，且不会写入安装日志。</p></article>
-      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">供应链</span>校验更新</h3><p>覆盖代码前校验 <code>SHA256SUMS</code> 与 Manifest 身份。</p></article>
-      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">IM</span>精确路由</h3><p>Allowlist 与精确 @Bot 匹配保证多 Bot 群聊行为清晰可控。</p></article>
-      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">网络</span>主动出站</h3><p>飞书与 Telegram 主动出站连接；仅在自有鉴权代理或私网下暴露本地端口。</p></article>
-      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">版本</span>个人版设计</h3><p>不依赖企业 SSO、OIDC、员工目录或任何内部服务。</p></article>
-    </div>
-  </div>
-</section>
-
-<section class="mb-section" aria-labelledby="license-title">
-  <div class="mb-container">
-    <div class="mb-license-card mb-reveal">
-      <div>
-        <div class="mb-license-eyebrow">07 · Source-Available License · MITNC-1.0</div>
-        <h2 id="license-title">MIT + NO CLAUDE License</h2>
-        <p>MetaBot 由 XVI Robotics 开发，采用 <strong>MITNC-1.0</strong> 协议发布：面向所有人（Anthropic, PBC 及其关联方除外）提供类似 MIT 的宽松使用、修改、分发与商用授权。</p>
-      </div>
-      <div class="mb-license-actions">
-        <a class="mb-btn mb-btn-crimson" href="https://github.com/xvirobotics/metabot/blob/main/LICENSE">查看 LICENSE ↗</a>
-        <a class="mb-btn" href="https://github.com/the-shop/mitnc">了解 MITNC-1.0 ↗</a>
-      </div>
+      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">数据</span>本地状态</h3><p>Core 数据位于 <code>~/.metabot-core</code>，Bridge 会话与状态位于 <code>~/.metabot</code>。</p></article>
+      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">鉴权</span>仅 Token 控制台</h3><p>自动生成且权限固定为 <code>0600</code>，不会写入安装日志。</p></article>
+      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">分发</span>校验更新</h3><p>每次更新覆盖前均验证 <code>SHA256SUMS</code> 与 manifest 身份。</p></article>
+      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">群聊</span>精确路由</h3><p>白名单与精确 @Bot 匹配让多 Bot 群聊行为完全可控。</p></article>
+      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">网络</span>出站优先</h3><p>飞书与 Telegram 均出站连接；仅在你的鉴权代理或 VPN 后暴露端口。</p></article>
+      <article class="mb-trust mb-reveal"><h3><span class="mb-trust-key">协议</span>MITNC-1.0</h3><p>除 Anthropic, PBC 及其关联方外，保留 MIT 式自由使用与分发权利。</p></article>
     </div>
   </div>
 </section>
 
 <section class="mb-final" aria-labelledby="final-title">
   <div class="mb-container">
-    <h2 class="mb-final-title mb-reveal" id="final-title">今晚就搭起你的 <em>Agent 工作区。</em></h2>
-    <p class="mb-final-sub mb-reveal">自托管 Codex CLI 与 Kimi Code，看见每一次运行，并把同一个 Agent 带进每一个聊天。</p>
-    <div class="mb-final-ctas mb-reveal">
-      <a class="mb-btn mb-btn-primary" href="getting-started/installation/">开始安装 <span aria-hidden="true">→</span></a>
-      <a class="mb-btn" href="https://github.com/xvirobotics/metabot">GitHub Star <span aria-hidden="true">↗</span></a>
+    <h2 class="mb-final-title" id="final-title">今晚就搭好你的 <em>Agent 工作台。</em></h2>
+    <p class="mb-final-sub">自托管 Codex（GPT-6.3 Astra）、最新版 Kimi Code 与 Gemini Antigravity——全面去除 Claude，采用 MITNC-1.0 协议。</p>
+    <div class="mb-final-ctas">
+      <a class="mb-btn mb-btn-primary" href="getting-started/installation/">立即开始 <span aria-hidden="true">→</span></a>
+      <a class="mb-btn" href="https://github.com/xvirobotics/metabot">Star on GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </div>
 </section>

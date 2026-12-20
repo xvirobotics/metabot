@@ -1,6 +1,6 @@
 site_name: MetaBot
 site_url: https://xvirobotics.com/metabot
-site_description: MetaBot Personal Edition — a self-hosted Core Console for Codex and Kimi Code, reachable from Web, Feishu/Lark, Telegram, Slack and WeChat.
+site_description: MetaBot Personal Edition — a self-hosted Core Console for Codex (GPT-6.3 Astra), latest Kimi Code, and Gemini Antigravity. 100% Claude-free under MITNC-1.0.
 repo_url: https://github.com/xvirobotics/metabot
 repo_name: xvirobotics/metabot
 edit_uri: edit/main/docs/

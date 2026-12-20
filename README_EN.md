@@ -2,13 +2,14 @@
 
 # 🤖 MetaBot
 
-### Run Codex and Kimi Code from Feishu/Lark, Telegram, Slack, WeChat, or the Web
+### Run Codex, Kimi Code, and Gemini Antigravity from Feishu/Lark, Telegram, Slack, WeChat, or the Web
 
-_A self-hosted personal agent workspace powered by Codex CLI and Kimi Code._
+_A self-hosted personal agent workspace powered by Codex CLI (GPT-6.3 Astra), latest Kimi Code, and Gemini Antigravity. Claude support has been completely removed under MITNC-1.0._
 
 <p>
   <a href="https://github.com/openai/codex"><img src="https://img.shields.io/badge/Engine-Codex_CLI-412991?style=for-the-badge&logo=openai&logoColor=white" alt="Codex CLI"></a>
   <a href="https://www.kimi.com/code"><img src="https://img.shields.io/badge/Engine-Kimi_Code-1A73E8?style=for-the-badge" alt="Kimi Code"></a>
+  <a href="https://antigravity.google"><img src="https://img.shields.io/badge/Engine-Gemini_Antigravity-0EA5E9?style=for-the-badge" alt="Gemini Antigravity"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg?style=for-the-badge" alt="MITNC-1.0 License"></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 22.19 or newer">
 </p>
@@ -62,12 +63,13 @@ installs retain separate update paths so `metabot update` never guesses blindly.
 
 ## Engines
 
-Codex is the default engine and Kimi Code is a first-class alternative. Claude Code support has been completely removed; MetaBot no longer depends on any Anthropic SDK or service.
+Codex is the default engine, with latest Kimi Code and Gemini Antigravity (`agy` CLI) as first-class alternatives. Claude Code support has been completely removed; MetaBot no longer depends on any Anthropic SDK or service.
 
-| Engine              | Connects through                                          | Authentication                                       | Current OSS behavior                                                                                   |
-| ------------------- | --------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Codex CLI**       | `codex exec --json` and `codex exec resume`               | `codex login` or OpenAI-compatible API configuration | JSONL streaming, tools, session resume, `/model`, `/effort`, bridge-managed goals and background tasks |
-| **Kimi Code 0.27+** | Official local Server API used by Kimi's own web frontend | `kimi login`                                         | Durable Sessions, live snapshots, questions, stop/resume, tools, subagents, and goals                  |
+| Engine                 | Connects through                                          | Authentication                                       | Current OSS behavior                                                                                           |
+| ---------------------- | --------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Codex CLI**          | `codex exec --json` and `codex exec resume`               | `codex login` or OpenAI-compatible API configuration | `gpt-6.3-astra` support, JSONL streaming, tools, session resume, `/model`, `/effort`, goals, background tasks |
+| **Kimi Code (latest)** | Official local `/api/v1` Server API                       | `kimi login`                                         | Durable Sessions, live snapshots, questions, stop/resume, tools, subagents, and goals                          |
+| **Gemini Antigravity** | Headless `agy` CLI (`stream-json` NDJSON)                 | `agy login`                                          | Gemini 4 Neon/Carbon/Helium, `--conversation` resume, tool tracking, subagents, and `/effort`                  |
 
 The public Codex adapter currently uses `codex exec`; Codex app-server and Feishu mid-turn steering for Codex/Kimi remain gated on the later shared reliability foundation.
 
@@ -77,8 +79,11 @@ Install or authenticate an engine from a standalone terminal:
 npm install -g @openai/codex
 codex login
 
-npm install -g @moonshot-ai/kimi-code@latest   # Kimi Code 0.27+
+npm install -g @moonshot-ai/kimi-code@latest   # latest Kimi Code
 kimi login
+
+# Optional: Gemini Antigravity CLI
+agy login
 ```
 
 Each bot selects an engine in `bots.json`; if omitted, the engine defaults to `codex`. See [Multi-Bot Configuration](docs/configuration/multi-bot.md) and [Environment Variables](docs/configuration/environment-variables.md).

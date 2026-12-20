@@ -60,7 +60,7 @@ interface KimiTurnState {
 }
 
 /**
- * Kimi Code 0.27 executor backed by the official local Server API.
+ * Kimi Code executor backed by the official local Server API.
  *
  * This is the same frontend contract used by Kimi's own web UI. It gives the
  * Feishu bridge durable Sessions, atomic live snapshots, native prompt queue

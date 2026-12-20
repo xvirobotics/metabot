@@ -328,7 +328,8 @@ export class SessionManager {
       for (const [chatId, persisted] of Object.entries(data)) {
         // Skip expired sessions
         if (now - persisted.lastUsed > SESSION_TTL_MS) continue;
-        const isSupportedEngine = (v: unknown): v is EngineName => v === 'codex' || v === 'kimi';
+        const isSupportedEngine = (v: unknown): v is EngineName =>
+          v === 'codex' || v === 'kimi' || v === 'antigravity';
         const engine = isSupportedEngine(persisted.engine) ? persisted.engine : undefined;
         const hasValidSessionEngine = isSupportedEngine(persisted.sessionIdEngine);
         const hasValidModelEngine = isSupportedEngine(persisted.modelEngine);

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -154,11 +155,11 @@ export class KimiDaemonError extends Error {
 /**
  * Minimal first-party Kimi Code Server client for the Feishu bridge.
  *
- * Kimi Code 0.27 replaced the legacy `--wire --work-dir` protocol with its
- * local REST/WS frontend server. Feishu cards update far less frequently than
- * model token deltas, so an atomic `/snapshot` poll gives us reliable text,
- * tool, question, subagent, and completion state while the REST prompt queue
- * provides native mid-turn steering.
+ * Latest Kimi Code uses its local REST/WS frontend server (`/api/v1`) instead
+ * of the legacy `--wire --work-dir` protocol. Feishu cards update far less
+ * frequently than model token deltas, so an atomic `/snapshot` poll gives us
+ * reliable text, tool, question, subagent, and completion state while the REST
+ * prompt queue provides native mid-turn steering.
  */
 export class KimiDaemonClient {
   private static readonly starts = new Map<string, Promise<void>>();
@@ -174,7 +175,7 @@ export class KimiDaemonClient {
     if (!isLoopbackHostname(hostname)) {
       throw new KimiDaemonError(`Personal edition only connects to a loopback Kimi Code server; got ${this.origin}`);
     }
-    this.executable = options.executable ?? 'kimi';
+    this.executable = resolveKimiExecutable(options.executable);
     this.apiKey = options.apiKey;
   }
 
@@ -321,7 +322,9 @@ export class KimiDaemonClient {
   /** Resolve a configured short model name against Kimi Code's current config. */
   async resolveModel(configured?: string): Promise<{ id: string; displayName: string }> {
     const config = await this.readConfig();
-    const aliases = [...config.matchAll(/^\[models\."([^"]+)"\]/gm)].map((match) => match[1]);
+    const aliases = [...config.matchAll(/^\[models\.(?:"([^"]+)"|([A-Za-z0-9._/-]+))\]/gm)].map(
+      (match) => match[1] ?? match[2],
+    );
     const defaultModel = config.match(/^default_model\s*=\s*"([^"]+)"/m)?.[1];
     const requested = configured?.trim();
     const id =
@@ -454,6 +457,13 @@ export class KimiDaemonClient {
   }
 }
 
+function resolveKimiExecutable(explicit?: string): string {
+  if (explicit) return explicit;
+  if (process.env.KIMI_EXECUTABLE_PATH) return process.env.KIMI_EXECUTABLE_PATH;
+  const localBin = path.join(os.homedir(), '.kimi-code', 'bin', process.platform === 'win32' ? 'kimi.exe' : 'kimi');
+  return existsSync(localBin) ? localBin : 'kimi';
+}
+
 function kimiHome(): string {
   return process.env.KIMI_CODE_HOME || path.join(os.homedir(), '.kimi-code');
 }
@@ -471,10 +481,13 @@ function isLoopbackHostname(hostname: string): boolean {
 }
 
 function modelDisplayName(config: string, modelId: string): string | undefined {
-  const header = `[models."${modelId}"]`;
-  const start = config.indexOf(header);
+  const quotedHeader = `[models."${modelId}"]`;
+  const bareHeader = `[models.${modelId}]`;
+  const startQuoted = config.indexOf(quotedHeader);
+  const start = startQuoted >= 0 ? startQuoted : config.indexOf(bareHeader);
   if (start < 0) return undefined;
-  const rest = config.slice(start + header.length);
+  const headerLen = startQuoted >= 0 ? quotedHeader.length : bareHeader.length;
+  const rest = config.slice(start + headerLen);
   const nextSection = rest.search(/^\[/m);
   const body = nextSection >= 0 ? rest.slice(0, nextSection) : rest;
   return body.match(/^\s*display_name\s*=\s*"([^"]+)"/m)?.[1];

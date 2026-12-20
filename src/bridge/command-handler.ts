@@ -366,7 +366,7 @@ export class CommandHandler {
         '',
         'Usage:',
         '- `/model list` — Show available engines + models',
-        '- `/model kimi` or `/model codex` — Switch engine (resets session)',
+        '- `/model kimi`, `/model codex`, or `/model antigravity` — Switch engine (resets session)',
         `- \`/model <name>\` — Set session model (e.g. ${exampleModels})`,
         '- `/model reset` — Clear overrides, use bot defaults',
       ];
@@ -405,17 +405,18 @@ export class CommandHandler {
       );
       return;
     }
-    if (isEngineName(normalized)) {
-      if (activeEngine === normalized) {
+    const normalizedEngine = normalizeEngineAlias(normalized);
+    if (normalizedEngine) {
+      if (activeEngine === normalizedEngine) {
         await this.sender.sendTextNotice(
           chatId,
-          'ℹ️ Already using ' + normalized,
-          `This chat is already on the \`${normalized}\` engine.`,
+          'ℹ️ Already using ' + normalizedEngine,
+          `This chat is already on the \`${normalizedEngine}\` engine.`,
           'blue',
         );
         return;
       }
-      this.sessionManager.setSessionEngine(chatId, normalized);
+      this.sessionManager.setSessionEngine(chatId, normalizedEngine);
       try {
         await this.releaseExecutor(chatId, 'engine-switch');
       } catch (err) {
@@ -423,12 +424,12 @@ export class CommandHandler {
       }
       await this.sender.sendTextNotice(
         chatId,
-        `✅ Engine switched to ${normalized}`,
+        `✅ Engine switched to ${normalizedEngine}`,
         [
-          `Next message will run on the **${normalized}** engine.`,
+          `Next message will run on the **${normalizedEngine}** engine.`,
           '',
           '_Session ID and model override cleared — a fresh conversation starts on the next turn._',
-          this.authTipForEngine(normalized),
+          this.authTipForEngine(normalizedEngine),
         ].join('\n'),
         'green',
       );
@@ -455,6 +456,9 @@ export class CommandHandler {
       ];
       const codexModels = [
         { id: 'fast', label: 'Fast', note: 'Current Codex model with service tier fast' },
+        { id: 'gpt-6.3-astra', label: 'GPT 6.3 Astra', note: 'Latest flagship Codex model' },
+        { id: 'gpt-6.2-astra', label: 'GPT 6.2 Astra', note: 'Previous-gen Astra coding model' },
+        { id: 'gpt-6.2-sol', label: 'GPT 6.2 Sol', note: 'High-context Codex capability model' },
         { id: 'gpt-6.1-sol', label: 'GPT 6.1 Sol', note: 'Flagship capability model' },
         {
           id: 'gpt-6-astra',
@@ -478,15 +482,31 @@ export class CommandHandler {
         },
         { id: 'gpt-5.2-codex', label: 'GPT-5.2 Codex', note: 'Legacy Codex coding model' },
       ];
-      const models = activeEngine === 'kimi' ? kimiModels : codexModels;
+      const antigravityModels = [
+        { id: 'gemini-4-neon-high', label: 'Gemini 4 Neon (High)', note: 'Flagship Antigravity reasoning model' },
+        { id: 'gemini-4-neon-medium', label: 'Gemini 4 Neon (Medium)', note: 'Balanced Neon default' },
+        { id: 'gemini-4-neon-xhigh', label: 'Gemini 4 Neon (XHigh)', note: 'Extra-deep reasoning' },
+        { id: 'gemini-4-carbon-high', label: 'Gemini 4 Carbon (High)', note: 'Frontier Gemini coding model' },
+        { id: 'gemini-helium-high', label: 'Gemini Helium (High)', note: 'Fast high-efficiency model (all plans)' },
+        { id: 'gemini-4-hydrogen-medium', label: 'Gemini 4 Hydrogen (Medium)', note: 'Fast general model (all plans)' },
+        { id: 'gemini-pro-orchestrator-neon', label: 'Orchestrator (Neon)', note: 'Planner + executor pair' },
+      ];
+      const models =
+        activeEngine === 'kimi'
+          ? kimiModels
+          : activeEngine === 'antigravity'
+            ? antigravityModels
+            : codexModels;
       const header =
         activeEngine === 'kimi'
           ? '**Available Kimi models:**'
-          : '**Common Codex models:**';
+          : activeEngine === 'antigravity'
+            ? '**Available Gemini Antigravity models:**'
+            : '**Common Codex models:**';
       const lines = [
         `**Current engine:** \`${activeEngine}\`${session.engine ? ' (session override)' : ''}`,
         '',
-        '**Engines:** `/model kimi` or `/model codex` to switch.',
+        '**Engines:** `/model codex`, `/model kimi`, or `/model antigravity` (aliases: `agy`, `gemini`).',
         '',
         header,
         '',
@@ -498,6 +518,8 @@ export class CommandHandler {
       lines.push('');
       if (activeEngine === 'codex') {
         lines.push('_Tip: leave unset to use the Codex CLI default from `~/.codex/config.toml`._');
+      } else if (activeEngine === 'antigravity') {
+        lines.push('_Tip: leave unset to use your Antigravity CLI (`agy`) default model._');
       } else {
         lines.push(
           '_Tip: leave unset to use the Kimi Code Server default (recommended for subscription users)._',
@@ -506,8 +528,10 @@ export class CommandHandler {
       lines.push('Use `/model <name>` to set the model for the current engine.');
       if (activeEngine === 'codex')
         lines.push(
-          '组合：`/model gpt-6-astra|medium|fast`\nEffort: low / medium / high / xhigh / max / ultra\nSpeed: default / fast / flex\n空 effort 恢复默认；空 speed 关闭 Fast。例：`/model gpt-6-astra|high|`',
+          '组合：`/model gpt-6.3-astra|medium|fast`\nEffort: low / medium / high / xhigh / max / ultra\nSpeed: default / fast / flex\n空 effort 恢复默认；空 speed 关闭 Fast。例：`/model gpt-6.3-astra|high|`',
         );
+      if (activeEngine === 'antigravity')
+        lines.push('Effort: `/effort low | medium | high | xhigh | max`');
       if (activeEngine === 'kimi')
         lines.push(
           'Fast：`/model fast` 切换到当前模型的高速版（k3.1-pro → k3.1-pro-highspeed，kimi-for-coding → kimi-for-coding-highspeed）。恢复：`/model <model>` 或 `/model reset`。',
@@ -563,7 +587,11 @@ export class CommandHandler {
     const normalized = normalizeCodexEffort(args);
 
     if (!args) {
-      const current = session.reasoningEffort || this.config.codex?.reasoningEffort || '_codex default_';
+      const current =
+        session.reasoningEffort ||
+        (activeEngine === 'antigravity'
+          ? this.config.antigravity?.effort || '_antigravity default_'
+          : this.config.codex?.reasoningEffort || '_codex default_');
       await this.sender.sendTextNotice(
         chatId,
         '🧠 Effort',
@@ -584,11 +612,11 @@ export class CommandHandler {
       return;
     }
 
-    if (activeEngine !== 'codex') {
+    if (activeEngine !== 'codex' && activeEngine !== 'antigravity') {
       await this.sender.sendTextNotice(
         chatId,
-        'ℹ️ Codex effort only',
-        `This chat is on \`${activeEngine}\`. Switch with \`/model codex\`, then use \`/effort high\`, \`/effort max\`, or \`/effort ultra\`.`,
+        'ℹ️ Effort not supported on this engine',
+        `This chat is on \`${activeEngine}\`. Switch with \`/model codex\` or \`/model antigravity\`, then use \`/effort high\`, \`/effort max\`, or \`/effort ultra\`.`,
         'blue',
       );
       return;
@@ -596,10 +624,13 @@ export class CommandHandler {
 
     if (normalized === 'reset') {
       this.sessionManager.setReasoningEffort(chatId, undefined);
+      const fallback = activeEngine === 'antigravity'
+        ? this.config.antigravity?.effort || 'antigravity default'
+        : this.config.codex?.reasoningEffort || 'codex default';
       await this.sender.sendTextNotice(
         chatId,
         '✅ Effort Reset',
-        `Codex reasoning effort override cleared. Using \`${this.config.codex?.reasoningEffort || 'codex default'}\`.`,
+        `Reasoning effort override cleared. Using \`${fallback}\`.`,
         'green',
       );
       return;
@@ -619,7 +650,7 @@ export class CommandHandler {
     await this.sender.sendTextNotice(
       chatId,
       '✅ Effort Set',
-      `Codex reasoning effort set to \`${normalized}\`. It will take effect on the next message.`,
+      `Reasoning effort set to \`${normalized}\`. It will take effect on the next message.`,
       'green',
     );
   }
@@ -717,6 +748,8 @@ export class CommandHandler {
         return this.config.kimi?.model;
       case 'codex':
         return this.config.codex?.model || this.config.codex?.displayModel;
+      case 'antigravity':
+        return this.config.antigravity?.model;
     }
   }
 
@@ -725,7 +758,9 @@ export class CommandHandler {
       case 'kimi':
         return '`kimi-code/k3.1-pro`, `kimi-code/k3.1-pro-highspeed`, `kimi-code/k3`, `fast`';
       case 'codex':
-        return '`gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-astra-pro`, `gpt-5.6`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`';
+        return '`gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-6-astra`, `gpt-5.6`';
+      case 'antigravity':
+        return '`gemini-4-neon-high`, `gemini-4-neon-medium`, `gemini-4-carbon-high`, `gemini-helium-high`, `gemini-pro-orchestrator-neon`';
     }
   }
 
@@ -735,12 +770,16 @@ export class CommandHandler {
         return '_Make sure `kimi login` has been completed on this host._';
       case 'codex':
         return '_Make sure Codex CLI is authenticated (`codex login`) or configured with an API key._';
+      case 'antigravity':
+        return '_Make sure Antigravity CLI is authenticated (`agy login`) on this host._';
     }
   }
 }
 
-function isEngineName(value: string): value is EngineName {
-  return value === 'kimi' || value === 'codex';
+function normalizeEngineAlias(value: string): EngineName | undefined {
+  if (value === 'kimi' || value === 'codex' || value === 'antigravity') return value;
+  if (value === 'agy' || value === 'gemini') return 'antigravity';
+  return undefined;
 }
 
 const KIMI_HIGHSPEED_VARIANTS: Record<string, string> = {

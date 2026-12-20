@@ -75,7 +75,7 @@ export interface CardState {
   durationMs?: number;
   errorMessage?: string;
   pendingQuestion?: PendingQuestion;
-  /** Primary model used (e.g. "gpt-6.1-sol" or "kimi-code/k3.1-pro") */
+  /** Primary model used (e.g. "gpt-6.3-astra", "kimi-code/k3.1-pro", or "gemini-4-neon-high") */
   model?: string;
   /** Total input+output tokens consumed */
   totalTokens?: number;

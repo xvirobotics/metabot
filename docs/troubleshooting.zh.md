@@ -44,7 +44,7 @@ MetaBot 使用 `codex exec --json` 与 resume。通过 `metabot logs` 查看准�
 
 ## Kimi Code 无法连接
 
-Kimi 支持要求 Kimi Code 0.27 或更新版本，并使用官方 loopback Server API：
+Kimi 支持要求最新版 Kimi Code（兼容 0.27+ 官方 loopback `/api/v1` Server API）：
 
 ```bash
 npm install -g @moonshot-ai/kimi-code@latest
@@ -65,7 +65,7 @@ metabot update
 metabot restart
 ```
 
-当前适配器通过本地 `/api/v1` Server API 连接 Kimi Code 0.27+，不会再走已经
+当前适配器通过本地 `/api/v1` Server API 连接最新版 Kimi Code，不会再走已经
 移除的 `--wire --work-dir` 路径。
 
 ## 飞书/Lark 收不到消息

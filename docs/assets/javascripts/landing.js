@@ -82,7 +82,7 @@
     });
   });
 
-  /* ---- reveal on scroll ---- */
+  /* ---- safe reveal on scroll (below the fold only) ---- */
   var revealEls = document.querySelectorAll('.mb-reveal');
   if (revealEls.length && 'IntersectionObserver' in window && !reduceMotion.matches) {
     var io = new IntersectionObserver(function (entries) {
@@ -92,37 +92,15 @@
           io.unobserve(entry.target);
         }
       });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    }, { rootMargin: '0px 0px -2% 0px', threshold: 0.01 });
     Array.prototype.forEach.call(revealEls, function (el) { io.observe(el); });
+    window.setTimeout(function () {
+      Array.prototype.forEach.call(revealEls, function (el) {
+        var rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 1.15) el.classList.add('is-in');
+      });
+    }, 300);
   } else {
     Array.prototype.forEach.call(revealEls, function (el) { el.classList.add('is-in'); });
-  }
-
-  /* ---- subtle spotlight drift on desktop hero showcase ---- */
-  var finePointer = window.matchMedia ? window.matchMedia('(pointer: fine)') : { matches: false };
-  var hero = document.querySelector('.mb-hero');
-  var showcase = document.querySelector('.mb-showcase');
-  if (hero && showcase && finePointer.matches) {
-    var raf = null;
-    var pending = null;
-    hero.addEventListener('pointermove', function (ev) {
-      if (reduceMotion.matches) return;
-      pending = ev;
-      if (raf) return;
-      raf = window.requestAnimationFrame(function () {
-        raf = null;
-        if (!pending) return;
-        var rect = hero.getBoundingClientRect();
-        var dx = (pending.clientX - rect.left) / rect.width - 0.5;
-        var dy = (pending.clientY - rect.top) / rect.height - 0.5;
-        showcase.style.setProperty('--gx', (dx * 48).toFixed(1) + 'px');
-        showcase.style.setProperty('--gy', (dy * 32).toFixed(1) + 'px');
-        pending = null;
-      });
-    });
-    hero.addEventListener('pointerleave', function () {
-      showcase.style.setProperty('--gx', '0px');
-      showcase.style.setProperty('--gy', '0px');
-    });
   }
 })();

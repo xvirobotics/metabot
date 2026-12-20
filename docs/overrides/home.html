@@ -1,10 +1,9 @@
 {% extends "base.html" %}
 
 {#- Product landing shell for the root index pages (en + zh).
-    The localized markup lives in docs/index.md / docs/index.zh.md as raw HTML;
-    this template only provides the chrome-free content area and the
-    landing-only assets. Docs navigation, search, tabs and the language
-    switcher all come from base.html and stay fully functional. -#}
+    Uses a clean wrapper without `md-typeset` so MkDocs Material typography
+    and width constraints never bleed into or offset the centered landing layout.
+    Docs header, tabs, search and language switcher stay fully functional. -#}
 
 {% block extrahead %}
 {{ super() }}
@@ -18,9 +17,9 @@
 
 {% block container %}
 <div class="md-content md-content--landing" data-md-component="content">
-  <article class="md-content__inner md-typeset md-typeset--landing">
+  <article class="md-content__inner md-content__inner--landing">
     <div class="mb-landing">
-    {{ page.content }}
+      {{ page.content }}
     </div>
   </article>
 </div>

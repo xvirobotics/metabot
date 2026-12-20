@@ -147,12 +147,12 @@ describe('buildCodexArgs', () => {
     }
   });
 
-  it('uses GPT 6.1 Sol only when no explicit or local model is configured', () => {
+  it('uses GPT 6.3 Astra only when no explicit or local model is configured', () => {
     const previous = process.env.CODEX_HOME;
     const dir = mkdtempSync(join(tmpdir(), 'metabot-codex-default-'));
     try {
       process.env.CODEX_HOME = dir;
-      expect(resolveCodexModelMetadata({}).model).toBe('gpt-6.1-sol');
+      expect(resolveCodexModelMetadata({}).model).toBe('gpt-6.3-astra');
       expect(resolveCodexModelMetadata({ model: 'user-model' }).model).toBe('user-model');
     } finally {
       if (previous === undefined) delete process.env.CODEX_HOME;

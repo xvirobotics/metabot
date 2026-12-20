@@ -143,11 +143,11 @@ export class SlashPickerController {
     if (pending.command === '/effort') {
       const session = this.deps.sessionManager.getSession(chatId);
       const activeEngine = session.engine ?? resolveEngineName(this.deps.config);
-      if (activeEngine !== 'codex') {
+      if (activeEngine !== 'codex' && activeEngine !== 'antigravity') {
         await this.deps.finalizeQuestionCard(pending.cardMessageId, {
           status: 'complete',
           userPrompt: '/effort',
-          responseText: `ℹ️ This chat is on \`${activeEngine}\`. Use \`/model codex\` before setting Codex effort.`,
+          responseText: `ℹ️ This chat is on \`${activeEngine}\`. Use \`/model codex\` or \`/model antigravity\` before setting effort.`,
           toolCalls: [],
         });
         return true;

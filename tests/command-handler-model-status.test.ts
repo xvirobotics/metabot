@@ -532,6 +532,7 @@ describe('CommandHandler model speed and combined options', () => {
   it('allows listing while busy and includes the new options', async () => {
     const kit = buildHandler({ engine: 'codex', hasRunningTask: true });
     await kit.handler.handle(msg('/model list'));
+    expect(kit.notices[0].content).toContain('gpt-6.3-astra');
     expect(kit.notices[0].content).toContain('gpt-6.1-sol');
     expect(kit.notices[0].content).toContain('fast / flex');
   });

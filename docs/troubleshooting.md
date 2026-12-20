@@ -45,8 +45,7 @@ CLI exit reason and confirm the Bot workspace exists and is writable.
 
 ## Kimi Code does not connect
 
-Kimi support requires Kimi Code 0.27 or newer and its official loopback Server
-API:
+Kimi support requires latest Kimi Code (0.27+ `/api/v1` loopback Server API):
 
 ```bash
 npm install -g @moonshot-ai/kimi-code@latest
@@ -68,7 +67,7 @@ metabot update
 metabot restart
 ```
 
-The current adapter talks to Kimi Code 0.27+ through the local `/api/v1` Server
+The current adapter talks to latest Kimi Code through the local `/api/v1` Server
 API and does not spawn the removed `--wire --work-dir` path.
 
 ## Feishu/Lark receives no messages
