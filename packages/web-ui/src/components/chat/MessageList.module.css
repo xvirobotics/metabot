@@ -1,0 +1,25 @@
+/* MessageList — the single scrolling region of the chat workspace. */
+
+.scroller {
+  overflow-y: auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.column {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  width: 100%;
+  max-width: calc(var(--space-12) * 6);
+  margin: 0 auto;
+}
+
+.earlierRow {
+  display: flex;
+  justify-content: center;
+}
+
+.loading {
+  padding: var(--space-4) 0;
+}

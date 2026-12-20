@@ -1,0 +1,245 @@
+/* ============================================================
+   Design tokens — MetaBot Console redesign (M1 foundation)
+   Source of truth: docs redesign §3 (OKLCH semantic tokens,
+   7-step type scale, 4px spacing, single-elevation shadow).
+
+   Rules for this file:
+   - :root is the DARK theme (default); [data-theme="light"] mirrors
+     the full token set — no token may exist in one theme only.
+   - Translucent values (--border / --input / shadows) are derived
+     with color-mix() from other tokens — never raw rgba literals.
+   - Token names here must never collide with legacy global.css
+     (--ink-*, --bone-*, --phosphor, --hairline … stay untouched).
+   ============================================================ */
+
+/* Self-hosted fonts (Latin subsets; font-display: swap everywhere).
+   Vite rebases the url() and emits the woff2 files into build assets —
+   no external CDN, no render-blocking font CSS
+   Google Fonts problem for good).
+
+   The variable Inter package ships no latin-only CSS entry (only
+   wght.css covering every subset), so the Latin face is declared
+   here by hand — one 48KB woff2 instead of ~450KB of unused subsets.
+
+   JetBrains Mono is declared by hand too (was: four
+   @fontsource/jetbrains-mono/latin-*.css @imports). Trimmed:
+   - the .woff fallback for every weight (~112KB of dead weight —
+     every supported browser reads woff2);
+   - the 600/700 woff2 files — no mono rule renders above 500
+     (audit: --font-mono consumers are 400 by default, one .version
+     at 500); a 600/700 request maps to the 500 face. */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2')
+    format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2')
+    format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../../../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* ---- §3.1 color: surfaces (background < card < popover) ---- */
+  --background: oklch(0.155 0.01 260);
+  --card: oklch(0.185 0.01 260);
+  --popover: oklch(0.205 0.01 260);
+  --foreground: oklch(0.93 0.005 260);
+  --muted: oklch(0.23 0.01 260);
+  /* ≥ 4.5:1 on --background (measured ≈ 7.5:1) — do not dim further */
+  --muted-foreground: oklch(0.72 0.01 260);
+
+  /* ---- brand accent (desaturated phosphor green) ---- */
+  --primary: oklch(0.78 0.14 160);
+  --primary-foreground: oklch(0.16 0.02 160);
+
+  /* ---- secondary / accent (hover & selected rows) ---- */
+  --secondary: oklch(0.24 0.012 260);
+  --secondary-foreground: oklch(0.92 0.005 260);
+  --accent: oklch(0.27 0.012 260);
+  --accent-foreground: oklch(0.93 0.005 260);
+
+  /* ---- destructive ---- */
+  --destructive: oklch(0.65 0.2 25);
+  /* dark text on the bright red fill (same pattern as --primary-foreground);
+     near-white was 3.36:1 — below the 4.5 floor. */
+  --destructive-foreground: oklch(0.16 0.02 25);
+
+  /* ---- fixed status palette (§2.2.4: success/warning/error/info;
+         status is hue + icon/text, never hue alone) ---- */
+  --success: oklch(0.78 0.14 160);
+  --warning: oklch(0.82 0.12 85);
+  --info: oklch(0.75 0.1 230);
+  /* error status = --destructive */
+
+  /* ---- lines & focus (token-derived translucency only) ----
+     --border is a pure divider hairline: exempt from the WCAG non-text
+     3:1 rule (it carries no interactive boundary — inputs use --input),
+     floor 1.6:1. --input IS an interactive control boundary → ≥3:1. */
+  --border: color-mix(in oklch, var(--foreground) 20%, transparent);
+  --input: color-mix(in oklch, var(--foreground) 40%, transparent);
+  --ring: var(--primary);
+
+  /* ---- categorical chart palette ---- */
+  --chart-1: oklch(0.78 0.14 160);
+  --chart-2: oklch(0.74 0.11 220);
+  --chart-3: oklch(0.82 0.12 85);
+  --chart-4: oklch(0.72 0.13 330);
+  --chart-5: oklch(0.7 0.14 45);
+
+  /* ---- sidebar ---- */
+  --sidebar-background: oklch(0.17 0.01 260);
+  --sidebar-foreground: oklch(0.93 0.005 260);
+  --sidebar-accent: oklch(0.27 0.012 260);
+
+  /* ---- §3.2 typography: 7-step capped scale ---- */
+  --font-sans: 'Inter Variable', system-ui, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+  /* System serif stack only — no declared-but-unloaded webfont (the
+     Fraunces mistake). Decision (已决议 2026-08-02): keep the system
+     stack, never ship Fraunces — redesign doc 附录 C.1. */
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+
+  --text-xs: 11px;   /* eyebrow / labels / badges (500, uppercase) */
+  --text-sm: 12px;   /* auxiliary text, meta, mono data floor */
+  --text-base: 13.5px; /* UI body */
+  --text-md: 15px;   /* section / list titles (500) */
+  --text-lg: 18px;   /* one level under page title (600) */
+  --text-xl: 22px;   /* page title (600) */
+  --text-num: 24px;  /* stat-card numerals (500 mono, tabular-nums) */
+
+  --leading-xs: 1.45;
+  --leading-sm: 1.45;
+  --leading-base: 1.45; /* UI line-height */
+  --leading-md: 1.35;
+  --leading-lg: 1.3;
+  --leading-xl: 1.25;
+  --leading-num: 1.2;
+  --leading-mono: 1.6;   /* mono data / code */
+  --leading-reader: 1.7; /* long-form reading */
+
+  --tracking-eyebrow: 0.05em;
+
+  /* ---- §3.3 spacing (4px step), radius, elevation ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 48px;
+  --space-9: 64px;
+  --space-10: 80px;
+  --space-11: 96px;
+  --space-12: 128px;
+
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 9999px;
+
+  /* single elevation tier, popovers/dropdowns only */
+  --shadow-popover: 0 8px 24px color-mix(in oklch, black 45%, transparent);
+
+  /* ---- §3.4 motion (composite props only: transform/opacity) ---- */
+  --duration-quick: 100ms;
+  --duration-regular: 250ms;
+  --duration-slow: 350ms;
+  --duration-fade: 150ms;
+
+  /* ---- density: row metrics (comfortable = default). compact is driven
+     by [data-density] on <html>, persisted by layout/theme.ts.
+     Consumed so far: FolderTree rows, agents/skills table cells, chat
+     conversation rows. TODO: propagate to the remaining list surfaces. ---- */
+  --row-height: var(--space-6);        /* 32px tree/list row */
+  --row-padding-block: var(--space-2); /* 8px table cell / list row */
+}
+
+[data-density='compact'] {
+  --row-height: 28px;                  /* ~85% of the 32px comfortable row */
+  --row-padding-block: var(--space-1); /* 4px — table rows land ≈ 85% */
+}
+
+/* Light theme — full mirror of the token set above. Missing a single
+   token here is a CI red line (redesign doc §3.1). */
+[data-theme='light'] {
+  --background: oklch(0.97 0.004 260);
+  --card: oklch(0.99 0.002 260);
+  --popover: oklch(1 0 0);
+  --foreground: oklch(0.21 0.02 260);
+  --muted: oklch(0.935 0.005 260);
+  /* ≥ 4.5:1 on --background (measured ≈ 6.5:1) */
+  --muted-foreground: oklch(0.46 0.02 260);
+
+  --primary: oklch(0.52 0.13 155);
+  --primary-foreground: oklch(0.985 0.005 160);
+
+  --secondary: oklch(0.925 0.006 260);
+  --secondary-foreground: oklch(0.25 0.02 260);
+  --accent: oklch(0.91 0.008 260);
+  --accent-foreground: oklch(0.25 0.02 260);
+
+  --destructive: oklch(0.55 0.2 25);
+  --destructive-foreground: oklch(0.985 0.005 90);
+
+  --success: oklch(0.5 0.12 155);
+  --warning: oklch(0.52 0.11 80);
+  --info: oklch(0.5 0.1 235);
+
+  --border: color-mix(in oklch, var(--foreground) 25%, transparent);
+  --input: color-mix(in oklch, var(--foreground) 50%, transparent);
+  --ring: var(--primary);
+
+  --chart-1: oklch(0.55 0.13 155);
+  --chart-2: oklch(0.52 0.1 235);
+  --chart-3: oklch(0.6 0.12 85);
+  --chart-4: oklch(0.55 0.14 335);
+  --chart-5: oklch(0.58 0.13 45);
+
+  --sidebar-background: oklch(0.955 0.005 260);
+  --sidebar-foreground: oklch(0.21 0.02 260);
+  --sidebar-accent: oklch(0.91 0.008 260);
+
+  --shadow-popover: 0 8px 24px color-mix(in oklch, var(--foreground) 18%, transparent);
+}
+
+/* §3.4 — respect reduced motion: zero every duration token so all
+   token-driven transitions/animations become instant. */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-theme='light'] {
+    --duration-quick: 0ms;
+    --duration-regular: 0ms;
+    --duration-slow: 0ms;
+    --duration-fade: 0ms;
+  }
+}

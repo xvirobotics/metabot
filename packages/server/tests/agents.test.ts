@@ -40,10 +40,12 @@ describe('/api/agents — routes + audit (token-auth era)', () => {
     const token = await issueMember(kit, 'alice-bot');
     const res = await call(kit.baseUrl, 'POST', '/api/agents', token, {
       url: 'http://10.0.0.1:9100',
+      description: 'Primary Feishu automation bot',
     });
     expect(res.status).toBe(201);
     expect(res.body.botName).toBe('alice-bot');
     expect(res.body.url).toBe('http://10.0.0.1:9100');
+    expect(res.body.description).toBe('Primary Feishu automation bot');
     expect(res.body.talkSecret).toBeUndefined();
     expect(res.body.visible).toBe(true);
     expect(res.body.registeredAt).toBe(res.body.lastSeenAt);
@@ -78,6 +80,21 @@ describe('/api/agents — routes + audit (token-auth era)', () => {
     expect(squat.body.error).toBe('name_squat');
   });
 
+  it('POST /api/agents lets a rotated credential reclaim a botName for the same ownerName', async () => {
+    kit = await startTestServer('agents-rotated-owner-token');
+    const oldToken = await issueMemberWithOwner(kit, 'old-bridge-cred', 'alice@example.com');
+    const newToken = await issueMemberWithOwner(kit, 'new-bridge-cred', 'alice@example.com');
+    await call(kit.baseUrl, 'POST', '/api/agents', oldToken, {
+      botName: 'waji_01', url: 'http://old',
+    });
+    const reclaimed = await call(kit.baseUrl, 'POST', '/api/agents', newToken, {
+      botName: 'waji_01', url: 'http://new',
+    });
+    expect(reclaimed.status).toBe(201);
+    expect(reclaimed.body.botName).toBe('waji_01');
+    expect(reclaimed.body.url).toBe('http://new');
+  });
+
   it('POST /api/agents → 400 if url missing', async () => {
     kit = await startTestServer('agents-no-url');
     const token = await issueMember(kit);
@@ -91,7 +108,7 @@ describe('/api/agents — routes + audit (token-auth era)', () => {
     const token = await issueMember(kit, 'bridge-cred');
     const res = await call(kit.baseUrl, 'POST', '/api/agents/bulk', token, {
       bots: [
-        { botName: 'feishu-alpha', url: 'http://a:9100' },
+        { botName: 'feishu-alpha', url: 'http://a:9100', description: 'Feishu alpha agent' },
         { botName: 'telegram-beta', url: 'http://b:9100', visible: false },
         { botName: 'bad-no-url' }, // missing url
       ],
@@ -105,8 +122,10 @@ describe('/api/agents — routes + audit (token-auth era)', () => {
     ]);
     // Verify with includeHidden (admin) — both registered bots present.
     const list = await call(kit.baseUrl, 'GET', '/api/agents?includeHidden=1', kit.adminToken);
-    const names = (list.body.agents as Array<{ botName: string }>).map((a) => a.botName).sort();
+    const rows = list.body.agents as Array<{ botName: string; description: string }>;
+    const names = rows.map((a) => a.botName).sort();
     expect(names).toEqual(['feishu-alpha', 'telegram-beta']);
+    expect(rows.find((a) => a.botName === 'feishu-alpha')?.description).toBe('Feishu alpha agent');
   });
 
   it('POST /api/agents/bulk → 400 when bots array missing', async () => {
@@ -189,6 +208,31 @@ describe('/api/agents — routes + audit (token-auth era)', () => {
     expect(names).toEqual(['alice-bot']);
     // No talkSecret in the response shape.
     expect((list.body.agents as Array<Record<string, unknown>>)[0].talkSecret).toBeUndefined();
+  });
+
+  it('GET /api/agents?includeStale=1 returns offline visible agents without exposing hidden agents', async () => {
+    kit = await startTestServer('agents-list-stale');
+    const aliceTok = await issueMemberWithOwner(kit, 'alice-cred', 'alice');
+    const bobTok = await issueMemberWithOwner(kit, 'bob-cred', 'bob');
+    await call(kit.baseUrl, 'POST', '/api/agents', aliceTok, {
+      botName: 'stale-public', url: 'http://public', visible: true,
+    });
+    await call(kit.baseUrl, 'POST', '/api/agents', aliceTok, {
+      botName: 'stale-hidden', url: 'http://hidden', visible: false,
+    });
+    const staleAt = new Date(Date.now() - 10 * 60_000).toISOString();
+    kit.handle.db.prepare('UPDATE agents SET last_seen_at = ? WHERE bot_name IN (?, ?)')
+      .run(staleAt, 'stale-public', 'stale-hidden');
+
+    const discovery = await call(kit.baseUrl, 'GET', '/api/agents', bobTok);
+    expect((discovery.body.agents as Array<{ botName: string }>).map((a) => a.botName))
+      .not.toContain('stale-public');
+
+    const registry = await call(kit.baseUrl, 'GET', '/api/agents?includeStale=1', bobTok);
+    expect(registry.status).toBe(200);
+    const names = (registry.body.agents as Array<{ botName: string }>).map((a) => a.botName);
+    expect(names).toContain('stale-public');
+    expect(names).not.toContain('stale-hidden');
   });
 
   it('GET /api/agents — owner sees own visible:false bot via a different-machine cred (same ownerName)', async () => {
@@ -336,16 +380,19 @@ describe('/api/agents — routes + audit (token-auth era)', () => {
     kit = await startTestServer('agents-list-host-derived');
     const tokenA = await issueMember(kit, 'alice-bot');
     const tokenB = await issueMember(kit, 'bob-bot');
-    await call(kit.baseUrl, 'POST', '/api/agents', tokenA, { url: 'http://172.31.32.2:9100' });
+    await call(kit.baseUrl, 'POST', '/api/agents', tokenA, { url: 'http://10.0.0.2:9100' });
     await call(kit.baseUrl, 'POST', '/api/agents', tokenB, { url: 'http://localhost:9100' });
     const list = await call(kit.baseUrl, 'GET', '/api/agents', tokenA);
     expect(list.status).toBe(200);
     const byName: Record<string, string> = {};
-    for (const a of list.body.agents as Array<{ botName: string; host: string }>) {
+    const byOwner: Record<string, string | undefined> = {};
+    for (const a of list.body.agents as Array<{ botName: string; host: string; ownerName?: string }>) {
       byName[a.botName] = a.host;
+      byOwner[a.botName] = a.ownerName;
     }
-    expect(byName['alice-bot']).toBe('172.31.32.2');
+    expect(byName['alice-bot']).toBe('10.0.0.2');
     expect(byName['bob-bot']).toBe('localhost');
+    expect(byOwner['alice-bot']).toBe('alice-bot-owner');
   });
 
   it('GET /api/agents falls back to raw url when hostname is unparseable (no 500)', async () => {

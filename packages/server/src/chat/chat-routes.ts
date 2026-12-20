@@ -2,8 +2,8 @@ import type * as http from 'node:http';
 import type { Credential } from '../auth/credentials.js';
 import type { AgentRecord, AgentStore } from '../agents/agent-store.js';
 import type { ChatStore } from './chat-store.js';
-import type { ChatEventHub } from './chat-events.js';
 import { ChatForbiddenError, ChatNotFoundError } from './chat-store.js';
+import type { ChatEventHub } from './chat-events.js';
 import type {
   ChatParticipantCandidate,
   ChatParticipantKind,
@@ -11,6 +11,7 @@ import type {
   ChatRunEvent,
   ChatRunEventKind,
 } from './chat-types.js';
+import type { BusEventHub } from '../bus/event-hub.js';
 
 export interface RouteResult {
   status: number;
@@ -20,7 +21,10 @@ export interface RouteResult {
 export interface ChatRouteDeps {
   chat: ChatStore;
   agents: AgentStore;
+  /** SSE fan-out for /api/chat/conversations/:id/stream (M4 web redesign §C). */
   events: ChatEventHub;
+  /** Wake bus-native Agent subscribers when Web Chat creates a queued run. */
+  busEvents?: Pick<BusEventHub, 'publish'>;
   deliverRun?: (run: {
     id: string;
     conversationId: string;
@@ -44,12 +48,13 @@ function err(status: number, error: string): RouteResult {
   return { status, body: { error } };
 }
 
-function userRef(cred: Credential): string {
-  return cred.ownerName || cred.botName;
+function requireWeb(cred: Credential): RouteResult | null {
+  if (cred.authSource !== 'web') return err(403, 'web_identity_required');
+  return null;
 }
 
-function asStringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+function userRef(cred: Credential): string {
+  return cred.ownerName || cred.botName;
 }
 
 function asObject(value: unknown): Record<string, unknown> {
@@ -140,11 +145,19 @@ function parseEventKind(value: unknown): ChatRunEventKind | null {
   return null;
 }
 
-export function listConversations(deps: ChatRouteDeps, cred: Credential): RouteResult {
-  return { status: 200, body: { conversations: deps.chat.listConversationsForUser(userRef(cred)) } };
+export function listConversations(deps: ChatRouteDeps, query: URLSearchParams, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
+  // M4 web redesign §B: archived rooms are excluded by default; `?archived=1`
+  // includes them with actives, `?archived=only` lists only archived rooms.
+  const archivedParam = query.get('archived');
+  const archived = archivedParam === 'only' ? 'only' : archivedParam === '1' ? 'include' : 'exclude';
+  return { status: 200, body: { conversations: deps.chat.listConversationsForUser(userRef(cred), { archived }) } };
 }
 
 export function createConversation(deps: ChatRouteDeps, body: Record<string, unknown>, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   const kind = body.kind === 'dm' ? 'dm' : 'group';
   const participants = parseParticipants(body);
   const agentRefs = participants.filter((p) => p.kind === 'agent').map((p) => p.ref);
@@ -163,6 +176,8 @@ export function createConversation(deps: ChatRouteDeps, body: Record<string, unk
 }
 
 export function findOrCreateAgentDm(deps: ChatRouteDeps, body: Record<string, unknown>, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   const botName = typeof body.botName === 'string' ? body.botName.trim() : '';
   if (!botName) return err(400, 'bot_name_required');
   const agent = visibleAgent(deps.agents, botName, cred);
@@ -178,6 +193,8 @@ export function findOrCreateAgentDm(deps: ChatRouteDeps, body: Record<string, un
 }
 
 export function findOrCreateUserDm(deps: ChatRouteDeps, body: Record<string, unknown>, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   const rawRef =
     typeof body.userRef === 'string' ? body.userRef.trim() : typeof body.email === 'string' ? body.email.trim() : '';
   const otherUserRef = rawRef.toLowerCase();
@@ -195,6 +212,8 @@ export function findOrCreateUserDm(deps: ChatRouteDeps, body: Record<string, unk
 }
 
 export function searchParticipants(deps: ChatRouteDeps, query: URLSearchParams, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   const q = (query.get('q') || '').trim();
   if (!q) return { status: 200, body: { participants: [] } };
   const qLower = q.toLowerCase();
@@ -222,20 +241,89 @@ export function searchParticipants(deps: ChatRouteDeps, query: URLSearchParams, 
 }
 
 export function getConversation(deps: ChatRouteDeps, id: string, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   return withChatErrors(() => ({
     status: 200,
     body: deps.chat.getConversationForUser(id, userRef(cred)),
   }));
 }
 
-export function listParticipants(deps: ChatRouteDeps, id: string, cred: Credential): RouteResult {
+/**
+ * PATCH /api/chat/conversations/:id — rename (M4 §B). Any participant may
+ * rename; returns the updated conversation summary.
+ */
+export function renameConversation(
+  deps: ChatRouteDeps,
+  id: string,
+  body: Record<string, unknown>,
+  cred: Credential,
+): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
+  const title = typeof body.title === 'string' ? body.title : '';
   return withChatErrors(() => ({
     status: 200,
-    body: { participants: deps.chat.listParticipants(id, userRef(cred)) },
+    body: deps.chat.renameConversation(id, userRef(cred), title),
   }));
 }
 
-/** Open a participant-scoped SSE stream for live conversation updates. */
+/**
+ * POST /api/chat/conversations/:id/archive — archive / un-archive (M4 §B).
+ * Any participant may toggle; returns the updated conversation summary.
+ */
+export function archiveConversation(
+  deps: ChatRouteDeps,
+  id: string,
+  body: Record<string, unknown>,
+  cred: Credential,
+): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
+  if (typeof body.archived !== 'boolean') return err(400, 'archived_required');
+  const archived = body.archived;
+  return withChatErrors(() => ({
+    status: 200,
+    body: deps.chat.setConversationArchived(id, userRef(cred), archived),
+  }));
+}
+
+/**
+ * DELETE /api/chat/conversations/:id — creator-only hard delete with FK
+ * cascade (M4 §B).
+ */
+export function deleteConversation(deps: ChatRouteDeps, id: string, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
+  return withChatErrors(() => {
+    deps.chat.deleteConversation(id, userRef(cred));
+    return { status: 200, body: { deleted: true, id } };
+  });
+}
+
+/**
+ * DELETE /api/chat/conversations/:id/participants/:ref — creator removes
+ * anyone, others may only remove themselves, creator is never removable
+ * (M4 §B). The :ref segment is an agent bot name or a URL-encoded email;
+ * emails always contain '@', bot names never do.
+ */
+export function removeParticipant(deps: ChatRouteDeps, id: string, ref: string, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
+  const trimmed = (ref || '').trim();
+  if (!trimmed) return err(400, 'participant_required');
+  const kind: ChatParticipantKind = trimmed.includes('@') ? 'user' : 'agent';
+  return withChatErrors(() => ({
+    status: 200,
+    body: { removed: true, participant: deps.chat.removeParticipant(id, userRef(cred), { kind, ref: trimmed }) },
+  }));
+}
+
+/**
+ * GET /api/chat/conversations/:id/stream — SSE live stream (M4 §C). On
+ * success the response is handed to the ChatEventHub and this returns null;
+ * on any pre-stream failure it returns the RouteResult to render as JSON.
+ */
 export function streamConversation(
   deps: ChatRouteDeps,
   id: string,
@@ -243,6 +331,8 @@ export function streamConversation(
   res: http.ServerResponse,
   cred: Credential,
 ): RouteResult | null {
+  const web = requireWeb(cred);
+  if (web) return web;
   try {
     deps.chat.getConversationForUser(id, userRef(cred));
   } catch (e) {
@@ -254,12 +344,23 @@ export function streamConversation(
   return null;
 }
 
+export function listParticipants(deps: ChatRouteDeps, id: string, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
+  return withChatErrors(() => ({
+    status: 200,
+    body: { participants: deps.chat.listParticipants(id, userRef(cred)) },
+  }));
+}
+
 export function addParticipant(
   deps: ChatRouteDeps,
   id: string,
   body: Record<string, unknown>,
   cred: Credential,
 ): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   const kind = body.kind === 'agent' ? 'agent' : body.kind === 'user' ? 'user' : null;
   const rawRef = typeof body.ref === 'string' ? body.ref.trim() : '';
   const ref = kind === 'user' ? rawRef.toLowerCase() : rawRef;
@@ -276,6 +377,8 @@ export function addParticipant(
 }
 
 export function listMessages(deps: ChatRouteDeps, id: string, query: URLSearchParams, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   const limitRaw = query.get('limit');
   const limit = limitRaw ? Number.parseInt(limitRaw, 10) : undefined;
   const before = query.get('before') || undefined;
@@ -291,6 +394,8 @@ export function postMessage(
   body: Record<string, unknown>,
   cred: Credential,
 ): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   const content = typeof body.content === 'string' ? body.content : '';
   const engine = parseEngine(body.engine);
   const model = typeof body.model === 'string' ? body.model.trim() : undefined;
@@ -333,6 +438,15 @@ function postMessageUnchecked(
     }),
   );
   for (const run of runs) {
+    deps.busEvents?.publish({
+      type: 'run.available',
+      roomId: id,
+      agentRef: run.targetAgentRef,
+      messageId: message.id,
+      runId: run.id,
+      correlationId: run.id,
+      payload: { targetAgentRef: run.targetAgentRef, source: 'web-chat' },
+    });
     deps.deliverRun?.({
       id: run.id,
       conversationId: id,
@@ -371,6 +485,8 @@ export function markRead(
   body: Record<string, unknown>,
   cred: Credential,
 ): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   const messageId = body.messageId === null ? null : typeof body.messageId === 'string' ? body.messageId : null;
   return withChatErrors(() => ({
     status: 200,
@@ -379,6 +495,8 @@ export function markRead(
 }
 
 export function listRuns(deps: ChatRouteDeps, id: string, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   return withChatErrors(() => ({
     status: 200,
     body: { runs: deps.chat.listRuns(id, userRef(cred)) },
@@ -386,6 +504,8 @@ export function listRuns(deps: ChatRouteDeps, id: string, cred: Credential): Rou
 }
 
 export function listRunEvents(deps: ChatRouteDeps, runId: string, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   return withChatErrors(() => ({
     status: 200,
     body: { events: deps.chat.listRunEventsForUser(runId, userRef(cred)) },
@@ -421,16 +541,30 @@ export function cancelRun(deps: ChatRouteDeps, runId: string, cred: Credential):
     if (run.status === 'completed' || run.status === 'failed' || run.status === 'canceled') {
       return { status: 200, body: { runId, status: run.status, queued: false } };
     }
+    const canceled = deps.chat.cancelRun(runId);
+    deps.busEvents?.publish({
+      type: 'run.canceled',
+      roomId: canceled.conversationId,
+      agentRef: canceled.targetAgentRef,
+      messageId: canceled.triggerMessageId,
+      runId: canceled.id,
+      correlationId: canceled.id,
+      payload: { cancelRequestedAt: canceled.cancelRequestedAt, source: 'web-chat' },
+    });
+    // Keep the legacy relay path alive for non-Bus Bridge deployments. Bus
+    // subscribers stop immediately from the run.canceled event above.
     deps.deliverControl?.({
       runId,
       targetAgentRef: run.targetAgentRef,
       action: 'cancel',
     });
-    return { status: 202, body: { runId, status: 'cancel_queued', queued: true } };
+    return { status: 200, body: { runId, status: canceled.status, queued: false } };
   });
 }
 
 export function listFiles(deps: ChatRouteDeps, id: string, cred: Credential): RouteResult {
+  const web = requireWeb(cred);
+  if (web) return web;
   return withChatErrors(() => ({
     status: 200,
     body: { files: deps.chat.listFiles(id, userRef(cred)) },

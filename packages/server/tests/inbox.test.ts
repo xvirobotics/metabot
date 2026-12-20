@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { call, startTestServer, type ServerKit } from './helpers.js';
+import { call, rawRequest, startTestServer, type ServerKit } from './helpers.js';
 
 let kit: ServerKit | undefined;
 
@@ -257,6 +257,105 @@ describe('/api/inbox/* — central inbox for CLI agents', () => {
       });
       const res = await call(kit!.baseUrl, 'DELETE', '/api/inbox/recv-bot', ownerToken);
       expect(res.body.removed).toBe(2);
+    });
+  });
+
+  describe('legacy usage telemetry', () => {
+    beforeEach(async () => { kit = await startTestServer('inbox-legacy-usage'); });
+
+    it('records aggregate-only inbox usage without exposing message or identity details', async () => {
+      const ownerToken = await issueMember(kit!, 'recv-bot', 'recv-human');
+      await registerInboxOnlyAgent(kit!, ownerToken, 'recv-bot');
+      const senderToken = await issueMember(kit!, 'send-bot', 'send-human');
+
+      await call(kit!.baseUrl, 'POST', '/api/inbox/recv-bot', senderToken, {
+        chatId: 'secret-chat-id',
+        content: 'secret inbox prompt',
+      });
+      await call(kit!.baseUrl, 'GET', '/api/inbox/recv-bot?chatId=secret-chat-id', ownerToken);
+      await call(kit!.baseUrl, 'POST', '/api/inbox/recv-bot/poll', ownerToken, {
+        chatId: 'secret-chat-id',
+        wait: 0,
+      });
+      await call(kit!.baseUrl, 'POST', '/api/inbox/recv-bot/poll', ownerToken, {
+        chatId: 'secret-chat-id',
+        wait: 0,
+      });
+      await call(kit!.baseUrl, 'DELETE', '/api/inbox/recv-bot?chatId=secret-chat-id', ownerToken);
+
+      const denied = await call(kit!.baseUrl, 'GET', '/api/bus/legacy-usage/summary?days=7', ownerToken);
+      expect(denied.status).toBe(403);
+      expect(denied.body.error).toBe('admin_required');
+
+      const summary = await call(kit!.baseUrl, 'GET', '/api/bus/legacy-usage/summary?days=7', kit!.adminToken);
+      expect(summary.status).toBe(200);
+      expect(summary.body).toMatchObject({
+        days: 7,
+        totals: {
+          inbox_enqueue: 1,
+          inbox_peek: 1,
+          inbox_poll_hit: 1,
+          inbox_poll_empty: 1,
+          inbox_clear: 1,
+        },
+        privacy: {
+          aggregateOnly: true,
+          noPromptBody: true,
+          noToken: true,
+          noCredentialId: true,
+          noAgentIdentity: true,
+          noChatId: true,
+        },
+      });
+      const serialized = JSON.stringify(summary.body);
+      expect(serialized).not.toContain('secret inbox prompt');
+      expect(serialized).not.toContain('secret-chat-id');
+      expect(serialized).not.toContain('recv-bot');
+      expect(serialized).not.toContain('send-bot');
+      expect(serialized).not.toContain('send-human');
+    });
+
+    it('allows only admin callers to mark legacy usage as smoke', async () => {
+      const ownerToken = await issueMember(kit!, 'recv-bot', 'recv-human');
+      await registerInboxOnlyAgent(kit!, ownerToken, 'recv-bot');
+      const senderToken = await issueMember(kit!, 'send-bot', 'send-human');
+
+      const memberMarkedSmoke = await rawRequest(
+        kit!.port,
+        'POST',
+        '/api/inbox/recv-bot',
+        {
+          Authorization: `Bearer ${senderToken}`,
+          'Content-Type': 'application/json',
+          'X-Metabot-Legacy-Usage-Category': 'smoke',
+        },
+        JSON.stringify({ chatId: 'secret-chat-id', content: 'secret member smoke attempt' }),
+      );
+      expect(memberMarkedSmoke.status).toBe(201);
+
+      const adminMarkedSmoke = await rawRequest(
+        kit!.port,
+        'POST',
+        '/api/inbox/recv-bot',
+        {
+          Authorization: `Bearer ${kit!.adminToken}`,
+          'Content-Type': 'application/json',
+          'X-Metabot-Legacy-Usage-Category': 'smoke',
+        },
+        JSON.stringify({ chatId: 'secret-chat-id', content: 'secret admin smoke probe' }),
+      );
+      expect(adminMarkedSmoke.status).toBe(201);
+
+      const summary = await call(kit!.baseUrl, 'GET', '/api/bus/legacy-usage/summary?days=7', kit!.adminToken);
+      expect(summary.status).toBe(200);
+      expect(summary.body.totals.inbox_enqueue).toBe(2);
+      expect(summary.body.byCategory.user.inbox_enqueue).toBe(1);
+      expect(summary.body.byCategory.smoke.inbox_enqueue).toBe(1);
+      const serialized = JSON.stringify(summary.body);
+      expect(serialized).not.toContain('secret member smoke attempt');
+      expect(serialized).not.toContain('secret admin smoke probe');
+      expect(serialized).not.toContain('secret-chat-id');
+      expect(serialized).not.toContain('recv-bot');
     });
   });
 });

@@ -1,0 +1,153 @@
+/* NewChatDialog — form rows inside the shared Dialog shell. */
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.modeSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--muted);
+  border-radius: var(--radius-md);
+}
+
+.modeButton {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
+  color: var(--muted-foreground);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.modeActive {
+  color: var(--foreground);
+  background: var(--popover);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.label {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+}
+
+.input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.pickerGrid {
+  display: grid;
+  gap: var(--space-1);
+  max-height: calc(var(--space-12) * 2);
+  overflow-y: auto;
+}
+
+.agentOption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .agentOption:hover {
+    background: var(--accent);
+  }
+}
+
+.agentOptionSelected {
+  border-color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 12%, var(--background));
+}
+
+.agentName {
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+.agentHost {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.suggestionChip {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--foreground);
+  background: var(--muted);
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .suggestionChip:hover {
+    background: var(--accent);
+  }
+}
+
+.error {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--destructive);
+  border-radius: var(--radius-md);
+}
+
+.errorWhat {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--foreground);
+}
+
+.errorHow {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}

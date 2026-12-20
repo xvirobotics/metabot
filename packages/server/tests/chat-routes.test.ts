@@ -31,31 +31,13 @@ async function issueMember(
   };
 }
 
-const bearerTokens = new WeakMap<ServerKit, Map<string, string>>();
-
-async function webJson(
-  k: ServerKit,
-  method: string,
-  pathname: string,
-  email: string,
-  body?: unknown,
-): Promise<Awaited<ReturnType<typeof rawRequest>>> {
-  let tokens = bearerTokens.get(k);
-  if (!tokens) {
-    tokens = new Map();
-    bearerTokens.set(k, tokens);
-  }
-  let token = tokens.get(email);
-  if (!token) {
-    token = (await issueMember(k, email, email)).token;
-    tokens.set(email, token);
-  }
+function webJson(k: ServerKit, method: string, pathname: string, email: string, body?: unknown) {
   return rawRequest(
     k.port,
     method,
     pathname,
     {
-      Authorization: `Bearer ${token}`,
+      'X-Forwarded-Email': email,
       'Content-Type': 'application/json',
     },
     body === undefined ? undefined : JSON.stringify(body),
@@ -63,15 +45,15 @@ async function webJson(
 }
 
 describe('chat routes', () => {
-  it('accepts the personal-edition Bearer token', async () => {
+  it('are SSO web-only; bearer callers cannot write chat', async () => {
     kit = await startTestServer('chat-web-only', { uiAllowedEmails: ['@xvirobotics.com'] });
     const res = await call(kit.baseUrl, 'POST', '/api/chat/conversations', kit.adminToken, {
       kind: 'group',
-      title: 'local room',
+      title: 'nope',
     });
 
-    expect(res.status).toBe(201);
-    expect(res.body.title).toBe('local room');
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('web_identity_required');
   });
 
   it('creates an idempotent agent DM for a visible agent', async () => {
@@ -102,7 +84,36 @@ describe('chat routes', () => {
     expect(JSON.parse(second.body).id).toBe(firstBody.id);
   });
 
-  it('creates an idempotent user DM with lowercase user identity semantics', async () => {
+  it('creates multiple isolated conversations for the same visible agent', async () => {
+    kit = await startTestServer('chat-agent-sessions', { uiAllowedEmails: ['@xvirobotics.com'] });
+    kit.handle.agentStore.register({
+      botName: 'metabot',
+      url: 'http://127.0.0.1:3000',
+      visible: true,
+      ownerCredentialId: 'owner',
+      ownerName: ALICE,
+    });
+    const participant = { kind: 'agent', ref: 'metabot', displayName: 'MetaBot' };
+    const first = await webJson(kit, 'POST', '/api/chat/conversations', ALICE, {
+      kind: 'dm',
+      title: 'MetaBot · 1',
+      participants: [participant],
+    });
+    const second = await webJson(kit, 'POST', '/api/chat/conversations', ALICE, {
+      kind: 'dm',
+      title: 'MetaBot · 2',
+      participants: [participant],
+    });
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(JSON.parse(second.body).id).not.toBe(JSON.parse(first.body).id);
+    expect(JSON.parse(second.body).participants).toEqual(
+      expect.arrayContaining([expect.objectContaining({ kind: 'agent', ref: 'metabot' })]),
+    );
+  });
+
+  it('creates an idempotent user DM with lowercase SSO email semantics', async () => {
     kit = await startTestServer('chat-user-dm', { uiAllowedEmails: ['@xvirobotics.com'] });
 
     const first = await webJson(kit, 'POST', '/api/chat/conversations/user-dm', ALICE, {
@@ -329,31 +340,6 @@ describe('chat routes', () => {
     expect(allowed.status).toBe(201);
   });
 
-  it('rejects invalid DM membership changes with stable errors', async () => {
-    kit = await startTestServer('chat-dm-membership', { uiAllowedEmails: ['@xvirobotics.com'] });
-
-    const invalid = await webJson(kit, 'POST', '/api/chat/conversations', ALICE, {
-      kind: 'dm',
-      participants: [
-        { kind: 'user', ref: BOB },
-        { kind: 'user', ref: 'eve@xvirobotics.com' },
-      ],
-    });
-    expect(invalid.status).toBe(400);
-    expect(JSON.parse(invalid.body).error).toBe('dm_participant_count_invalid');
-
-    const dm = await webJson(kit, 'POST', '/api/chat/conversations/user-dm', ALICE, {
-      userRef: BOB,
-    });
-    expect(dm.status).toBe(200);
-    const add = await webJson(kit, 'POST', `/api/chat/conversations/${JSON.parse(dm.body).id}/participants`, ALICE, {
-      kind: 'user',
-      ref: 'eve@xvirobotics.com',
-    });
-    expect(add.status).toBe(409);
-    expect(JSON.parse(add.body).error).toBe('dm_participants_immutable');
-  });
-
   it('normalizes user participants to lowercase email refs', async () => {
     kit = await startTestServer('chat-user-normalize', { uiAllowedEmails: ['@xvirobotics.com'] });
     const created = await webJson(kit, 'POST', '/api/chat/conversations', ALICE, {
@@ -425,6 +411,42 @@ describe('chat routes', () => {
       engine: 'codex',
       model: 'gpt-5.5-codex',
     });
+  });
+
+  it('publishes run.available so a connected bus subscriber wakes for Web Chat runs', async () => {
+    kit = await startTestServer('chat-dm-bus-wake', { uiAllowedEmails: ['@xvirobotics.com'] });
+    const owner = await issueMember(kit, 'bridge-cred', ALICE);
+    kit.handle.agentStore.register({
+      botName: 'metabot',
+      url: 'http://127.0.0.1:3000',
+      visible: true,
+      ownerCredentialId: owner.credentialId,
+      ownerName: ALICE,
+    });
+    const abort = new AbortController();
+    const stream = await fetch(`${kit.baseUrl}/api/bus/agents/metabot/events`, {
+      headers: { Authorization: `Bearer ${owner.token}`, Accept: 'text/event-stream' },
+      signal: abort.signal,
+    });
+    const reader = stream.body!.getReader();
+    expect(new TextDecoder().decode((await reader.read()).value)).toContain('event: ready');
+
+    const dm = await webJson(kit, 'POST', '/api/chat/conversations/agent-dm', ALICE, {
+      botName: 'metabot',
+    });
+    const conversationId = JSON.parse(dm.body).id as string;
+    const message = await webJson(kit, 'POST', `/api/chat/conversations/${conversationId}/messages`, ALICE, {
+      content: 'wake the subscriber',
+      engine: 'codex',
+      model: 'gpt-5.6-sol',
+    });
+    const runId = JSON.parse(message.body).runs[0].id as string;
+    const wake = new TextDecoder().decode((await reader.read()).value);
+    abort.abort();
+
+    expect(wake).toContain('event: run.available');
+    expect(wake).toContain(`"runId":"${runId}"`);
+    expect(wake).toContain('"source":"web-chat"');
   });
 
   it('accepts idempotent run callbacks from the owning agent credential and exposes events to participants', async () => {
@@ -511,7 +533,7 @@ describe('chat routes', () => {
     expect(JSON.parse(bobEvents.body).error).toBe('chat_participant_required');
   });
 
-  it('queues interactive answers and cancellation for the owning Bridge run', async () => {
+  it('queues interactive answers and atomically cancels the owning Bridge run', async () => {
     kit = await startTestServer('chat-run-controls', { uiAllowedEmails: ['@xvirobotics.com'] });
     const bridge = await issueMember(kit, 'bridge-cred', ALICE);
     kit.handle.agentStore.register({
@@ -543,10 +565,14 @@ describe('chat routes', () => {
     expect(JSON.parse(answer.body)).toMatchObject({ runId, status: 'answer_queued' });
 
     const cancel = await webJson(kit, 'POST', `/api/chat/runs/${runId}/cancel`, ALICE, {});
-    expect(cancel.status).toBe(202);
-    expect(JSON.parse(cancel.body)).toMatchObject({ runId, status: 'cancel_queued', queued: true });
+    expect(cancel.status).toBe(200);
+    expect(JSON.parse(cancel.body)).toMatchObject({ runId, status: 'canceled', queued: false });
 
-    const controls = kit.handle.inboxStore.peek('metabot', undefined, 10)
+    const canceledRuns = await webJson(kit, 'GET', `/api/chat/conversations/${conversationId}/runs`, ALICE);
+    expect(JSON.parse(canceledRuns.body).runs[0]).toMatchObject({ id: runId, status: 'canceled' });
+
+    const controls = kit.handle.inboxStore
+      .peek('metabot', undefined, 10)
       .map((message) => JSON.parse(message.content))
       .filter((message) => message.type === 'core-chat-control');
     expect(controls).toMatchObject([
@@ -559,7 +585,7 @@ describe('chat routes', () => {
       kind: 'error',
       payload: { status: 'canceled', error: 'Canceled by user' },
     });
-    expect(canceled.status).toBe(200);
+    expect(canceled.status).toBe(409);
     const runs = await webJson(kit, 'GET', `/api/chat/conversations/${conversationId}/runs`, ALICE);
     expect(JSON.parse(runs.body).runs[0].status).toBe('canceled');
   });

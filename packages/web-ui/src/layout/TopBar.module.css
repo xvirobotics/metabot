@@ -1,0 +1,138 @@
+/* TopBar — one quiet row: palette trigger, breadcrumb, theme, identity. */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: calc(var(--space-8) + var(--space-1));
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+  flex: none;
+}
+
+.hamburger {
+  display: none; /* drawer layout only — see AppShell breakpoints */
+}
+
+/* ⌘K trigger: a fake input — click or `/` opens the real palette. */
+.paletteTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  cursor: pointer;
+  min-width: calc(var(--space-12) * 2);
+  max-width: calc(var(--space-12) * 3);
+  transition:
+    border-color var(--duration-quick) ease,
+    background-color var(--duration-quick) ease;
+}
+
+.palettePlaceholder {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .paletteTrigger:hover {
+    background: var(--accent);
+    border-color: var(--input);
+  }
+}
+
+.right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.avatarButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: transparent;
+  border: none;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  overflow: hidden;
+}
+
+.avatarName {
+  max-width: calc(var(--space-12) * 2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  line-height: var(--leading-sm);
+}
+
+.identityName {
+  color: var(--foreground);
+  font-size: var(--text-base);
+}
+
+.identityMeta {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+@media (hover: hover) {
+  .avatarButton:hover .avatar {
+    border-color: var(--input);
+  }
+}
+
+/* AppShell breakpoint contract lives in AppShell.module.css — these two
+   queries reuse the same shell-breakpoint values, nowhere else. */
+@media (max-width: 1024px) {
+  .hamburger {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .paletteTrigger {
+    min-width: 0;
+  }
+  .palettePlaceholder {
+    display: none;
+  }
+  .avatarName {
+    display: none;
+  }
+}

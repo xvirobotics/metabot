@@ -1,0 +1,85 @@
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.entry {
+  padding: var(--space-3) var(--space-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* Retracted entries stay readable but visibly superseded — token colors +
+   line-through on the items (not hue alone, §3.1). */
+.entry[data-retracted] {
+  opacity: 0.66;
+}
+
+.entry[data-retracted] .itemText {
+  text-decoration: line-through;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.who {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.date {
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+}
+
+.author {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.items {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.item {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+}
+
+.n {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.itemText {
+  min-width: 0;
+}
+
+.docid {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,109 @@
+/* ParticipantsMenu — rows + add form inside the shared Dialog shell. */
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  max-height: calc(var(--space-12) * 2);
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.rowName {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-base);
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.addBox {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.modeSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--muted);
+  border-radius: var(--radius-md);
+}
+
+.modeButton {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.modeActive {
+  color: var(--foreground);
+  background: var(--popover);
+}
+
+.addRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+}
+
+.input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.suggestionChip {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--foreground);
+  background: var(--muted);
+  border: 0;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .suggestionChip:hover {
+    background: var(--accent);
+  }
+}

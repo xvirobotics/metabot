@@ -1,0 +1,94 @@
+/* HtmlDocFrame chrome — toolbar + fullscreen overlay around the sandboxed
+   HTML iframe. Migrated from global.css (.doc-iframe*) during the legacy
+   sheet cleanup; consumes tokens.css only. */
+
+.iframe {
+  /* Stored HTML docs are authored against a light page, so the frame surface
+     stays near-white in BOTH themes (was --doc-iframe-bg in global.css). */
+  --doc-iframe-bg: #fafaf6;
+
+  width: 100%;
+  min-height: 65vh;
+  border: 1px solid var(--input);
+  background: var(--doc-iframe-bg);
+  border-radius: 0;
+}
+
+.wrap {
+  position: relative;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.btn {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  background: var(--muted);
+  border: 1px solid var(--input);
+  color: var(--muted-foreground);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  transition:
+    color var(--duration-quick) ease,
+    border-color var(--duration-quick) ease;
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+  }
+}
+
+.icon {
+  font-size: var(--text-base);
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* Fullscreen overlay — covers the viewport, iframe returns to natural
+   document height. z-index 70 sits above every app layer (toast = 60). */
+.wrap.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--background);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 0;
+}
+
+.wrap.fullscreen .toolbar {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  justify-content: space-between;
+  align-items: center;
+}
+
+.fsTitle {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.wrap.fullscreen .iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+}

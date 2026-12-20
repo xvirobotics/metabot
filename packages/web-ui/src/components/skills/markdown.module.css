@@ -1,0 +1,105 @@
+/* ============================================================
+   markdown.module.css — token-only markdown body for SKILL.md
+   (replaces the legacy `.md` global class; §9: no px literals,
+   type strictly from the 7-step scale).
+   ============================================================ */
+
+.md {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-reader);
+  color: var(--foreground);
+  overflow-wrap: break-word;
+}
+
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  font-weight: 600;
+  color: var(--foreground);
+  margin: var(--space-5) 0 var(--space-2);
+}
+
+.md h1:first-child,
+.md h2:first-child,
+.md h3:first-child,
+.md h4:first-child,
+.md p:first-child {
+  margin-top: 0;
+}
+
+.md h1 { font-size: var(--text-xl); line-height: var(--leading-xl); }
+.md h2 { font-size: var(--text-lg); line-height: var(--leading-lg); }
+.md h3 { font-size: var(--text-md); line-height: var(--leading-md); }
+.md h4 { font-size: var(--text-base); line-height: var(--leading-base); }
+
+.md p,
+.md ul,
+.md ol,
+.md blockquote,
+.md pre,
+.md table {
+  margin: var(--space-3) 0;
+}
+
+.md ul,
+.md ol {
+  padding-left: var(--space-5);
+}
+
+.md a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.md code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  background: var(--muted);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+}
+
+.md pre {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+}
+
+.md pre code {
+  background: transparent;
+  padding: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-mono);
+}
+
+.md blockquote {
+  border-left: 2px solid var(--input);
+  padding-left: var(--space-3);
+  color: var(--muted-foreground);
+}
+
+.md table {
+  border-collapse: collapse;
+}
+
+.md th,
+.md td {
+  border: 1px solid var(--border);
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}
+
+.md hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: var(--space-5) 0;
+}
+
+.md img {
+  max-width: 100%;
+}

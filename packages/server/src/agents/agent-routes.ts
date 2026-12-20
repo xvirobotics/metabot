@@ -189,7 +189,7 @@ export function heartbeat(store: AgentStore, body: Record<string, unknown>, cred
 }
 
 // Derive the host the agent advertises itself on. The web UI groups agents
-// by this value, so callers see "all bots on 172.31.32.2" vs "all bots on
+// by this value, so callers see "all bots on host-a" vs "all bots on
 // localhost" rather than a flat list. Falls back to the raw url string when
 // parsing throws (malformed URL stored against expectation) so the list call
 // never 500s on a single bad row.

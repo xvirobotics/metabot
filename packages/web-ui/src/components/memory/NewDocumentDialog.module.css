@@ -1,0 +1,43 @@
+/* NewDocumentDialog — form fields (ui/ ships no Input/Select yet, so the
+   fields are styled here from tokens). */
+
+.label {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.label:first-child {
+  margin-top: 0;
+}
+
+.optional {
+  font-size: var(--text-xs);
+}
+
+.input {
+  width: 100%;
+  height: var(--space-6);
+  padding-inline: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+}
+
+.input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.select {
+  appearance: auto; /* native select chrome stays theme-aware */
+}
+
+.error {
+  margin: var(--space-2) 0 0;
+  color: var(--destructive);
+  font-size: var(--text-sm);
+}

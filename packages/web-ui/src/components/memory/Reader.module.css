@@ -1,0 +1,70 @@
+/* Reader — centered reading column + optional TOC rail. */
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.gridWithToc {
+  grid-template-columns: minmax(0, 1fr) calc(var(--space-8) * 4); /* 192px TOC rail */
+}
+
+.article {
+  min-width: 0;
+}
+
+.head {
+  max-width: calc(var(--space-8) * 14 + var(--space-2)); /* aligned with the 680px body */
+  margin: 0 auto var(--space-5);
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-xl);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.author {
+  font-weight: 500;
+  color: var(--foreground);
+  font-size: var(--text-base);
+}
+
+.stamp {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.frameWrap {
+  /* HTML reports use the full width — charts/tables need the room. */
+  margin-inline: calc(var(--space-5) * -1);
+}
+
+@media (max-width: 1024px) {
+  .gridWithToc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .frameWrap {
+    margin-inline: 0;
+  }
+}

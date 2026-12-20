@@ -2,6 +2,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import pino from 'pino';
 import { startServer } from './server.js';
+import { installShutdownHandlers } from './shutdown.js';
 
 function makeLogger() {
   const level = process.env.LOG_LEVEL || 'info';
@@ -44,19 +45,7 @@ async function main() {
     logger,
   });
 
-  const shutdown = async (signal: string) => {
-    logger.info({ signal }, 'shutting down');
-    try {
-      await handle.close();
-      process.exit(0);
-    } catch (err) {
-      logger.error({ err }, 'shutdown error');
-      process.exit(1);
-    }
-  };
-
-  process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  installShutdownHandlers(handle, logger);
 }
 
 main().catch((err) => {

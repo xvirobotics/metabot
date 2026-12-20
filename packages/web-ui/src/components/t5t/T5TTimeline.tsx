@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import type { T5TEntry } from '../../lib/api';
+import { Badge } from '../../ui';
+import styles from './T5TTimeline.module.css';
 
 // metabot-core entries carry only `retracts` (the entryId this one supersedes).
 // There is no inverse `retracted_by`, so derive the retracted set: an entry is
@@ -13,44 +15,36 @@ export function T5TTimeline({ entries }: { entries: T5TEntry[] }) {
     return map;
   }, [entries]);
 
-  if (entries.length === 0) {
-    return <div className="t5t-card muted">尚无 T5T 记录</div>;
-  }
+  if (entries.length === 0) return null;
   return (
-    <ol className="t5t-timeline">
+    <ol className={styles.timeline}>
       {entries.map((e) => {
         const supersededBy = retractedBy.get(e.entryId);
         const retracted = Boolean(supersededBy);
         return (
           <li
             key={e.docId || e.entryId}
-            className={`t5t-entry${retracted ? ' done' : ''}`}
-            style={retracted ? { opacity: 0.6 } : undefined}
+            className={styles.entry}
+            data-retracted={retracted ? '' : undefined}
             aria-label={`T5T ${e.date} ${e.author}`}
           >
-            <div className="head">
-              <span className="who">
-                <span className="date">{e.date}</span>
-                {e.author}
+            <div className={styles.head}>
+              <span className={styles.who}>
+                <span className={`${styles.date} ds-mono`}>{e.date}</span>
+                <span className={styles.author}>{e.author}</span>
               </span>
-              {retracted && (
-                <span className="t5t-pill killed">已撤回 → {supersededBy}</span>
-              )}
-              {e.retracts && (
-                <span className="t5t-pill yellow">撤回 ← {e.retracts}</span>
-              )}
+              {retracted && <Badge tone="default">retracted → {supersededBy}</Badge>}
+              {e.retracts && <Badge tone="warning">retracts ← {e.retracts}</Badge>}
             </div>
-            <ol>
+            <ol className={styles.items}>
               {e.items.map((it, i) => (
-                <li key={i}>
-                  <span className="n">{i + 1}.</span>
-                  <span style={retracted ? { textDecoration: 'line-through' } : undefined}>
-                    {it}
-                  </span>
+                <li key={i} className={styles.item}>
+                  <span className={`${styles.n} ds-mono`}>{i + 1}.</span>
+                  <span className={styles.itemText}>{it}</span>
                 </li>
               ))}
             </ol>
-            <div className="docid">{e.entryId}</div>
+            <div className={`${styles.docid} ds-mono`}>{e.entryId}</div>
           </li>
         );
       })}

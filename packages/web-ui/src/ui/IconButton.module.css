@@ -1,0 +1,47 @@
+.iconButton {
+  font-family: var(--font-sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  color: var(--foreground);
+  background: transparent;
+  transition:
+    background-color var(--duration-quick) ease,
+    border-color var(--duration-quick) ease,
+    color var(--duration-quick) ease,
+    opacity var(--duration-quick) ease;
+}
+
+.iconButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.iconButton[data-size='sm'] {
+  padding: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+.iconButton[data-size='md'] {
+  padding: var(--space-2);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+}
+
+.iconButton[data-variant='secondary'] {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border-color: var(--border);
+}
+
+@media (hover: hover) {
+  .iconButton:not(:disabled):hover {
+    background: var(--accent);
+  }
+  .iconButton[data-variant='secondary']:not(:disabled):hover {
+    border-color: var(--input);
+  }
+}

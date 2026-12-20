@@ -1,0 +1,77 @@
+/* ReaderToolbar — right-aligned action bar + dialog field styles. */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 0 auto;
+}
+
+.starOn {
+  color: var(--warning);
+}
+
+/* ---- collaborators dialog ---- */
+.collabList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.collabRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.collabAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.collabName {
+  font-size: var(--text-sm);
+}
+
+/* ---- delete confirmation ---- */
+.confirmLabel {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
+  margin-bottom: var(--space-1);
+}
+
+.input {
+  width: 100%;
+  height: var(--space-6);
+  padding-inline: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+}
+
+.input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.error {
+  margin: var(--space-2) 0 0;
+  color: var(--destructive);
+  font-size: var(--text-sm);
+}

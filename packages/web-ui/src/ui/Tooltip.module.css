@@ -1,0 +1,32 @@
+.content {
+  z-index: 60;
+  max-width: calc(var(--space-12) * 2);
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--foreground);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popover);
+  user-select: none;
+}
+
+/* Scale out of the trigger (Radix exposes the anchor point as a CSS var) —
+   no source-less fades per the motion spec. */
+.content[data-state='delayed-open'] {
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+  animation: tooltip-in var(--duration-quick) ease;
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

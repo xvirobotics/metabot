@@ -3,6 +3,8 @@ export type ChatParticipantKind = 'user' | 'agent';
 export type ChatMessageKind = 'user' | 'assistant' | 'system';
 export type ChatRunStatus = 'queued' | 'running' | 'waiting_user' | 'completed' | 'failed' | 'canceled';
 export type ChatRunEventKind = 'state' | 'complete' | 'question' | 'file' | 'log' | 'error';
+export type ChatRunInputStatus = 'pending' | 'acked' | 'rejected';
+
 export interface ChatRunPresentation {
   mode: 'child-direct' | 'origin-proxy';
   chatId: string;
@@ -21,6 +23,11 @@ export interface ChatConversation {
   createdAt: string;
   updatedAt: string;
   lastMessageAt: string | null;
+  /**
+   * Conversation-level archive flag (M4 web redesign). Archived conversations
+   * are hidden from `GET /api/chat/conversations` unless `?archived=1|only`.
+   */
+  archived: boolean;
 }
 
 export interface ChatParticipant {
@@ -51,7 +58,16 @@ export interface ChatMessage {
   runId: string | null;
   replyTo?: string;
   senderSessionId?: string;
+  toolSummary?: ChatToolSummary;
   createdAt: string;
+}
+
+export interface ChatToolSummary {
+  total: number;
+  items: Array<{
+    name: string;
+    count: number;
+  }>;
 }
 
 export interface ChatReadState {
@@ -80,9 +96,14 @@ export interface ChatRun {
   completedAt: string | null;
   error: string | null;
   finalMessageId: string | null;
-  idempotencyOwner?: string | null;
-  idempotencyKey?: string | null;
-  presentation?: ChatRunPresentation | null;
+  leasedBy: string | null;
+  leasedUntil: string | null;
+  attempt: number;
+  lastHeartbeatAt: string | null;
+  cancelRequestedAt: string | null;
+  idempotencyOwner: string | null;
+  idempotencyKey: string | null;
+  presentation: ChatRunPresentation | null;
 }
 
 export interface ChatRunEvent {
@@ -92,6 +113,20 @@ export interface ChatRunEvent {
   kind: ChatRunEventKind;
   payload: Record<string, unknown>;
   createdAt: string;
+}
+
+export interface ChatRunInput {
+  inputId: string;
+  runId: string;
+  messageId: string;
+  senderRef: string;
+  text: string;
+  status: ChatRunInputStatus;
+  attempt: number;
+  reason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  settledAt: string | null;
 }
 
 export interface ChatFile {
@@ -107,6 +142,11 @@ export interface ChatFile {
   createdAt: string;
 }
 
+/**
+ * Live event published on `ChatStore.events` (channel 'chat') after every
+ * chat mutation (M4 web redesign contract §C). The SSE route
+ * `GET /api/chat/conversations/:id/stream` filters these by conversationId.
+ */
 export type ChatLiveEvent =
   | { type: 'message.created'; conversationId: string; message: ChatMessage }
   | { type: 'run.updated'; conversationId: string; run: ChatRun }

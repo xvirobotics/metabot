@@ -1,0 +1,37 @@
+<svg width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="radar-sweep" x1="120" y1="120" x2="120" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="radar-bot" x1="96" y1="96" x2="144" y2="144" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#2DD4BF"/>
+    </linearGradient>
+  </defs>
+  <!-- concentric rings -->
+  <circle cx="120" cy="120" r="100" stroke="#22D3EE" stroke-opacity="0.35"/>
+  <circle cx="120" cy="120" r="70" stroke="#22D3EE" stroke-opacity="0.28"/>
+  <circle cx="120" cy="120" r="40" stroke="#22D3EE" stroke-opacity="0.22"/>
+  <!-- cross hairs -->
+  <line x1="120" y1="14" x2="120" y2="226" stroke="#22D3EE" stroke-opacity="0.12"/>
+  <line x1="14" y1="120" x2="226" y2="120" stroke="#22D3EE" stroke-opacity="0.12"/>
+  <!-- tick marks on outer ring -->
+  <g stroke="#22D3EE" stroke-opacity="0.4">
+    <line x1="120" y1="20" x2="120" y2="28"/>
+    <line x1="120" y1="212" x2="120" y2="220"/>
+    <line x1="20" y1="120" x2="28" y2="120"/>
+    <line x1="212" y1="120" x2="220" y2="120"/>
+  </g>
+  <!-- scan sector gradient -->
+  <path d="M120 120 L120 20 A100 100 0 0 1 206.6 170 Z" fill="url(#radar-sweep)"/>
+  <line x1="120" y1="120" x2="120" y2="20" stroke="#22D3EE" stroke-opacity="0.6"/>
+  <!-- blips -->
+  <circle cx="164" cy="84" r="2.5" fill="#22D3EE" fill-opacity="0.7"/>
+  <circle cx="82" cy="160" r="2" fill="#22D3EE" fill-opacity="0.4"/>
+  <!-- center hexagon robot silhouette -->
+  <path d="M120 100 L137 110 V130 L120 140 L103 130 V110 Z" stroke="url(#radar-bot)" stroke-width="1" stroke-linejoin="round"/>
+  <line x1="120" y1="93" x2="120" y2="100" stroke="url(#radar-bot)" stroke-width="1" stroke-linecap="round"/>
+  <circle cx="114" cy="121" r="1.6" fill="url(#radar-bot)"/>
+  <circle cx="126" cy="121" r="1.6" fill="url(#radar-bot)"/>
+</svg>

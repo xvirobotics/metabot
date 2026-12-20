@@ -1,0 +1,9 @@
+<svg width="120" height="32" viewBox="0 0 120 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- capsule badge -->
+  <rect x="0.5" y="0.5" width="119" height="31" rx="15.5" stroke="#22D3EE" stroke-opacity="0.8"/>
+  <!-- shield outline -->
+  <path d="M16 8.5 L21.5 10.5 V16 C21.5 20 19.5 22.4 16 23.5 C12.5 22.4 10.5 20 10.5 16 V10.5 Z" stroke="#22D3EE" stroke-width="1" stroke-linejoin="round"/>
+  <path d="M13.8 15.8 L15.5 17.5 L18.4 13.8" stroke="#22D3EE" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- mono text -->
+  <text x="30" y="20" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="10" font-weight="500" letter-spacing="1.2" fill="#22D3EE">FEILIAN SSO</text>
+</svg>

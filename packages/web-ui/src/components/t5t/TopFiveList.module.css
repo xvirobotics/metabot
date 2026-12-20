@@ -1,0 +1,99 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--accent);
+  }
+}
+
+.check {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.check[data-done],
+.checkStatic[data-done] {
+  color: var(--success);
+}
+
+.checkStatic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-5);
+  color: var(--muted-foreground);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+}
+
+.row[data-done] .text {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.who {
+  flex: none;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.addRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.addInput {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+}
+
+.addInput::placeholder {
+  color: var(--muted-foreground);
+}
+
+.addInput:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 0;
+  border-color: var(--ring);
+}

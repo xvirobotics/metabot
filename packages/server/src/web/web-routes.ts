@@ -1,6 +1,7 @@
 import type { CredentialsStore } from '../auth/credentials-store.js';
-import type { Credential } from '../auth/credentials.js';
+import type { Credential, CredentialPublic } from '../auth/credentials.js';
 import type { AgentStore } from '../agents/agent-store.js';
+import type { WebTokenStore } from './web-token-store.js';
 
 export interface RouteResult {
   status: number;
@@ -13,55 +14,88 @@ function err(status: number, error: string): RouteResult {
 
 /**
  * Stable per-identity marker for self-service web-issued tokens. The email is
- * baked in so the rotation revoke can scope to EXACTLY this caller's prior
- * self-service token and never an admin- or CLI-issued credential (the
- * marker is matched by `findActiveByNotes` with full string equality).
+ * baked in so list/reveal/revoke scope to EXACTLY this caller's credentials
+ * and never an admin- or CLI-issued credential (matched by full equality).
  */
 export function selfServiceNotes(email: string): string {
   return `self-service web token for ${email}`;
 }
 
+function webEmail(cred: Credential): string | null {
+  if (cred.authSource !== 'web') return null;
+  return (cred.botName || '').trim().toLowerCase() || null;
+}
+
+function ownedCredential(store: CredentialsStore, email: string, credentialId: string): CredentialPublic | undefined {
+  const marker = selfServiceNotes(email);
+  return store
+    .list()
+    .find(
+      (credential) =>
+        credential.id === credentialId &&
+        credential.botName === email &&
+        credential.ownerName === email &&
+        credential.notes === marker,
+    );
+}
+
+function tokenSummary(credential: CredentialPublic, tokenStore: WebTokenStore, email: string) {
+  const metadata = tokenStore.list(email).find((row) => row.credentialId === credential.id);
+  return {
+    credentialId: credential.id,
+    maskedToken: metadata?.maskedToken ?? 'mt_••••••••',
+    note: metadata?.note ?? '',
+    createdAt: credential.createdAt,
+    lastUsedAt: credential.lastUsedAt,
+    revokedAt: credential.revokedAt,
+    revealable: credential.revokedAt === null && metadata?.hasSecret === true,
+  };
+}
+
 /**
  * POST /api/web/issue-token — self-service onboarding.
  *
- * Web-identity ONLY. A Bearer caller already holds a token; issuing them a
- * second one would silently fork their identity, so they are rejected.
+ * Web-identity ONLY. Bearer callers are rejected so token management stays
+ * scoped to an explicit browser identity.
  *
  * Identity is server-derived from the authenticated web credential
  * (`cred.botName` = the oauth2-proxy `X-Forwarded-Email`); any `botName` in
  * the request body is ignored (anti-squat, mirrors the `/api/agents` rule).
  *
- * Rotation, not accumulation: the caller's existing non-revoked self-service
- * credential (matched by the exact per-email marker) is revoked before a
- * fresh member token is issued. The plaintext token is returned ONCE.
+ * Tokens accumulate: issuing a new token never revokes an existing one. Each
+ * credential is revoked independently by its owner. New tokens are encrypted
+ * for later owner-only reveal; legacy hash-only tokens remain non-revealable.
  */
 export function issueWebToken(
   store: CredentialsStore,
+  tokenStore: WebTokenStore,
   cred: Credential,
+  note?: unknown,
 ): RouteResult {
-  if (cred.authSource !== 'web') {
-    // A Bearer principal reached here — they already have a credential.
-    return err(400, 'bearer_already_authenticated');
-  }
-
-  const email = (cred.botName || '').trim().toLowerCase();
-  if (!email) return err(400, 'identity_unresolved');
-
-  const marker = selfServiceNotes(email);
-
-  // Rotation: revoke only THIS caller's prior self-service token(s). Exact
-  // marker match (see findActiveByNotes) — never admin/CLI creds.
-  let revokedCount = 0;
-  for (const prior of store.findActiveByNotes(marker)) {
-    if (store.revoke(prior.id) !== null) revokedCount += 1;
-  }
+  const email = webEmail(cred);
+  if (!email) return err(400, cred.authSource === 'web' ? 'identity_unresolved' : 'bearer_already_authenticated');
+  if (note !== undefined && typeof note !== 'string') return err(400, 'invalid_note');
+  const displayNote = typeof note === 'string' ? note.trim() : '';
+  if (displayNote.length > 80) return err(400, 'note_too_long');
 
   const { credential, token } = store.issue({
     botName: email,
     ownerName: email,
     role: 'member',
-    notes: marker,
+    notes: selfServiceNotes(email),
   });
+  try {
+    tokenStore.record({
+      credentialId: credential.id,
+      email,
+      token,
+      note: displayNote,
+      createdAt: credential.createdAt,
+    });
+  } catch (error) {
+    store.revoke(credential.id);
+    throw error;
+  }
 
   return {
     status: 200,
@@ -69,9 +103,61 @@ export function issueWebToken(
       token,
       botName: credential.botName,
       credentialId: credential.id,
-      rotatedFrom: revokedCount,
+      rotatedFrom: 0,
     },
   };
+}
+
+export function listWebTokens(store: CredentialsStore, tokenStore: WebTokenStore, cred: Credential): RouteResult {
+  const email = webEmail(cred);
+  if (!email) return err(400, cred.authSource === 'web' ? 'identity_unresolved' : 'bearer_already_authenticated');
+  const marker = selfServiceNotes(email);
+  const credentials = store
+    .list()
+    .filter(
+      (credential) => credential.botName === email && credential.ownerName === email && credential.notes === marker,
+    )
+    .sort((a, b) => b.createdAt - a.createdAt);
+  return {
+    status: 200,
+    body: { tokens: credentials.map((credential) => tokenSummary(credential, tokenStore, email)) },
+  };
+}
+
+export function revealWebToken(
+  store: CredentialsStore,
+  tokenStore: WebTokenStore,
+  cred: Credential,
+  credentialId: string,
+): RouteResult {
+  const email = webEmail(cred);
+  if (!email) return err(400, cred.authSource === 'web' ? 'identity_unresolved' : 'bearer_already_authenticated');
+  const credential = ownedCredential(store, email, credentialId);
+  if (!credential) return err(404, 'not_found');
+  if (credential.revokedAt !== null) return err(409, 'token_revoked');
+  const token = tokenStore.reveal(email, credentialId);
+  if (!token) return err(404, 'token_not_revealable');
+  if (store.lookupByToken(token)?.id !== credentialId) return err(409, 'token_secret_mismatch');
+  return { status: 200, body: { token } };
+}
+
+export function revokeWebToken(
+  store: CredentialsStore,
+  tokenStore: WebTokenStore,
+  cred: Credential,
+  credentialId: string,
+): RouteResult {
+  const email = webEmail(cred);
+  if (!email) return err(400, cred.authSource === 'web' ? 'identity_unresolved' : 'bearer_already_authenticated');
+  const credential = ownedCredential(store, email, credentialId);
+  if (!credential) return err(404, 'not_found');
+  if (credential.revokedAt !== null) {
+    return { status: 200, body: { credentialId, revokedAt: credential.revokedAt } };
+  }
+  const revoked = store.revoke(credentialId);
+  if (!revoked) return err(404, 'not_found');
+  tokenStore.clearSecret(email, credentialId);
+  return { status: 200, body: { credentialId, revokedAt: revoked } };
 }
 
 /**

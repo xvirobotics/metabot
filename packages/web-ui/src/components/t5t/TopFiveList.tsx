@@ -1,45 +1,65 @@
-import { useState } from 'react';
+import { Check, ListTodo, Plus, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { api, ApiError, type TopFiveItem } from '../../lib/api';
+import { t5tError } from '../../lib/t5t-api';
+import { Badge, Button, EmptyState, IconButton, useToast } from '../../ui';
+import styles from './TopFiveList.module.css';
 
 interface TopFiveListProps {
   items: TopFiveItem[];
   project: string;
+  canWrite: boolean;
   onChanged: () => void;
 }
 
-const VISIBLE_OPEN = 5;
-
-export function TopFiveList({ items, project, onChanged }: TopFiveListProps) {
+/** The project's TODO list. Add / check / uncheck / remove are
+    optimistic — the row changes first, the server call follows, and a
+    failure rolls back with an explanatory toast (§2.2.3). */
+export function TopFiveList({ items, project, canWrite, onChanged }: TopFiveListProps) {
+  const { toast } = useToast();
   const [text, setText] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  // Optimistic overlay: null = render props verbatim.
+  const [optimistic, setOptimistic] = useState<TopFiveItem[] | null>(null);
+  useEffect(() => {
+    setOptimistic(null);
+  }, [items]);
 
-  const open = items.filter((i) => i.status === 'open');
-  const done = items.filter((i) => i.status === 'done');
-  const overflow = Math.max(0, open.length - VISIBLE_OPEN);
-  const shownOpen = expanded ? open : open.slice(0, VISIBLE_OPEN);
+  const shown = optimistic ?? items;
+  const open = shown.filter((i) => i.status === 'open');
+  const done = shown.filter((i) => i.status === 'done');
+  const shownOpen = open;
 
-  const handleError = (e: unknown, fallback: string) => {
+  const fail = (e: unknown, verb: string) => {
+    setOptimistic(null); // roll back
     if (e instanceof ApiError && e.status === 401) return;
-    if (e instanceof ApiError && e.status === 403) {
-      setErr('只有 owner 才能修改 Top-5');
-      return;
-    }
-    setErr(e instanceof Error ? e.message : fallback);
+    toast({ title: t5tError(e, verb).message, variant: 'error' });
   };
 
   const add = async () => {
     const trimmed = text.trim();
     if (!trimmed || busyId) return;
     setBusyId('__add');
-    setErr(null);
+    const temp: TopFiveItem = {
+      project,
+      itemId: `pending-${Date.now()}`,
+      text: trimmed,
+      status: 'open',
+      author: 'you',
+      authorCanonical: '',
+      replaces: null,
+      createdAt: new Date().toISOString(),
+      docId: '',
+    };
+    setOptimistic([temp, ...shown]);
+    setText('');
     try {
       await api.postT5tTopFive({ project, text: trimmed });
-      setText('');
+      setOptimistic(null);
       onChanged();
+      toast({ title: 'TODO added', variant: 'success' });
     } catch (e) {
-      handleError(e, 'add failed');
+      fail(e, 'Add TODO');
     } finally {
       setBusyId(null);
     }
@@ -48,16 +68,14 @@ export function TopFiveList({ items, project, onChanged }: TopFiveListProps) {
   const toggle = async (item: TopFiveItem) => {
     if (busyId) return;
     setBusyId(item.itemId);
-    setErr(null);
+    const next = item.status === 'done' ? 'open' : 'done';
+    setOptimistic(shown.map((i) => (i.itemId === item.itemId ? { ...i, status: next } : i)));
     try {
-      await api.postT5tTopFive({
-        project,
-        itemId: item.itemId,
-        status: item.status === 'done' ? 'open' : 'done',
-      });
+      await api.postT5tTopFive({ project, itemId: item.itemId, status: next });
+      setOptimistic(null);
       onChanged();
     } catch (e) {
-      handleError(e, 'update failed');
+      fail(e, 'Update TODO');
     } finally {
       setBusyId(null);
     }
@@ -65,122 +83,99 @@ export function TopFiveList({ items, project, onChanged }: TopFiveListProps) {
 
   const remove = async (item: TopFiveItem) => {
     if (busyId) return;
-    if (!window.confirm(`Remove "${item.text}" from Top-5?`)) return;
     setBusyId(item.itemId);
-    setErr(null);
+    setOptimistic(shown.filter((i) => i.itemId !== item.itemId));
     try {
       await api.postT5tTopFive({ project, itemId: item.itemId, status: 'removed' });
+      setOptimistic(null);
       onChanged();
+      toast({ title: 'TODO removed' });
     } catch (e) {
-      handleError(e, 'remove failed');
+      fail(e, 'Remove TODO');
     } finally {
       setBusyId(null);
     }
   };
 
-  return (
-    <div className="t5t-top5">
-      <div className="head">
-        <span className="label">Top 5</span>
-        <span className="meta">
-          {open.length} open · {done.length} done
+  const row = (item: TopFiveItem) => (
+    <li key={item.itemId} className={styles.row} data-done={item.status === 'done' ? '' : undefined}>
+      {canWrite ? (
+        <IconButton
+          aria-label={item.status === 'done' ? `Reopen "${item.text}"` : `Mark "${item.text}" done`}
+          aria-pressed={item.status === 'done'}
+          size="sm"
+          disabled={busyId !== null}
+          onClick={() => void toggle(item)}
+          className={styles.check}
+          data-done={item.status === 'done' ? '' : undefined}
+        >
+          <Check size={14} aria-hidden />
+        </IconButton>
+      ) : (
+        <span className={styles.checkStatic} data-done={item.status === 'done' ? '' : undefined}>
+          <Check size={14} aria-hidden />
         </span>
+      )}
+      <span className={styles.text}>{item.text}</span>
+      <span className={styles.who}>{item.author}</span>
+      {canWrite ? (
+        <IconButton
+          aria-label={`Remove "${item.text}" from TODO`}
+          size="sm"
+          disabled={busyId !== null}
+          onClick={() => void remove(item)}
+        >
+          <X size={14} aria-hidden />
+        </IconButton>
+      ) : null}
+    </li>
+  );
+
+  return (
+    <section className={styles.panel} aria-label="TODO list">
+      <div className={styles.head}>
+        <span className="ds-eyebrow">TODO</span>
+        <Badge tone="default">
+          {open.length} open · {done.length} done
+        </Badge>
       </div>
 
-      {open.length === 0 && done.length === 0 ? (
-        <div className="t5t-top5-empty">尚无 Top-5 事项</div>
+      {shown.length === 0 ? (
+        <EmptyState
+          icon={<ListTodo size={20} aria-hidden />}
+          title="No TODO items"
+          description={canWrite ? 'Track the project work here.' : 'The project owner has not set any TODO items yet.'}
+        />
       ) : (
-        <ul className="t5t-top5-list">
-          {shownOpen.map((item) => (
-            <li
-              key={item.itemId}
-              className={`t5t-top5-row${item.status === 'done' ? ' done' : ''}`}
-            >
-              <button
-                type="button"
-                className="t5t-top5-check"
-                onClick={() => toggle(item)}
-                disabled={busyId !== null}
-                aria-label="mark done"
-                title="mark done"
-              >
-                ☐
-              </button>
-              <span className="text">{item.text}</span>
-              <span className="who">{item.author}</span>
-              <button
-                type="button"
-                className="t5t-top5-remove"
-                onClick={() => remove(item)}
-                disabled={busyId !== null}
-                aria-label="remove"
-                title="remove"
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-          {!expanded && overflow > 0 && (
-            <li className="t5t-top5-overflow">
-              <button type="button" onClick={() => setExpanded(true)}>
-                + {overflow} more open
-              </button>
-            </li>
-          )}
-          {done.map((item) => (
-            <li key={item.itemId} className="t5t-top5-row done">
-              <button
-                type="button"
-                className="t5t-top5-check done"
-                onClick={() => toggle(item)}
-                disabled={busyId !== null}
-                aria-label="reopen"
-                title="reopen"
-              >
-                ☑
-              </button>
-              <span className="text">{item.text}</span>
-              <span className="who">{item.author}</span>
-              <button
-                type="button"
-                className="t5t-top5-remove"
-                onClick={() => remove(item)}
-                disabled={busyId !== null}
-                aria-label="remove"
-                title="remove"
-              >
-                ✕
-              </button>
-            </li>
-          ))}
+        <ul className={styles.list}>
+          {shownOpen.map(row)}
+          {done.map(row)}
         </ul>
       )}
 
-      <div className="t5t-top5-add">
-        <input
-          type="text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              add();
-            }
-          }}
-          placeholder="add a Top-5 item…  (Enter)"
-          spellCheck={false}
-          disabled={busyId !== null}
-        />
-        <button
-          type="button"
-          onClick={add}
-          disabled={!text.trim() || busyId !== null}
-        >
-          add
-        </button>
-      </div>
-
-      {err && <div className="err">{err}</div>}
-    </div>
+      {canWrite ? (
+        <div className={styles.addRow}>
+          <input
+            type="text"
+            className={styles.addInput}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void add();
+              }
+            }}
+            placeholder="Add a TODO… (Enter)"
+            spellCheck={false}
+            aria-label="New TODO"
+            disabled={busyId !== null}
+          />
+          <Button variant="secondary" size="sm" onClick={() => void add()} disabled={!text.trim() || busyId !== null}>
+            <Plus size={14} aria-hidden /> Add
+          </Button>
+        </div>
+      ) : null}
+    </section>
   );
 }

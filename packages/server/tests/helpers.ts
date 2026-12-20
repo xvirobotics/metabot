@@ -11,6 +11,7 @@ import { AgentStore } from '../src/agents/agent-store.js';
 import { SkillStore } from '../src/skills/skill-store.js';
 import { AuditLog } from '../src/observability/audit-log.js';
 import { startServer, type ServerHandle } from '../src/server.js';
+import type { EcsApi, ProvisioningServiceConfig } from '../src/provisioning/provisioning-service.js';
 
 export function silentLogger(): Logger {
   return pino({ level: 'silent' });
@@ -50,11 +51,30 @@ export function makeKit(label?: string): TestKit {
   const skills = new SkillStore(db, logger);
   const audit = new AuditLog({ dir: path.join(dir, 'audit'), enabled: true, logger });
   return {
-    dir, db, logger, credentials, memory, agents, skills, audit,
+    dir,
+    db,
+    logger,
+    credentials,
+    memory,
+    agents,
+    skills,
+    audit,
     cleanup() {
-      try { credentials.close(); } catch { /* ignore */ }
-      try { db.close(); } catch { /* ignore */ }
-      try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+      try {
+        credentials.close();
+      } catch {
+        /* ignore */
+      }
+      try {
+        db.close();
+      } catch {
+        /* ignore */
+      }
+      try {
+        fs.rmSync(dir, { recursive: true, force: true });
+      } catch {
+        /* ignore */
+      }
     },
   };
 }
@@ -71,12 +91,10 @@ export interface ServerKit {
 export interface StartTestServerOptions {
   uiHost?: string;
   uiAllowedEmails?: string[];
+  provisioning?: { ecs?: EcsApi; config?: ProvisioningServiceConfig };
 }
 
-export async function startTestServer(
-  label?: string,
-  opts: StartTestServerOptions = {},
-): Promise<ServerKit> {
+export async function startTestServer(label?: string, opts: StartTestServerOptions = {}): Promise<ServerKit> {
   const dir = makeTmpDir(label);
   // Bind to port 0 so the OS picks a free ephemeral port — robust under
   // vitest file parallelism inside a singleFork pool.
@@ -86,6 +104,7 @@ export async function startTestServer(
     dataDir: dir,
     uiHost: opts.uiHost,
     uiAllowedEmails: opts.uiAllowedEmails,
+    provisioning: opts.provisioning,
     logger: silentLogger(),
   });
   await new Promise<void>((resolve) => {
@@ -104,7 +123,11 @@ export async function startTestServer(
     adminToken,
     async cleanup() {
       await handle.close();
-      try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+      try {
+        fs.rmSync(dir, { recursive: true, force: true });
+      } catch {
+        /* ignore */
+      }
     },
   };
 }
@@ -130,7 +153,11 @@ export async function call(
   });
   const text = await res.text();
   let parsed: any = text;
-  try { parsed = JSON.parse(text); } catch { /* keep text */ }
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    /* keep text */
+  }
   return { status: res.status, body: parsed };
 }
 

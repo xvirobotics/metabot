@@ -1,0 +1,36 @@
+/* search — page container (padding owned by the route). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6) var(--space-8);
+  max-width: calc(var(--space-12) * 8);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-xl);
+  color: var(--foreground);
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: var(--space-4) var(--space-3) var(--space-6);
+  }
+}
+
+/* eyebrow label with the route-owned margin reset (no inline styles) */
+.eyebrow {
+  composes: ds-eyebrow from global;
+  margin: 0;
+}
