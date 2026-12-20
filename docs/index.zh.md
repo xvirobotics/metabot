@@ -17,7 +17,7 @@ hide:
     </a>
 
     <h1 class="mb-hero-title" id="mb-hero-title">一个控制台，统管你的 <em>Agent 舰队。</em></h1>
-    <p class="mb-hero-sub">MetaBot 个人版原生支持 <strong>Codex CLI（GPT-6.3 Astra）</strong>、<strong>最新版 Kimi Code</strong> 与 <strong>Gemini Antigravity</strong>，统一接入 Web Core Console、飞书/Lark、Telegram、Slack 与微信，零 Claude 依赖。</p>
+    <p class="mb-hero-sub">MetaBot 个人版原生支持 <strong>Codex CLI（GPT-6.3 Astra）</strong>、<strong>最新版 Kimi Code</strong> 与 <strong>Gemini Antigravity</strong>，统一接入全新升级的 <strong>Core Console（Chat、PM 项目星图、MetaMemory、Skills、Teams）</strong> 与飞书/Lark、Telegram、Slack、微信，100% 无 Claude。</p>
 
     <div class="mb-engine-pills" aria-label="支持的引擎">
       <span class="mb-epill mb-epill-codex"><i aria-hidden="true"></i>Codex CLI · GPT-6.3 Astra</span>
@@ -215,27 +215,27 @@ hide:
 <section class="mb-section mb-section-alt" aria-labelledby="console-story-title">
   <div class="mb-container">
     <header class="mb-section-head mb-reveal">
-      <div class="mb-kicker">03 · Core Console</div>
+      <div class="mb-kicker">03 · Core Console 3.1.9</div>
       <h2 class="mb-display" id="console-story-title">一个产品，<em>一个浏览器界面。</em></h2>
-      <p class="mb-lede">实时执行、记忆、技能、团队与 CLI 诊断，统一在同一个本地控制台与 Bearer Token 之下。</p>
+      <p class="mb-lede">Chat、PM 项目星图、MetaMemory 阅读器、Skills、Teams、命令面板与 CLI 引导，统一在同一个本地控制台与 Bearer Token 之下——无需云端开通或企业 SSO。</p>
     </header>
     <div class="mb-console-grid">
       <div class="mb-console-points">
-        <article class="mb-point mb-reveal"><span class="mb-point-num">01</span><div><h3>看见过程，而不只是最终回复</h3><p>流式回复、工具调用、产出文件、交互确认、停止控制、语音输入与持久化会话。</p></div></article>
-        <article class="mb-point mb-reveal"><span class="mb-point-num">02</span><div><h3>统一管理整个工作台</h3><p>Agents、Memory、Skills、T5T、Teams、CLI Access 与健康诊断共享同一导航与 Token。</p></div></article>
-        <article class="mb-point mb-reveal"><span class="mb-point-num">03</span><div><h3>默认本地优先</h3><p>打开 <code class="mb-inline-code">http://localhost:9200</code>。仅在你明确需要时才放到带鉴权的反向代理后面。</p></div></article>
+        <article class="mb-point mb-reveal"><span class="mb-point-num">01</span><div><h3>看见过程，而不只是最终回复</h3><p>多引擎 Chat 选择器、流式回复、工具日志、产出文件、交互确认、停止控制与语音输入。</p></div></article>
+        <article class="mb-point mb-reveal"><span class="mb-point-num">02</span><div><h3>PM 项目星图与升级版 MetaMemory</h3><p>可视化项目树、里程碑、KPI、阻塞项与 T5T 更新；MetaMemory 支持混合检索、收藏夹、交互式 HTML 沙箱、静态 HTML 站点托管与 MP4 视频流。</p></div></article>
+        <article class="mb-point mb-reveal"><span class="mb-point-num">03</span><div><h3>本地优先，Cmd/Ctrl+K 秒开</h3><p>打开 <code class="mb-inline-code">http://localhost:9200</code>，用命令面板直达任意会话、项目、文档与技能，全站共享同一个本地 Bearer Token。</p></div></article>
       </div>
       <aside class="mb-navstrip mb-reveal" aria-label="Core Console 模块">
-        <div class="mb-navstrip-label">Core Console · localhost:9200</div>
+        <div class="mb-navstrip-label">Core Console 3.1.9 · localhost:9200</div>
         <div class="mb-navstrip-grid">
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Chat</span><span class="mb-navitem-note">实时运行 + 会话</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Agents</span><span class="mb-navitem-note">引擎 + 可见性</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Memory</span><span class="mb-navitem-note">可检索知识</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Chat</span><span class="mb-navitem-note">多引擎 + 实时运行</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> 项目星图</span><span class="mb-navitem-note">项目 + KPI + 阻塞</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Memory</span><span class="mb-navitem-note">混合检索 + 站点 + 视频</span></div>
           <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Skills</span><span class="mb-navitem-note">共享能力</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> T5T</span><span class="mb-navitem-note">持久进展</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Teams</span><span class="mb-navitem-note">任务 + 运行</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> CLI</span><span class="mb-navitem-note">Token 接入</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Health</span><span class="mb-navitem-note">运行诊断</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> 里程碑</span><span class="mb-navitem-note">T5T + 持久进展</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Teams</span><span class="mb-navitem-note">任务 + 退避重试</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> ⌘K 面板</span><span class="mb-navitem-note">快速跳转导航</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> CLI / Bridge</span><span class="mb-navitem-note">Token 引导 + 诊断</span></div>
         </div>
         <div class="mb-navstrip-foot">Token 路径：<code>~/.metabot-core/token</code> · 权限 <code>0600</code></div>
       </aside>
@@ -252,13 +252,13 @@ hide:
     </header>
     <div class="mb-cap-grid">
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">01 / Chat</span><h3>实时执行</h3><p>在所有渠道流式展示回复、工具调用、交互提问、产出文件与停止控制。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">02 / Agents</span><h3>独立 Bot</h3><p>每个 Bot 拥有独立引擎、工作目录、凭证、会话与 Agent Bus 可见性。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">03 / Memory</span><h3>MetaMemory</h3><p>跨会话可检索知识库，可选飞书知识库单向同步。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">02 / PM</span><h3>项目星图</h3><p>管理里程碑、工作流、KPI 历史、阻塞项、依赖关系与健康分，初始为空按需创建。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">03 / Memory</span><h3>MetaMemory 阅读器</h3><p>混合检索、收藏夹、Markdown 目录、交互式 HTML 沙箱、静态 HTML 站点托管与 MP4 faststart 视频流。</p></article>
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">04 / Skills</span><h3>Skill Hub</h3><p>一键安装并镜像完整技能包到当前活跃引擎的发现路径。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">05 / T5T</span><h3>持久进展</h3><p>跨项目记录里程碑、阻塞项、验证证据与下一步计划。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">06 / Teams</span><h3>Agent Teams</h3><p>组建专职小队、并行分派任务，并在 SQLite 中持久化运行状态。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>统一 metabot CLI</h3><p>用一个命令管理记忆、技能、Agent、总线消息、T5T、团队、调度与更新。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">08 / Sessions</span><h3>引擎原生状态</h3><p>Codex resume、Kimi 持久会话与 Antigravity <code>--conversation</code> 线程续接。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">05 / T5T</span><h3>持久进展</h3><p>跨项目记录里程碑、阻塞项、WIP 看板、验证证据与下一步计划。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">06 / Teams</span><h3>Agent Teams</h3><p>组建专职小队、并行分派任务（自动退避重试与上限保护），状态持久化于 SQLite。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>统一 metabot CLI</h3><p>通过 <code>metabot projects</code>、<code>memory</code>、<code>skills</code>、<code>teams</code>、<code>t5t</code> 与 <code>send</code> 统一驱动。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">08 / Sessions</span><h3>引擎原生状态</h3><p>Codex resume（<code>/reset</code> 清理后台任务）、Kimi 持久会话与 Antigravity <code>--conversation</code> 续接。</p></article>
     </div>
   </div>
 </section>

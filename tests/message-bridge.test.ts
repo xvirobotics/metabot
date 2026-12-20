@@ -257,6 +257,53 @@ describe('MessageBridge bridge controls', () => {
     expect(sender.sent).toHaveLength(0);
   });
 
+  it('stops and clears Codex background tasks and their sessions on /reset', async () => {
+    const sender = makeSender();
+    const bridge = new MessageBridge(makeConfig(), mockLogger, sender as any) as any;
+    const finish = vi.fn();
+    const abortController = new AbortController();
+    const task = {
+      id: 'bg-reset',
+      chatId: 'chat-1',
+      internalChatId: 'chat-1::codex-bg::bg-reset',
+      prompt: 'old background work',
+      status: 'running',
+      startedAt: Date.now(),
+      updatedAt: Date.now(),
+      abortController,
+      executionHandle: { finish },
+    };
+    bridge.codexCommands.backgroundTasks.set(task.id, task);
+    bridge.sessionManager.setSessionId(task.internalChatId, 'old-bg-session', 'codex');
+
+    await bridge.handleMessage({
+      messageId: 'reset-1',
+      chatId: 'chat-1',
+      chatType: 'private',
+      userId: 'u1',
+      text: '/reset',
+    });
+
+    expect(finish).toHaveBeenCalledOnce();
+    expect(abortController.signal.aborted).toBe(true);
+    expect(bridge.codexCommands.backgroundTasks.size).toBe(0);
+    expect(bridge.sessionManager.getSession(task.internalChatId).sessionId).toBeUndefined();
+
+    const notices: Array<{ title: string; content: string }> = [];
+    sender.sendTextNotice = async (_chatId: string, title: string, content: string) => {
+      notices.push({ title, content });
+    };
+    await bridge.handleMessage({
+      messageId: 'bg-list-after-reset',
+      chatId: 'chat-1',
+      chatType: 'private',
+      userId: 'u1',
+      text: '/background list',
+    });
+    expect(notices.at(-1)?.content).toContain('No Codex background tasks');
+    bridge.destroy();
+  });
+
   it('treats a bare reset message as /reset instead of queueing it', async () => {
     const sender = makeSender();
     const bridge = new MessageBridge(makeConfig(), mockLogger, sender as any) as any;
@@ -267,6 +314,18 @@ describe('MessageBridge bridge controls', () => {
         return true;
       },
     };
+    const finish = vi.fn();
+    bridge.codexCommands.backgroundTasks.set('bg-bare-reset', {
+      id: 'bg-bare-reset',
+      chatId: 'chat-1',
+      internalChatId: 'chat-1::codex-bg::bg-bare-reset',
+      prompt: 'old background work',
+      status: 'running',
+      startedAt: Date.now(),
+      updatedAt: Date.now(),
+      abortController: new AbortController(),
+      executionHandle: { finish },
+    });
 
     await bridge.handleMessage({
       messageId: 'm1',
@@ -277,6 +336,8 @@ describe('MessageBridge bridge controls', () => {
     });
 
     expect(handledTexts).toEqual(['/reset']);
+    expect(finish).toHaveBeenCalledOnce();
+    expect(bridge.codexCommands.backgroundTasks.size).toBe(0);
   });
 
   it.each(['group', 'p2p'])('queues a follow-up in a %s thread while the first task is still starting', async (chatType) => {

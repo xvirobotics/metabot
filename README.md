@@ -2,26 +2,26 @@
 
 # 🤖 MetaBot
 
-### 从飞书/Lark、Telegram、Slack、微信或 Web 使用 Codex、Kimi Code 与 Gemini Antigravity
+### Run Codex, Kimi Code, and Gemini Antigravity from Feishu/Lark, Telegram, Slack, WeChat, or the Web
 
-_可自托管的个人 Agent 工作台，原生支持 Codex CLI（GPT-6.3 Astra）、最新版 Kimi Code 与 Gemini Antigravity。已全面移除 Claude 支持，采用 MITNC-1.0 协议。_
+_A self-hosted personal AI agent workspace & Core Console (Chat, PM, Memory, Skills, Teams) powered by Codex CLI (GPT-6.3 Astra), latest Kimi Code, and Gemini Antigravity — 100% Claude-free under MITNC-1.0._
 
 <p>
   <a href="https://github.com/openai/codex"><img src="https://img.shields.io/badge/Engine-Codex_CLI-412991?style=for-the-badge&logo=openai&logoColor=white" alt="Codex CLI"></a>
   <a href="https://www.kimi.com/code"><img src="https://img.shields.io/badge/Engine-Kimi_Code-1A73E8?style=for-the-badge" alt="Kimi Code"></a>
   <a href="https://antigravity.google"><img src="https://img.shields.io/badge/Engine-Gemini_Antigravity-0EA5E9?style=for-the-badge" alt="Gemini Antigravity"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg?style=for-the-badge" alt="MITNC-1.0 License"></a>
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 22.19 或更高版本">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 22.19 or newer">
 </p>
 
-**中文** · [English](README_EN.md) · [文档站](https://metabot.xvirobotics.com/zh/)
+**English** · [中文](README_ZH.md) · [Documentation](https://metabot.xvirobotics.com/)
 
 </div>
 
 <div align="center">
 <img src="resources/web-ui.png" alt="MetaBot Core Console Chat" />
 <br>
-<sub>Core Console · Chat · Codex / Kimi Code · 工具 · 文件 · 用户确认</sub>
+<sub>Core Console · Chat · PM Workspace · MetaMemory · Skill Hub · Agent Teams · Command Palette (Cmd/Ctrl+K)</sub>
 </div>
 
 <br>
@@ -29,114 +29,114 @@ _可自托管的个人 Agent 工作台，原生支持 Codex CLI（GPT-6.3 Astra�
 <div align="center">
 <table>
 <tr>
-  <td width="25%"><img src="resources/demo-1.png" alt="召唤 Agent 团队" /></td>
-  <td width="25%"><img src="resources/demo-2.png" alt="分派任务" /></td>
-  <td width="25%"><img src="resources/demo-3.png" alt="查看 Agent 工作" /></td>
-  <td width="25%"><img src="resources/demo-4.png" alt="PR 合并" /></td>
+  <td width="25%"><img src="resources/demo-1.png" alt="Spawn an agent team" /></td>
+  <td width="25%"><img src="resources/demo-2.png" alt="Dispatch a task" /></td>
+  <td width="25%"><img src="resources/demo-3.png" alt="Watch agents work" /></td>
+  <td width="25%"><img src="resources/demo-4.png" alt="PR merged" /></td>
 </tr>
 </table>
-<sub>飞书移动端 · 召唤团队 · 分派工作 · 跟进进度 · 合并 PR</sub>
+<sub>Feishu mobile · Spawn a team · Dispatch work · Follow progress · Merge the PR</sub>
 </div>
 
 ```bash
 curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash
 ```
 
-带签名校验的安装器约五分钟部署完整个人版：本地 Core、仅 Token 登录的 Web UI、IM Bridge、CLI、Skills 和 PM2 服务。
+The checksum-verified installer deploys the complete **Personal Edition** in about five minutes: local Core, token-only Core Console (3.1.9), IM Bridge, unified `metabot` CLI, bundled Skills, and PM2 services.
 
-## 个人版
+## Personal Edition
 
-MetaBot 运行在你自己的机器上，不依赖企业 SSO、OIDC、VPN 或员工目录。
+MetaBot runs entirely on your own machine — **no cloud provisioning, no corporate SSO, no OIDC proxy, no VPN, and no employee directory required**.
 
-- 本地 Core 和个人控制台默认为 `http://localhost:9200`。
-- 只有一个 Web 前端：Core Console。原 Bridge `http://localhost:9100/web/` 入口会重定向到 `http://localhost:9200/chat`，不再单独构建或维护。
-- 安装器自动生成 Bearer Token，以 `0600` 权限保存到 `~/.metabot-core/token`，且不会写入日志。
-- Core 数据默认在 `~/.metabot-core/`，Bridge 状态默认在 `~/.metabot/`。
-- Release 资源解压前会验证校验和。
-- 使用 `METABOT_INSTALL_CORE=0` 仍可连接已有外部 Core。
+- **Core Console (3.1.9 Personal Edition)** defaults to `http://localhost:9200`.
+- Single unified Web frontend: Chat, PM Workspace & Project Tree, Milestones & T5T, MetaMemory Reader, Skill Hub, Agent Teams, CLI Access, and Command Palette (`Cmd/Ctrl+K`).
+- Local **Bearer Token** authentication: the installer generates a token stored at `~/.metabot-core/token` (mode `0600`) and never prints it to logs.
+- Core data lives under `~/.metabot-core/`; Bridge sessions and state live under `~/.metabot/`.
+- Starts with a clean, empty database — zero pre-seeded corporate roadmaps or sample employee lists.
+- Distribution routes (`/cli/*`, `/install/*`) are token-gated by default; set `METABOT_PUBLIC_DISTRIBUTION=1` only when intentionally self-distributing.
+- Release assets are SHA256-verified before extraction. Existing external Core deployments remain supported via `METABOT_INSTALL_CORE=0`.
 
-自定义目录、源码安装、更新、Windows 状态和外部 Core 配置详见[安装文档](docs/getting-started/installation.zh.md)。
+See [Installation](docs/getting-started/installation.md) for custom paths, source installs, updates, Windows status, and external-Core setup.
 
-默认安装目录为 `~/metabot`。可用
-`METABOT_HOME=/opt/metabot bash install.sh` 覆盖；源码 checkout 与 Release
-安装保留各自的更新路径，`metabot update` 不会盲目猜测。
+The default install directory is `~/metabot`. Override it with `METABOT_HOME=/opt/metabot bash install.sh`.
 
-## 引擎
+## Engines (100% Claude-Free)
 
-Codex 是默认引擎，最新版 Kimi Code 与 Gemini Antigravity（`agy` CLI）是一级可选引擎。MetaBot 已全面移除 Claude Code 支持，不再依赖任何 Anthropic SDK 或服务。
+Codex is the default engine, with **latest Kimi Code** and **Gemini Antigravity (`agy` CLI)** as first-class alternatives. **Claude Code support has been completely removed**; MetaBot has zero Anthropic SDK dependencies and rejects `engine: "claude"` in configuration.
 
-| 引擎                   | 接入方式                                       | 认证                                  | 当前开源版能力                                                                     |
-| ---------------------- | ---------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Codex CLI**          | `codex exec --json` 和 `codex exec resume`     | `codex login` 或 OpenAI 兼容 API 配置 | 默认支持 `gpt-6.3-astra`、JSONL 流式输出、工具、会话续接、`/model`、`/effort`、Goal |
-| **Kimi Code（最新版）** | Kimi Web 前端同源的官方本地 `/api/v1` Server API | `kimi login`                          | 持久 Session、原子快照、问题交互、停止/续接、工具、子 Agent 和 Goal                |
-| **Gemini Antigravity** | 无头 `agy` CLI（`stream-json` NDJSON）         | `agy login`                           | 支持 Gemini 4 Neon/Carbon/Helium、`--conversation` 续接、工具卡片、子 Agent 和 `/effort` |
+| Engine                 | Connects through                           | Authentication                                       | Capabilities                                                                                              |
+| ---------------------- | ------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Codex CLI**          | `codex exec --json` and `codex exec resume`| `codex login` or OpenAI-compatible API configuration | `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.2-sol`, JSONL streaming, `/model`, `/effort`, goals, background  |
+| **Kimi Code (latest)** | Official local `/api/v1` Server API        | `kimi login`                                         | Durable sessions, live snapshots, questions, stop/resume, tools, subagents, goals                         |
+| **Gemini Antigravity** | Headless `agy` CLI (`stream-json` NDJSON)  | `agy login`                                          | Gemini 4 Neon / Carbon / Helium, `--conversation` resume, tool tracking, subagents, `/effort`             |
 
-当前公开版 Codex 适配器使用 `codex exec`；Codex app-server 以及 Codex/Kimi 的飞书执行中 steering 将在后续基础链完整后开放。
-
-请在独立终端安装或登录引擎：
+Install or authenticate any engine from a standalone terminal:
 
 ```bash
 npm install -g @openai/codex
 codex login
 
-npm install -g @moonshot-ai/kimi-code@latest   # Kimi Code 最新版
+npm install -g @moonshot-ai/kimi-code@latest   # latest Kimi Code
 kimi login
 
-# Gemini Antigravity CLI（可选）
+# Optional: Gemini Antigravity CLI
 agy login
 ```
 
-每个 Bot 在 `bots.json` 中独立选择引擎；省略时默认为 `codex`。详见[多 Bot 配置](docs/configuration/multi-bot.zh.md)和[环境变量](docs/configuration/environment-variables.zh.md)。
+Each bot selects an engine in `bots.json` (defaults to `codex`). See [Multi-Bot Configuration](docs/configuration/multi-bot.md) and [Environment Variables](docs/configuration/environment-variables.md).
 
-各引擎继续使用自己的工作区约定：
+Engine workspace conventions remain native:
 
-| 内容       | Codex            | Kimi Code         |
-| ---------- | ---------------- | ----------------- |
-| 工作区说明 | `AGENTS.md`      | `AGENTS.md`       |
-| Skills     | `.codex/skills/` | `.agents/skills/` |
-| 订阅状态   | Codex profile    | `~/.kimi-code/`   |
+| Content            | Codex            | Kimi Code         |
+| ------------------ | ---------------- | ----------------- |
+| Instructions       | `AGENTS.md`      | `AGENTS.md`       |
+| Skills             | `.codex/skills/` | `.agents/skills/` |
+| Subscription state | Codex profile    | `~/.kimi-code/`   |
 
-安装器会把 MetaBot 内置 Skills 镜像到当前引擎路径，并保留用户已修改的本地 Skills。
+## Core Console (3.1.9 Personal Edition)
 
-## 快速开始
+Open `http://localhost:9200` and authenticate with your local token from `~/.metabot-core/token`:
 
-前置条件：**Node.js >= 22.19**、Git，以及至少一个引擎和一个聊天渠道的凭证。
+- **Chat** — multi-engine selector (`codex`, `kimi`, `antigravity`), live SSE streaming, tool call logs, output-file cards, interactive Agent questions, cancellation, and voice input.
+- **PM Workspace & Project Tree** — register and organize projects in a visual tree, group by milestones and workstreams, track KPIs with history, record blockers and dependencies, inspect health scores, and manage project analytics.
+- **Milestones & T5T** — durable checkpoints, progress pushes, goals, evaluators, bottlenecks, WIP board, and anomaly monitoring (starts empty for your own projects).
+- **MetaMemory Reader** — cross-session knowledge base with **hybrid search**, **favorites**, Markdown/TOC reader, **interactive HTML sandbox** (fullscreen preview), **static HTML site hosting**, **MP4 faststart video streaming**, inline media assets, document CRUD, and optional Feishu Wiki sync.
+- **Skill Hub** — browse, install, and publish reusable skill bundles across your active engines.
+- **Agent Teams & Bus** — spawn specialist teammates, dispatch parallel tasks with bounded automatic retries, and track durable task/run state in SQLite.
+- **Command Palette (`Cmd/Ctrl+K`)** — jump instantly across conversations, projects, documents, skills, agents, and workspace actions.
+- **CLI & Bridge Onboarding** — manage local API tokens, register Bridge agents, and inspect runtime health from one console.
 
-1. 执行上面的一行安装命令。
-2. 选择 Codex 或 Kimi Code，并在独立终端完成登录。
-3. 按引导连接飞书/Lark、Telegram 或微信；如需 Slack，按 [Slack 指南](docs/features/slack.zh.md) 配置 Events API。
-4. 验证服务并打开本地控制台：
+## Quick Start
+
+Prerequisites: **Node.js >= 22.19**, Git, and credentials for at least one engine and one chat channel.
+
+1. Run the one-line installer above.
+2. Authenticate Codex, Kimi Code, or Gemini Antigravity in a separate terminal.
+3. Connect Feishu/Lark, Telegram, or WeChat when prompted; for Slack, follow the [Slack Guide](docs/features/slack.md) to configure Events API.
+4. Verify services and open the console:
 
 ```bash
 metabot status
 metabot health
 ```
 
-打开 `http://localhost:9200`，粘贴 `~/.metabot-core/token` 中的 Token，再选择 Bot。
+Open `http://localhost:9200`, paste the token from `~/.metabot-core/token`, and select your bot.
 
-Core Console Chat 在同一个页面里展示流式回复、工具执行和输出文件，支持回答
-Agent 的交互问题、停止运行，以及浏览器或 Bridge STT 语音输入。Agents、Memory、
-Skills、T5T、Teams 和 CLI Access 共用同一 Token 与同一套导航。
+| Channel         | Best for                                              | Setup                                                        |
+| --------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
+| **Web**         | Browser Chat, PM, Memory, Skills, Teams, and settings | `http://localhost:9200`                                      |
+| **Feishu/Lark** | Workspaces, streaming cards, files, group routing     | [Feishu App Setup](docs/getting-started/feishu-app-setup.md) |
+| **Telegram**    | Fast personal setup; no public IP required            | [Quick Setup](docs/getting-started/quick-setup.md)           |
+| **Slack**       | DM and @mention routing for existing Slack workspaces | [Slack Guide](docs/features/slack.md)                        |
+| **WeChat**      | Personal WeChat through ClawBot                       | [WeChat Guide](docs/features/wechat.md)                      |
 
-| 渠道          | 适合场景                                   | 配置入口                                                    |
-| ------------- | ------------------------------------------ | ----------------------------------------------------------- |
-| **飞书/Lark** | 工作空间、流式卡片、文件、群聊路由         | [飞书应用配置](docs/getting-started/feishu-app-setup.zh.md) |
-| **Telegram**  | 最快个人配置；不需要公网 IP                | [快速配置](docs/getting-started/quick-setup.zh.md)          |
-| **Slack**     | DM 和 @mention 路由；适合已有 Slack 工作区 | [Slack 指南](docs/features/slack.zh.md)                     |
-| **微信**      | 通过 ClawBot 接入个人微信；目前灰测中      | [微信指南](docs/features/wechat.zh.md)                      |
-| **Web**       | 浏览器 Chat、Core、Memory、Teams 和设置    | `http://localhost:9200`                                     |
+Feishu uses a persistent WebSocket; Telegram and WeChat use long polling. Slack uses signed Events API requests via an HTTPS endpoint (`/api/slack/events/<botName>`).
 
-飞书使用长连接 WebSocket，Telegram 和微信使用长轮询；Slack 使用 Events API，需要一个
-可被 Slack 访问并经过 HTTPS 反向代理保护的 `/api/slack/events/<botName>` 入口。
+In Feishu groups, normal messages route to the exact bot @mentioned. Group owners can switch mention-only or all-message mode per bot with `@Bot /group-reply ...`. See [Chat Commands](docs/usage/chat-commands.md#group-reply-modes).
 
-飞书群里的普通消息只路由给被准确 @ 的 Bot。群主可以用
-`@Bot /group-reply ...` 为每个 Bot、每个群选择仅 @ 或回复全部消息；裸命令
-和只 @ 其他 Bot 的命令会被忽略。仅 @ 模式下，未 @ 的文件会保留给下一条
-@Bot 指令。详见[聊天命令](docs/usage/chat-commands.zh.md#group-reply-modes)。
+## Minimal Multi-Engine Configuration
 
-## 最小双 Bot 配置
-
-一个 Bridge 进程的 `bots.json` 可以混用引擎和工作区：
+Mix Codex, Kimi Code, and Gemini Antigravity inside one `bots.json`:
 
 ```json
 {
@@ -146,7 +146,8 @@ Skills、T5T、Teams 和 CLI Access 共用同一 Token 与同一套导航。
       "engine": "codex",
       "feishuAppId": "cli_xxx",
       "feishuAppSecret": "...",
-      "defaultWorkingDirectory": "/home/me/project-a"
+      "defaultWorkingDirectory": "/home/me/project-a",
+      "codex": { "model": "gpt-6.3-astra", "reasoningEffort": "high" }
     },
     {
       "name": "kimi-reviewer",
@@ -155,101 +156,73 @@ Skills、T5T、Teams 和 CLI Access 共用同一 Token 与同一套导航。
       "feishuAppSecret": "...",
       "defaultWorkingDirectory": "/home/me/project-b",
       "kimi": { "thinking": true }
-    }
-  ],
-  "slackBots": [
+    },
     {
-      "name": "slack-codex",
-      "engine": "codex",
-      "slackBotToken": "xoxb-...",
-      "slackSigningSecret": "...",
-      "defaultWorkingDirectory": "/home/me/project-c"
+      "name": "gemini-architect",
+      "engine": "antigravity",
+      "feishuAppId": "cli_zzz",
+      "feishuAppSecret": "...",
+      "defaultWorkingDirectory": "/home/me/project-c",
+      "antigravity": { "model": "gemini-4-neon-high", "effort": "high" }
     }
   ]
 }
 ```
 
-如果应用创建于 Lark 国际版后台（`open.larksuite.com`），在对应的 `feishuBots` 条目中添加 `"larkDomain": "lark"`，API 和 WebSocket 会使用国际版域名；不配置时仍默认使用飞书国内版。
+## Essential Commands
 
-每个 Bot 拥有独立的渠道凭证、引擎、工作区和会话，同时仍可通过 Agent Teams 和 Agent Bus 协作。
+| Command                                        | Purpose                                                                |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| `/model`                                       | Show or switch the current engine/model                                |
+| `/effort low\|medium\|high\|xhigh\|max\|ultra` | Set reasoning effort for this chat                                     |
+| `/status`                                      | Show the current session and model                                     |
+| `/reset`                                       | Start a fresh session and clear active Codex background tasks          |
+| `/stop`                                        | Stop the active task                                                   |
+| `/goal <condition>`                            | Keep working across turns until complete, blocked, or capped           |
+| `/background <prompt>`                         | Run a supported background task while the chat continues               |
+| `@Bot /group-reply mention\|all\|status`       | Control one Feishu bot's reply mode in one group                       |
+| `metabot projects register/push/list/archive`  | Manage PM Workspace projects, paths, owners, and progress from CLI     |
+| `metabot memory` / `metabot skills`            | Search/manage MetaMemory documents and Skill Hub bundles               |
+| `metabot teams` / `metabot t5t`                | Orchestrate Agent Teams and T5T updates                                |
+| `metabot send <agentId> "message"`             | Send a durable Agent Bus message through Personal Core                 |
+| `metabot update`                               | Update a package-managed personal edition to the latest GitHub Release |
 
-## 包含的能力
+Agent Bus messages support `--session <sessionId>`, `--idempotency-key <key>`, and `--implicit`. Personal Core defaults to `http://localhost:9200`; point to a remote self-hosted Core with `METABOT_CORE_URL` and `METABOT_CORE_TOKEN`.
 
-- **移动端写代码** — 从聊天中改代码、跑测试、查看工具并跟进长任务。
-- **Agent Teams** — 创建专门队友、并行分工，保留持久的任务和运行状态。[指南](docs/features/agent-teams.zh.md)
-- **MetaMemory** — 跨会话检索知识，并可同步到飞书知识库。[指南](docs/features/metamemory.zh.md)
-- **T5T 与 Goal** — 持久项目检查点和受监督的多轮执行。Core Console 的 T5T 看板默认展示只读的公司核心视图（WBC、VLM Brain、G1 Wuji Teleoperation 及平台锚点），需要时可切换全部项目；治理异常会在 24 小时初始化宽限期后派生 `no_evaluator` 提醒。[聊天命令](docs/usage/chat-commands.zh.md)
-- **Skill Hub** — 通过统一的 `metabot` CLI 安装和发布可复用 Skills。
-- **统一 Core Console** — Token 鉴权的 Chat、Agents、Memory、Skills、T5T、Teams、CLI Access 和诊断；不再维护第二套 Bridge Web UI。
-- **渠道与媒体** — 文本、富文本、图片、文件、音频、智能合并和精确 @Bot 路由。
-- **Peers、调度与语音** — 面向更大个人环境的可选能力。[功能文档](docs/)
+See [Chat Commands](docs/usage/chat-commands.md), the [CLI Reference](docs/reference/cli-metabot.md), and the [REST API](docs/reference/api.md) for the complete reference.
 
-## 常用命令
+## Documentation
 
-| 命令                                           | 用途                                             |
-| ---------------------------------------------- | ------------------------------------------------ |
-| `/model`                                       | 查看或切换当前引擎/模型                          |
-| `/effort low\|medium\|high\|xhigh\|max\|ultra` | 设置当前 Chat 的 Codex 推理强度                  |
-| `/status`                                      | 查看当前会话和模型                               |
-| `/reset`                                       | 开始新会话                                       |
-| `/stop`                                        | 停止当前任务                                     |
-| `/goal <条件>`                                 | 跨轮持续工作，直到完成、阻塞或到达上限           |
-| `/background <提示>`                           | 在 Chat 继续使用时运行受支持的后台任务           |
-| `@Bot /group-reply mention\|all\|status`       | 控制一个飞书 Bot 在一个群里的回复模式            |
-| `metabot update`                               | 将 Package 管理的个人版升级到最新 GitHub Release |
-| `metabot update --package --version 1.3.4`     | 精确安装不可变的 v1.3.4 Release 包               |
-| `metabot send <agentId> "消息"`                | 通过 Personal Core 发送持久化 Agent Bus 消息       |
+- Start: [Installation](docs/getting-started/installation.md) · [Quick Setup](docs/getting-started/quick-setup.md) · [Troubleshooting](docs/troubleshooting.md)
+- Product: [Core Console](docs/features/web-ui.md) · [Multi-Bot & Engines](docs/configuration/multi-bot.md) · [Slack](docs/features/slack.md) · [MetaMemory](docs/features/metamemory.md) · [Agent Teams](docs/features/agent-teams.md)
+- Reference: [Chat Commands](docs/usage/chat-commands.md) · [CLI](docs/reference/cli-metabot.md) · [REST API](docs/reference/api.md) · [Environment Variables](docs/configuration/environment-variables.md)
+- Operations & Dev: [Architecture](docs/concepts/architecture.md) · [Production](docs/deployment/production.md) · [Contributing](CONTRIBUTING.md)
 
-Agent Bus 消息可绑定稳定会话并安全重试：使用 `--session <sessionId>` 指定会话，
-`--idempotency-key <key>` 去重重试，`--implicit` 隐藏运行卡片。Core 默认地址为
-`http://localhost:9200`，通过 `METABOT_CORE_URL` 和 `METABOT_CORE_TOKEN` 配置远端
-Personal Core；不会依赖托管服务或内部身份系统。
-
-Session 注册只接受 `online`、`resumable`、`offline`、`provisioning` 四种状态；
-显式离线的 Session 不会被静默投递，且可用 Session 会先在数据库中过滤再截断，
-避免旧的 resumable Session 被新离线记录遮蔽。
-
-完整命令详见[聊天命令](docs/usage/chat-commands.zh.md)、[CLI 参考](docs/reference/cli-metabot.zh.md)和 [REST API](docs/reference/api.zh.md)。
-
-## 文档
-
-- 开始：[安装](docs/getting-started/installation.zh.md) · [快速配置](docs/getting-started/quick-setup.zh.md) · [故障排除](docs/troubleshooting.zh.md)
-- 产品：[Core Console](docs/features/web-ui.zh.md) · [多 Bot 与引擎](docs/configuration/multi-bot.zh.md) · [Slack](docs/features/slack.zh.md) · [MetaMemory](docs/features/metamemory.zh.md) · [Agent Teams](docs/features/agent-teams.zh.md)
-- 参考：[聊天命令](docs/usage/chat-commands.zh.md) · [CLI](docs/reference/cli-metabot.zh.md) · [REST API](docs/reference/api.zh.md) · [环境变量](docs/configuration/environment-variables.zh.md)
-- 运维与开发：[架构](docs/concepts/architecture.zh.md) · [生产部署](docs/deployment/production.zh.md) · [贡献指南](CONTRIBUTING.md)
-
-## 更新与开发
-
-普通 Package 管理的个人版执行 `metabot update` 时，默认升级到最新 GitHub
-Release。需要可复现版本时可固定不可变 Release；源码 checkout 保留显式 Git
-路径：
+## Update and Development
 
 ```bash
-metabot update                                  # 最新 GitHub Release
-metabot update --package --version 1.3.4        # 精确安装 v1.3.4
-metabot update --git                            # 源码 checkout
+metabot update                                  # latest GitHub Release
+metabot update --package --version 1.3.4        # pinned release
+metabot update --git                            # source checkout
 ```
 
-Package 更新会验证 `SHA256SUMS`，校验完整个人版 Manifest 及其版本，并在固定
-版本不匹配时拒绝更新。覆盖安装会保留 `.env`、`bots.json`、`data/`、`logs/`、
-`~/.metabot/` 和 `~/.metabot-core/`。
-其中只有 Package 管理的 `~/.metabot/default.env` 可能随安全默认值刷新。
-
-参与开发：
+For local development (Node.js >= 22.19):
 
 ```bash
 git clone https://github.com/xvirobotics/metabot.git ~/metabot
 cd ~/metabot
 npm ci --include=dev
 npm test
+npm run lint
+npm run build
 ```
 
-请使用 Node.js >= 22.19，并在提交 PR 前阅读[贡献指南](CONTRIBUTING.md)。
+See [Contributing](CONTRIBUTING.md) before opening a PR.
 
-## 安全
+## Security
 
-MetaBot Agent 可以在配置的工作区中读、写和执行代码。请妥善保管 Core 与 Bridge Token，限制 IM Bot 可见范围，仅通过自有鉴权反向代理或私有网络暴露本地端口。
+MetaBot agents can read, write, and execute code in their configured workspaces. Keep Core and Bridge tokens private, restrict IM bot visibility, and expose local ports only behind your own authenticated reverse proxy or private network.
 
-## 关于与许可
+## About and License
 
-MetaBot 由 [XVI Robotics](https://xvirobotics.com) 开发，采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) 开源协议发布：面向所有人（Anthropic, PBC 及其关联方除外）提供类似 MIT 的宽松授权。
+MetaBot is built by [XVI Robotics](https://xvirobotics.com) and released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), which grants permissive MIT-style terms to everyone except Anthropic, PBC and its affiliates.

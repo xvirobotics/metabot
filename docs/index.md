@@ -17,7 +17,7 @@ hide:
     </a>
 
     <h1 class="mb-hero-title" id="mb-hero-title">One console for your <em>agent fleet.</em></h1>
-    <p class="mb-hero-sub">MetaBot Personal Edition unifies <strong>Codex CLI (GPT-6.3 Astra)</strong>, <strong>latest Kimi Code</strong>, and <strong>Gemini Antigravity</strong> across Web Core Console, Feishu/Lark, Telegram, Slack, and WeChat — with zero Claude dependencies.</p>
+    <p class="mb-hero-sub">MetaBot Personal Edition unifies <strong>Codex CLI (GPT-6.3 Astra)</strong>, <strong>latest Kimi Code</strong>, and <strong>Gemini Antigravity</strong> across the upgraded <strong>Core Console (Chat, PM Workspace, MetaMemory, Skills, Teams)</strong>, Feishu/Lark, Telegram, Slack, and WeChat — 100% Claude-free.</p>
 
     <div class="mb-engine-pills" aria-label="Supported engines">
       <span class="mb-epill mb-epill-codex"><i aria-hidden="true"></i>Codex CLI · GPT-6.3 Astra</span>
@@ -215,27 +215,27 @@ hide:
 <section class="mb-section mb-section-alt" aria-labelledby="console-story-title">
   <div class="mb-container">
     <header class="mb-section-head mb-reveal">
-      <div class="mb-kicker">03 · Core Console</div>
+      <div class="mb-kicker">03 · Core Console 3.1.9</div>
       <h2 class="mb-display" id="console-story-title">One product. <em>One browser UI.</em></h2>
-      <p class="mb-lede">Live runs, memory, skills, teams, and CLI diagnostics share a single local console and Bearer token.</p>
+      <p class="mb-lede">Chat, PM Workspace, MetaMemory Reader, Skills, Teams, Command Palette, and CLI onboarding share one local console and Bearer token — zero cloud provisioning or corporate SSO.</p>
     </header>
     <div class="mb-console-grid">
       <div class="mb-console-points">
-        <article class="mb-point mb-reveal"><span class="mb-point-num">01</span><div><h3>See the run, not just the final message</h3><p>Streaming replies, tool calls, generated artifacts, interactive confirmations, stop controls, voice input, and durable conversations.</p></div></article>
-        <article class="mb-point mb-reveal"><span class="mb-point-num">02</span><div><h3>Manage the whole workspace</h3><p>Agents, Memory, Skills, T5T, Teams, CLI Access, and runtime health share one navigation and one token.</p></div></article>
-        <article class="mb-point mb-reveal"><span class="mb-point-num">03</span><div><h3>Local-first by default</h3><p>Open <code class="mb-inline-code">http://localhost:9200</code>. Put it behind your own authenticated reverse proxy only if you choose to expose it.</p></div></article>
+        <article class="mb-point mb-reveal"><span class="mb-point-num">01</span><div><h3>See the run, not just the final message</h3><p>Multi-engine Chat selector, streaming replies, tool logs, generated artifacts, interactive confirmations, stop controls, and voice input.</p></div></article>
+        <article class="mb-point mb-reveal"><span class="mb-point-num">02</span><div><h3>PM Workspace &amp; upgraded MetaMemory</h3><p>Visual Project Tree, milestones, KPIs, blockers, T5T updates — plus MetaMemory hybrid search, favorites, interactive HTML sandbox, static HTML site hosting, and MP4 video streaming.</p></div></article>
+        <article class="mb-point mb-reveal"><span class="mb-point-num">03</span><div><h3>Local-first with Cmd/Ctrl+K</h3><p>Open <code class="mb-inline-code">http://localhost:9200</code>. Jump across conversations, projects, docs, and skills instantly with the Command Palette and one local Bearer token.</p></div></article>
       </div>
       <aside class="mb-navstrip mb-reveal" aria-label="Core Console areas">
-        <div class="mb-navstrip-label">Core Console · localhost:9200</div>
+        <div class="mb-navstrip-label">Core Console 3.1.9 · localhost:9200</div>
         <div class="mb-navstrip-grid">
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Chat</span><span class="mb-navitem-note">live runs + conversations</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Agents</span><span class="mb-navitem-note">engines + visibility</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Memory</span><span class="mb-navitem-note">searchable knowledge</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Chat</span><span class="mb-navitem-note">multi-engine + live runs</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> PM Tree</span><span class="mb-navitem-note">projects + KPIs + blockers</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Memory</span><span class="mb-navitem-note">hybrid search + sites + video</span></div>
           <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Skills</span><span class="mb-navitem-note">shared capabilities</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> T5T</span><span class="mb-navitem-note">durable progress</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Teams</span><span class="mb-navitem-note">tasks + runs</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> CLI</span><span class="mb-navitem-note">token access</span></div>
-          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Health</span><span class="mb-navitem-note">runtime diagnostics</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Milestones</span><span class="mb-navitem-note">T5T + durable progress</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> Teams</span><span class="mb-navitem-note">tasks + bounded retries</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> ⌘K Palette</span><span class="mb-navitem-note">instant navigation</span></div>
+          <div class="mb-navitem"><span class="mb-navitem-key"><i>▮</i> CLI / Bridge</span><span class="mb-navitem-note">token onboarding + health</span></div>
         </div>
         <div class="mb-navstrip-foot">Token stored at <code>~/.metabot-core/token</code> · mode <code>0600</code></div>
       </aside>
@@ -252,13 +252,13 @@ hide:
     </header>
     <div class="mb-cap-grid">
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">01 / Chat</span><h3>Live execution</h3><p>Stream replies, tool calls, questions, output files, and stop controls across every channel.</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">02 / Agents</span><h3>Independent bots</h3><p>Each bot owns its engine, workspace, credentials, sessions, and Agent Bus visibility.</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">03 / Memory</span><h3>MetaMemory</h3><p>Searchable cross-session knowledge with optional one-way Feishu Wiki sync.</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">02 / PM</span><h3>Project Tree</h3><p>Organize milestones, workstreams, KPI history, blockers, dependencies, and health scores — starting empty for your own work.</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">03 / Memory</span><h3>MetaMemory Reader</h3><p>Hybrid search, favorites, Markdown TOC, interactive HTML sandbox, static HTML site hosting, and MP4 faststart video streaming.</p></article>
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">04 / Skills</span><h3>Skill Hub</h3><p>Install and mirror complete reusable skill bundles across your active agent engines.</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">05 / T5T</span><h3>Durable progress</h3><p>Track milestones, blockers, verification evidence, and next actions across projects.</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">06 / Teams</span><h3>Agent Teams</h3><p>Spawn specialist teammates, dispatch parallel tasks, and persist run state in SQLite.</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>Unified metabot CLI</h3><p>Drive memory, skills, agents, bus messages, T5T, teams, scheduling, and updates from one binary.</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">08 / Sessions</span><h3>Engine-native state</h3><p>Codex resume, Kimi durable sessions, and Antigravity <code>--conversation</code> threads.</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">05 / T5T</span><h3>Durable progress</h3><p>Track milestones, bottlenecks, WIP items, verification evidence, and next actions across projects.</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">06 / Teams</span><h3>Agent Teams</h3><p>Spawn specialist teammates, dispatch parallel tasks with bounded automatic retries, and persist state in SQLite.</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>Unified metabot CLI</h3><p>Run <code>metabot projects</code>, <code>memory</code>, <code>skills</code>, <code>teams</code>, <code>t5t</code>, and <code>send</code> from one binary.</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">08 / Sessions</span><h3>Engine-native state</h3><p>Codex resume (with background cleanup on <code>/reset</code>), Kimi durable sessions, and Antigravity <code>--conversation</code> threads.</p></article>
     </div>
   </div>
 </section>

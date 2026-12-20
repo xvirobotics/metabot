@@ -77,6 +77,10 @@ export class CodexCommandController {
   async tryHandleBridgeCommand(msg: IncomingMessage): Promise<boolean> {
     const trimmed = msg.text.trim();
     const cmd = trimmed.split(/\s+/, 1)[0]?.toLowerCase();
+    if (cmd === '/reset') {
+      this.resetChat(msg.chatId);
+      return false;
+    }
     if (cmd === '/goal') {
       await this.handleGoalCommand(msg, trimmed.slice('/goal'.length).trim());
       return true;
@@ -87,6 +91,23 @@ export class CodexCommandController {
       return true;
     }
     return false;
+  }
+
+  resetChat(chatId: string): void {
+    for (const task of this.backgroundTasks.values()) {
+      if (task.chatId !== chatId) continue;
+      task.status = 'stopped';
+      task.updatedAt = Date.now();
+      task.errorMessage = 'Stopped by /reset';
+      try {
+        task.executionHandle?.finish();
+      } catch (err) {
+        this.deps.logger.warn({ err, chatId, taskId: task.id }, 'Failed to finish Codex background task on /reset');
+      }
+      task.abortController.abort();
+      this.deps.sessionManager.resetSession(task.internalChatId);
+      this.backgroundTasks.delete(task.id);
+    }
   }
 
   maybeScheduleGoalContinuation(

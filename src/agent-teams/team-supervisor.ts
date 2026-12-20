@@ -21,6 +21,30 @@ interface RunnableAgent {
 
 const DEFAULT_INTERVAL_MS = 5_000;
 const DEFAULT_MAX_PARALLEL_PER_AGENT = 4;
+const TASK_FAILURE_RETRY_BASE_MS = 60_000;
+const MAX_CONSECUTIVE_TASK_FAILURES = 3;
+
+function isPermanentTaskFailure(error: string | undefined): boolean {
+  const normalized = error?.toLowerCase() ?? '';
+  return (
+    normalized.includes('unable to open the task card') ||
+    normalized.includes('230002') ||
+    normalized.includes('401 unauthorized')
+  );
+}
+
+function canRunPendingTask(taskId: number, runs: TeamRun[], now: number): boolean {
+  const failures: TeamRun[] = [];
+  for (const run of runs) {
+    if (run.taskId !== taskId) continue;
+    if (run.status !== 'failed') break;
+    failures.push(run);
+  }
+  const latest = failures[0];
+  if (!latest) return true;
+  if (isPermanentTaskFailure(latest.error) || failures.length >= MAX_CONSECUTIVE_TASK_FAILURES) return false;
+  return now - latest.updatedAt >= TASK_FAILURE_RETRY_BASE_MS * failures.length;
+}
 
 export class AgentTeamSupervisor {
   private readonly logger: Logger;
@@ -162,7 +186,8 @@ export class AgentTeamSupervisor {
   }
 
   private findRunnableAgents(teamName: string, agent: TeamAgent): RunnableAgent[] {
-    const runningCount = this.options.store.listRuns(teamName)
+    const runs = this.options.store.listRuns(teamName);
+    const runningCount = runs
       .filter((run) => run.agentName === agent.name && run.status === 'running')
       .length;
     const capacity = this.maxParallelPerAgent - runningCount;
@@ -170,7 +195,13 @@ export class AgentTeamSupervisor {
 
     const messages = this.options.store.listMessages(teamName, agent.name, true);
     const tasks = this.options.store.listTasks(teamName)
-      .filter((task) => task.owner === agent.name && task.status === 'pending' && task.blockedBy.length === 0);
+      .filter(
+        (task) =>
+          task.owner === agent.name &&
+          task.status === 'pending' &&
+          task.blockedBy.length === 0 &&
+          canRunPendingTask(task.id, runs, Date.now()),
+      );
     if (messages.length === 0 && tasks.length === 0) return [];
 
     const runnables: RunnableAgent[] = [];
