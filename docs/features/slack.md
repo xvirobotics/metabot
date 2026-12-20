@@ -55,7 +55,7 @@ Optional fields:
 METABOT_ENGINE=codex
 SLACK_BOT_TOKEN=xoxb-...
 SLACK_SIGNING_SECRET=...
-CLAUDE_DEFAULT_WORKING_DIRECTORY=/home/me/project
+METABOT_DEFAULT_WORKING_DIRECTORY=/home/me/project
 ```
 
 Set `SLACK_BOT_USER_ID=U...` when startup cannot call Slack `auth.test`.

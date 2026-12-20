@@ -1,4 +1,4 @@
-# MetaBot Installer for Windows PowerShell
+﻿# MetaBot Installer for Windows PowerShell
 # Usage:
 #   git clone https://github.com/xvirobotics/metabot.git $env:USERPROFILE\metabot
 #   cd $env:USERPROFILE\metabot
@@ -528,18 +528,6 @@ if (-not (Test-Command "pm2")) {
     Write-Success "PM2 already installed"
 }
 
-# Claude CLI
-if (Test-Command "claude") {
-    Write-Success "Claude CLI found: $((Get-Command claude).Source)"
-} else {
-    Write-Info "Installing Claude CLI..."
-    npm install -g @anthropic-ai/claude-code
-    if (Test-Command "claude") {
-        Write-Success "Claude CLI installed"
-    } else {
-        Write-Warn "Claude CLI install failed. Install manually: npm install -g @anthropic-ai/claude-code"
-    }
-}
 Pop-Location
 
 # ============================================================================
@@ -566,30 +554,23 @@ if (-not $SkipConfig) {
     if (-not (Test-Path $WorkDir)) { New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null }
     Write-Success "Working directory: $WorkDir"
 
-    # ------ 4b: Engine selection + authentication ------
+    # ------ 4b: Engine selection ------
     Write-Host ""
     Write-Host "Agent Engine:" -ForegroundColor White
     Write-Host "  1) Codex CLI (OpenAI)"
     Write-Host "  2) Kimi Code (Moonshot AI - default model kimi-code/k3)"
-    Write-Host "  3) Claude Code compatibility (Anthropic)"
     $EngineChoice = Read-Choice "1"
 
     $BotEngine = "codex"
-    $ClaudeAuthEnvLines = ""
-    $ClaudeAuthMethod = "codex"
 
     if ($EngineChoice -eq "2") {
         $BotEngine = "kimi"
-        $ClaudeAuthMethod = "kimi"
-        $AuthChoice = "kimi"
         if (-not (Install-KimiCode)) {
             Write-Warn "Continuing with Kimi configuration; install Kimi Code 0.27+ before starting MetaBot."
         }
         Write-Info "Run 'kimi login' before starting MetaBot. MetaBot defaults Kimi sessions to kimi-code/k3."
-    } elseif ($EngineChoice -eq "1") {
+    } else {
         $BotEngine = "codex"
-        $ClaudeAuthMethod = "codex"
-        $AuthChoice = "codex"
         if (Test-Command "codex") {
             Write-Success "Codex CLI found: $((Get-Command codex).Source)"
         } else {
@@ -605,68 +586,6 @@ if (-not $SkipConfig) {
             }
         }
         Write-Info "Run 'codex login' before starting MetaBot."
-    } else {
-        Write-Host ""
-        Write-Host "Claude AI Authentication:" -ForegroundColor White
-        Write-Host "  1) Claude Code Subscription (OAuth - run 'claude login' after install)"
-        Write-Host "  2) Anthropic API Key (sk-ant-...)"
-        Write-Host "  3) Third-party provider (Kimi/Moonshot, DeepSeek, GLM, etc.)"
-        $AuthChoice = Read-Choice "1"
-    }
-
-    switch ($AuthChoice) {
-        "1" {
-            $ClaudeAuthMethod = "subscription"
-            Write-Info "Using Claude Code Subscription. Run 'claude login' after install."
-        }
-        "2" {
-            $ClaudeAuthMethod = "anthropic_key"
-            $AnthropicApiKey = Read-Secret "Anthropic API Key (sk-ant-...)"
-            if ([string]::IsNullOrWhiteSpace($AnthropicApiKey)) {
-                Write-Err "API key is required."; exit 1
-            }
-            $ClaudeAuthEnvLines = "ANTHROPIC_API_KEY=$AnthropicApiKey"
-        }
-        "3" {
-            $ClaudeAuthMethod = "third_party"
-            Write-Host ""
-            Write-Host "  Select provider:" -ForegroundColor White
-            Write-Host "    1) Kimi/Moonshot  (https://platform.moonshot.cn)"
-            Write-Host "    2) DeepSeek       (https://platform.deepseek.com)"
-            Write-Host "    3) GLM/Zhipu      (https://open.bigmodel.cn)"
-            Write-Host "    4) Custom URL"
-            $ProviderChoice = Read-Choice "1"
-
-            $ProviderName = ""
-            $ProviderBaseUrl = ""
-            $ProviderDefaultModel = ""
-            $ProviderDefaultSmallModel = ""
-
-            switch ($ProviderChoice) {
-                "1" { $ProviderName = "Kimi/Moonshot"; $ProviderBaseUrl = "https://api.moonshot.ai/anthropic" }
-                "2" { $ProviderName = "DeepSeek"; $ProviderBaseUrl = "https://api.deepseek.com/anthropic"
-                      $ProviderDefaultModel = "deepseek-chat"; $ProviderDefaultSmallModel = "deepseek-chat" }
-                "3" { $ProviderName = "GLM/Zhipu"; $ProviderBaseUrl = "https://api.z.ai/api/anthropic"
-                      $ProviderDefaultModel = "glm-4.5" }
-                "4" { $ProviderName = "Custom"
-                      $ProviderBaseUrl = Read-Input "API Base URL (e.g. https://api.example.com/anthropic)" }
-                default { $ProviderName = "Kimi/Moonshot"; $ProviderBaseUrl = "https://api.moonshot.ai/anthropic" }
-            }
-
-            Write-Info "Provider: $ProviderName ($ProviderBaseUrl)"
-            $ProviderApiKey = Read-Secret "$ProviderName API Key"
-            if ([string]::IsNullOrWhiteSpace($ProviderApiKey)) {
-                Write-Err "API key is required."; exit 1
-            }
-
-            $ProviderModel = Read-Input "Model name (enter for default)" $ProviderDefaultModel
-            $ProviderSmallModel = Read-Input "Small/fast model (enter to skip)" $ProviderDefaultSmallModel
-
-            $ClaudeAuthEnvLines = "# $ProviderName Provider`nANTHROPIC_BASE_URL=$ProviderBaseUrl`nANTHROPIC_AUTH_TOKEN=$ProviderApiKey"
-            if ($ProviderModel) { $ClaudeAuthEnvLines += "`nANTHROPIC_MODEL=$ProviderModel" }
-            if ($ProviderSmallModel) { $ClaudeAuthEnvLines += "`nANTHROPIC_SMALL_FAST_MODEL=$ProviderSmallModel" }
-            if ($ProviderChoice -eq "2") { $ClaudeAuthEnvLines += "`nAPI_TIMEOUT_MS=600000" }
-        }
     }
 
     # ------ 4c: IM Bot platform + credentials ------
@@ -722,11 +641,6 @@ if (-not $SkipConfig) {
     $LogLevel = "info"
     $CoreUrl = if ($env:METABOT_CORE_URL) { $env:METABOT_CORE_URL } else { "http://localhost:9200" }
 
-    # Claude executable path
-    $ClaudePath = ""
-    if (Test-Command "claude") {
-        $ClaudePath = (Get-Command claude).Source
-    }
 }
 
 # ============================================================================
@@ -751,28 +665,20 @@ API_SECRET=$ApiSecret
 # Agent Engine Authentication
 "@
 
-    if ($ClaudeAuthMethod -eq "subscription") {
-        $envContent += "`n# Using Claude Code Subscription (OAuth). Run 'claude login' to authenticate."
-    } elseif ($ClaudeAuthMethod -eq "kimi") {
+    if ($BotEngine -eq "kimi") {
         $envContent += "`n# Using Kimi Code 0.27+ (default model: kimi-code/k3). Run 'kimi login' to authenticate."
-    } elseif ($ClaudeAuthMethod -eq "codex") {
+    } else {
         $envContent += "`n# Using Codex CLI. Run 'codex login' to authenticate."
-    } elseif ($ClaudeAuthEnvLines) {
-        $envContent += "`n$ClaudeAuthEnvLines"
     }
 
     $envContent += @"
 
-# Claude Settings
-CLAUDE_DEFAULT_WORKING_DIRECTORY=$WorkDir
-# CLAUDE_MAX_TURNS=
-# CLAUDE_MAX_BUDGET_USD=
+# Runtime Settings
+METABOT_DEFAULT_WORKING_DIRECTORY=$WorkDir
+# METABOT_MAX_TURNS=
+# METABOT_MAX_BUDGET_USD=
 LOG_LEVEL=$LogLevel
 "@
-
-    if ($ClaudePath) {
-        $envContent += "`nCLAUDE_EXECUTABLE_PATH=$ClaudePath"
-    }
 
     $envContent += @"
 
@@ -811,7 +717,6 @@ METABOT_CORE_URL=$CoreUrl
 # ============================================================================
 Write-Step "Phase 6: Installing skills and setting up workspace"
 
-$SkillsDir = Join-Path $env:USERPROFILE ".claude\skills"
 if ($env:CODEX_HOME) {
     $CodexHome = $env:CODEX_HOME
 } else {
@@ -819,13 +724,13 @@ if ($env:CODEX_HOME) {
 }
 $CodexSkillsDir = Join-Path $CodexHome "skills"
 $AgentsSkillsDir = Join-Path $env:USERPROFILE ".agents\skills"
-$GlobalSkillRoots = @($SkillsDir, $CodexSkillsDir, $AgentsSkillsDir)
+$GlobalSkillRoots = @($CodexSkillsDir, $AgentsSkillsDir)
 $MetaBotSkillSources = [ordered]@{
     "metabot" = (Join-Path $MetabotHome "packages\skills\metabot")
     "metabot-team" = (Join-Path $MetabotHome "packages\skills\metabot-team")
 }
 
-# Install complete MetaBot-owned bundles for Claude, Codex, and Kimi Code's
+# Install complete MetaBot-owned bundles for Codex and Kimi Code's
 # shared Agent Skills location. Existing unrelated user skills are untouched.
 foreach ($skillName in $MetaBotSkillSources.Keys) {
     $skillSource = $MetaBotSkillSources[$skillName]
@@ -861,9 +766,9 @@ if (-not $SkipConfig -and $SetupFeishu) {
 $feishuDocSkill = Join-Path $MetabotHome "src\skills\feishu-doc\SKILL.md"
 if ($HasFeishu -and (Test-Path $feishuDocSkill)) {
     Write-Info "Installing feishu-doc skill..."
-    New-Item -ItemType Directory -Path (Join-Path $SkillsDir "feishu-doc") -Force | Out-Null
-    Copy-Item $feishuDocSkill (Join-Path $SkillsDir "feishu-doc\SKILL.md") -Force
-    Write-Success "feishu-doc skill installed -> $(Join-Path $SkillsDir 'feishu-doc')"
+    New-Item -ItemType Directory -Path (Join-Path $AgentsSkillsDir "feishu-doc") -Force | Out-Null
+    Copy-Item $feishuDocSkill (Join-Path $AgentsSkillsDir "feishu-doc\SKILL.md") -Force
+    Write-Success "feishu-doc skill installed -> $(Join-Path $AgentsSkillsDir 'feishu-doc')"
 }
 
 # Determine working directory for deployment
@@ -883,10 +788,9 @@ if (-not $SkipConfig) {
 # Deploy selected Skills to the bot working directory. Workspace instruction
 # files are user-owned and are never created or changed by the installer.
 if ($DeployWorkDir) {
-    $SkillsDest = Join-Path $DeployWorkDir ".claude\skills"
     $CodexSkillsDest = Join-Path $DeployWorkDir ".codex\skills"
     $AgentsSkillsDest = Join-Path $DeployWorkDir ".agents\skills"
-    $WorkspaceSkillRoots = @($SkillsDest, $CodexSkillsDest, $AgentsSkillsDest)
+    $WorkspaceSkillRoots = @($CodexSkillsDest, $AgentsSkillsDest)
 
     # MetaBot-owned Skills are global-only. Preserve and retire historical
     # project mirrors so stale snapshots cannot shadow current global Skills.
@@ -911,7 +815,7 @@ if ($DeployWorkDir) {
     if ($HasFeishu) { $deploySkills += "feishu-doc" }
 
     foreach ($skill in $deploySkills) {
-        $skillSrc = Join-Path $SkillsDir $skill
+        $skillSrc = Join-Path $AgentsSkillsDir $skill
         if (Test-Path $skillSrc) {
             foreach ($workspaceSkillRoot in $WorkspaceSkillRoots) {
                 $skillDst = Join-Path $workspaceSkillRoot $skill
@@ -1082,10 +986,6 @@ if (-not $SkipConfig) {
     $secretPreview = $ApiSecret.Substring(0, 8) + "..." + $ApiSecret.Substring($ApiSecret.Length - 4)
     Write-Host "  API Secret:     " -ForegroundColor White -NoNewline; Write-Host $secretPreview
     Write-Host "  Engine:         " -ForegroundColor White -NoNewline; Write-Host $BotEngine
-    Write-Host "  Auth Method:    " -ForegroundColor White -NoNewline; Write-Host $ClaudeAuthMethod
-    if ($ClaudeAuthMethod -eq "third_party") {
-        Write-Host "  Provider:       " -ForegroundColor White -NoNewline; Write-Host $ProviderName
-    }
 }
 Write-Host "  Core Console:   " -ForegroundColor White -NoNewline; Write-Host "$ConfiguredCoreUrl (separate service)"
 
@@ -1101,15 +1001,10 @@ Write-Host ""
 if (-not $SkipConfig) {
     Write-Host "  Next Steps:" -ForegroundColor White
     $StepNum = 1
-    if ($ClaudeAuthMethod -eq "subscription") {
-        Write-Host "    $StepNum. Run 'claude login' in a separate terminal"
-        $StepNum++
-    }
-    if ($ClaudeAuthMethod -eq "kimi") {
+    if ($BotEngine -eq "kimi") {
         Write-Host "    $StepNum. Run 'kimi login' (Kimi Code 0.27+, default model kimi-code/k3)"
         $StepNum++
-    }
-    if ($ClaudeAuthMethod -eq "codex") {
+    } else {
         Write-Host "    $StepNum. Run 'codex login' in a separate terminal"
         $StepNum++
     }

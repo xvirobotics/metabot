@@ -3,8 +3,7 @@ import type { Logger } from '../utils/logger.js';
 import type { IncomingMessage } from '../types.js';
 import type { IMessageSender } from './message-sender.interface.js';
 import { resolveEngineName, SessionManager } from '../engines/index.js';
-import type { EngineName } from '../engines/index.js';
-import type { SessionSummary } from '../engines/claude/session-lister.js';
+import type { EngineName, SessionSummary } from '../engines/index.js';
 import { MemoryClient } from '../memory/memory-client.js';
 import { AuditLogger } from '../utils/audit-logger.js';
 import type { DocSync } from '../sync/doc-sync.js';
@@ -30,10 +29,8 @@ export class CommandHandler {
      */
     private clearQueue: (chatId: string) => number,
     /**
-     * Release the persistent Claude process associated with this chat
-     * (no-op if the persistent-executor feature flag is off or no
-     * executor exists). Called on /reset so teammates and /goal state
-     * tied to the old session are torn down with the conversation.
+     * Release any executor state associated with this chat (no-op hook).
+     * Called on /reset so stale session state is discarded cleanly.
      */
     private releaseExecutor: (chatId: string, reason: string) => Promise<void>,
     /**
@@ -42,9 +39,8 @@ export class CommandHandler {
      */
     private listSessions: (chatId: string) => SessionSummary[] | Promise<SessionSummary[]>,
     /**
-     * Swap the chat into a previous engine session: re-point the sessionId,
-     * reset usage counters, release the persistent executor so the next turn
-     * resumes via `claude --resume`. Backs both `/resume` forms.
+     * Swap the chat into a previous engine session: re-point the sessionId and
+     * reset usage counters. Backs both `/resume` forms.
      */
     private applyResume: (chatId: string, sessionId: string) => Promise<void>,
     private handleAuto?: (msg: IncomingMessage, args: string) => Promise<void>,
@@ -72,14 +68,14 @@ export class CommandHandler {
           '**Bot Commands:**',
           '`/reset` or `/new` - Clear session and /goal, start fresh (working directory preserved)',
           '`/stop` - Abort current running task',
-          '`/compact` - Compact the current session while idle (Codex / Claude Code PTY); messages queue',
-          '`/append <text>` or `/steer <text>` - Steer the active task (Codex app-server / Claude Code PTY)',
+          '`/compact` - Compact the current session while idle (Codex); messages queue',
+          '`/append <text>` or `/steer <text>` - Steer the active task (Codex app-server)',
           '`/status` - Show current session info',
           '`/model` - Show current engine/model; `/model list` - Available options',
-          '`/model claude`, `/model kimi`, or `/model codex` - Switch engine (resets session)',
+          '`/model kimi` or `/model codex` - Switch engine (resets session)',
           '`/model <name>` - Set model for current engine',
           '`/effort low|medium|high|xhigh|max|ultra` - Set Codex reasoning effort for this chat',
-          '`/resume` - List & switch to a previous Claude/Codex/Kimi session',
+          '`/resume` - List & switch to a previous Codex/Kimi session',
           '`/resume <id>` - Resume a session directly by id prefix',
           '`/memory` - Memory document commands',
           '`@Bot /group-reply mention|all|status` - Feishu group reply mode (scoped to this Agent and group)',
@@ -87,9 +83,9 @@ export class CommandHandler {
           '`/help` or `/?` - Show this help message',
           '',
           '**Agent Commands:**',
-          '`/goal <description>` - Set a goal the agent keeps pursuing across turns (Claude native, Codex bridge-managed)',
+          '`/goal <description>` - Set a goal the agent keeps pursuing across turns',
           '`/goal status|clear` - Show or clear the current goal',
-          '`/background <prompt>` - Run a task in the background while you continue chatting (Claude native, Codex bridge-managed)',
+          '`/background <prompt>` - Run a task in the background while you continue chatting',
           '`/background list|logs <id>|stop <id>` - Manage Codex background tasks',
           '',
           '**Usage:**',
@@ -134,9 +130,7 @@ export class CommandHandler {
         }
         const hadGoal = !!this.sessionManager.getSession(chatId).activeGoal;
         this.sessionManager.resetSession(chatId);
-        // Tear down the persistent Claude process for this chat (Stage 3b).
-        // Otherwise the old long-lived executor would keep running with its
-        // stale (now-cleared) sessionId mapping. No-op when persistent mode
+        // Release any executor state associated with this chat before starting fresh.
         // is off. Best-effort — log but don't fail the /reset on shutdown errors.
         try {
           await this.releaseExecutor(chatId, 'reset-command');
@@ -241,7 +235,7 @@ export class CommandHandler {
       }
 
       default:
-        // Unrecognized /xxx commands — not handled here, pass through to Claude
+        // Unrecognized /xxx commands — not handled here, pass through to active engine
         return false;
     }
   }
@@ -372,7 +366,7 @@ export class CommandHandler {
         '',
         'Usage:',
         '- `/model list` — Show available engines + models',
-        '- `/model claude`, `/model kimi`, or `/model codex` — Switch engine (resets session)',
+        '- `/model kimi` or `/model codex` — Switch engine (resets session)',
         `- \`/model <name>\` — Set session model (e.g. ${exampleModels})`,
         '- `/model reset` — Clear overrides, use bot defaults',
       ];
@@ -442,26 +436,6 @@ export class CommandHandler {
     }
     if (normalized === 'list' || normalized === 'ls') {
       const active = session.model || botDefault;
-      const claudeModels = [
-        {
-          id: 'claude-fable-5',
-          label: 'Fable 5',
-          note: 'Latest Claude Code model · 1M context · 128k max output · adaptive thinking',
-        },
-        {
-          id: 'claude-opus-4-8',
-          label: 'Opus 4.8',
-          note: 'High-capability legacy default · 200k context · 128k max output',
-        },
-        { id: 'claude-opus-4-8[1m]', label: 'Opus 4.8 (1M)', note: '1M context window' },
-        { id: 'claude-opus-4-7', label: 'Opus 4.7', note: '200k context' },
-        { id: 'claude-opus-4-7[1m]', label: 'Opus 4.7 (1M)', note: '1M context window' },
-        { id: 'claude-opus-4-6', label: 'Opus 4.6', note: '200k context' },
-        { id: 'claude-opus-4-6[1m]', label: 'Opus 4.6 (1M)', note: '1M context window' },
-        { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6', note: 'Balanced · 200k context' },
-        { id: 'claude-sonnet-4-6[1m]', label: 'Sonnet 4.6 (1M)', note: '1M context window' },
-        { id: 'claude-haiku-4-5', label: 'Haiku 4.5', note: 'Fastest · 200k context' },
-      ];
       const kimiModels = [
         { id: 'fast', label: 'Fast', note: 'Switch to the highspeed variant of the current model' },
         { id: 'kimi-code/k3.1-pro', label: 'Kimi K3.1 Pro', note: 'Latest flagship · 1M context · thinking required' },
@@ -504,22 +478,15 @@ export class CommandHandler {
         },
         { id: 'gpt-5.2-codex', label: 'GPT-5.2 Codex', note: 'Legacy Codex coding model' },
       ];
-      const models =
-        activeEngine === 'kimi'
-          ? kimiModels
-          : activeEngine === 'codex'
-            ? codexModels
-            : claudeModels;
+      const models = activeEngine === 'kimi' ? kimiModels : codexModels;
       const header =
         activeEngine === 'kimi'
           ? '**Available Kimi models:**'
-          : activeEngine === 'codex'
-            ? '**Common Codex models:**'
-            : '**Available Claude models:**';
+          : '**Common Codex models:**';
       const lines = [
         `**Current engine:** \`${activeEngine}\`${session.engine ? ' (session override)' : ''}`,
         '',
-        '**Engines:** `/model claude`, `/model kimi`, or `/model codex` to switch.',
+        '**Engines:** `/model kimi` or `/model codex` to switch.',
         '',
         header,
         '',
@@ -529,11 +496,7 @@ export class CommandHandler {
         lines.push(`- \`${m.id}\` — ${m.label} · ${m.note}${marker}`);
       }
       lines.push('');
-      if (activeEngine === 'claude') {
-        lines.push(
-          '_Tip: Fable 5 uses its native 1M context. For Opus/Sonnet, append `[1m]` to enable the 1M context window._',
-        );
-      } else if (activeEngine === 'codex') {
+      if (activeEngine === 'codex') {
         lines.push('_Tip: leave unset to use the Codex CLI default from `~/.codex/config.toml`._');
       } else {
         lines.push(
@@ -667,18 +630,18 @@ export class CommandHandler {
    * the bridge picker before reaching here; we keep a usage notice as a
    * defensive fallback.
    *
-   * Supported for Claude, Codex, and Kimi, and refused
+   * Supported for Codex and Kimi, and refused
    * while a turn is running (the swap would race the in-flight executor).
    */
   private async handleResumeCommand(msg: IncomingMessage, arg: string): Promise<void> {
     const { chatId } = msg;
     const session = this.sessionManager.getSession(chatId);
     const activeEngine = session.engine ?? resolveEngineName(this.config);
-    if (activeEngine !== 'claude' && activeEngine !== 'codex' && activeEngine !== 'kimi') {
+    if (activeEngine !== 'codex' && activeEngine !== 'kimi') {
       await this.sender.sendTextNotice(
         chatId,
         '❌ /resume Unsupported',
-        `This chat is on the \`${activeEngine}\` engine. Session resume is available for Claude, Codex, and Kimi.`,
+        `This chat is on the \`${activeEngine}\` engine. Session resume is available for Codex and Kimi.`,
         'red',
       );
       return;
@@ -750,8 +713,6 @@ export class CommandHandler {
 
   private defaultModelForEngine(engine: EngineName): string | undefined {
     switch (engine) {
-      case 'claude':
-        return this.config.claude.model;
       case 'kimi':
         return this.config.kimi?.model;
       case 'codex':
@@ -761,8 +722,6 @@ export class CommandHandler {
 
   private exampleModelsForEngine(engine: EngineName): string {
     switch (engine) {
-      case 'claude':
-        return '`claude-fable-5`, `claude-opus-4-8`, `claude-sonnet-4-6`, `claude-haiku-4-5`';
       case 'kimi':
         return '`kimi-code/k3.1-pro`, `kimi-code/k3.1-pro-highspeed`, `kimi-code/k3`, `fast`';
       case 'codex':
@@ -772,8 +731,6 @@ export class CommandHandler {
 
   private authTipForEngine(engine: EngineName): string {
     switch (engine) {
-      case 'claude':
-        return '_Make sure Claude Code is authenticated (`claude login`)._';
       case 'kimi':
         return '_Make sure `kimi login` has been completed on this host._';
       case 'codex':
@@ -783,7 +740,7 @@ export class CommandHandler {
 }
 
 function isEngineName(value: string): value is EngineName {
-  return value === 'claude' || value === 'kimi' || value === 'codex';
+  return value === 'kimi' || value === 'codex';
 }
 
 const KIMI_HIGHSPEED_VARIANTS: Record<string, string> = {

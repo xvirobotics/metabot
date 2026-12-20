@@ -11,7 +11,7 @@ import { existsSync, openSync, readSync, statSync, closeSync, readdirSync } from
 import * as os from 'node:os';
 import * as path from 'node:path';
 import Database from 'better-sqlite3';
-import type { SessionSummary } from '../claude/session-lister.js';
+import type { SessionSummary } from '../types.js';
 
 interface CodexThreadRow {
   id: string;

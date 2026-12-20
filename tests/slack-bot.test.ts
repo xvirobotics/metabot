@@ -20,12 +20,10 @@ function slackConfig(overrides: Partial<SlackBotConfig> = {}): SlackBotConfig {
       signingSecret,
       botUserId: 'U999',
     },
-    claude: {
+    runtime: {
       defaultWorkingDirectory: '/workspace',
       maxTurns: undefined,
       maxBudgetUsd: undefined,
-      model: 'claude-fable-5',
-      apiKey: undefined,
       outputsBaseDir: '/tmp/out',
       downloadsDir: '/tmp/down',
       backend: 'pty',
@@ -181,7 +179,7 @@ describe('Slack Events API support', () => {
     expect(cfg.slackBots).toHaveLength(1);
     expect(cfg.slackBots[0].name).toBe('slack-codex');
     expect(cfg.slackBots[0].slack.botUserId).toBe('U999');
-    expect(path.isAbsolute(cfg.slackBots[0].claude.defaultWorkingDirectory)).toBe(true);
+    expect(path.isAbsolute(cfg.slackBots[0].runtime.defaultWorkingDirectory)).toBe(true);
     expect(cfg.feishuBots).toHaveLength(0);
   });
 });

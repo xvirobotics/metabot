@@ -11,7 +11,7 @@ Commands you can send to MetaBot in Feishu or Telegram.
 | `/status` | Show session info (session ID, working directory) |
 | `/model` | Show or switch the current engine and model. Use `/model list` for available options |
 | `/effort low\|medium\|high\|xhigh\|max\|ultra` | Set the Codex reasoning effort for this chat. Use `/effort reset` to clear the override |
-| `/resume` | List and switch to a previous Claude, Codex, or Kimi session; `/resume <id>` resumes a session by ID prefix |
+| `/resume` | List and switch to a previous Codex or Kimi session; `/resume <id>` resumes a session by ID prefix |
 | `/goal <condition>` | Set a goal the agent keeps pursuing across turns. `/goal clear` stops it. |
 | `/background <prompt>` | Run a task in the background while you continue chatting; use `/background list\|logs <id>\|stop <id>` to manage Codex background tasks |
 | `/memory list` | Browse MetaMemory knowledge tree |
@@ -27,8 +27,8 @@ Commands you can send to MetaBot in Feishu or Telegram.
 ## Notes
 
 - In **DMs**, the bot replies to all messages
-- Commands like `/memory` and `/sync` respond quickly without spawning Claude
-- `/metaskill` and `/metabot` are skills that get loaded into Claude's context on demand
+- Commands like `/memory` and `/sync` respond quickly without spawning an engine session
+- `/metaskill` and `/metabot` are skills that get loaded into the agent's context on demand
 
 ## Feishu Group Chat Behavior
 

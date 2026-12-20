@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { SessionManager } from '../src/engines/claude/session-manager.js';
+import { SessionManager } from '../src/engines/session-manager.js';
 import { OutputsManager } from '../src/bridge/outputs-manager.js';
 import { createLogger } from '../src/utils/logger.js';
 import { describe, expect, it, vi } from 'vitest';

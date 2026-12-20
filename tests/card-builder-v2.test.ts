@@ -286,7 +286,7 @@ describe('buildCardV2', () => {
       toolCalls:     [],
       durationMs:    5000,
       sessionCostUsd: 0.03,
-      model:         'claude-opus-4-7',
+      model:         'gpt-6.1-sol',
       totalTokens:   1500,
       contextWindow: 200000,
     };
@@ -296,7 +296,7 @@ describe('buildCardV2', () => {
     const inner = JSON.stringify(footer);
     expect(inner).toContain('5.0s');
     expect(inner).toContain('$0.03');
-    expect(inner).toContain('opus-4-7');                 // claude- prefix stripped
+    expect(inner).toContain('gpt-6.1-sol');
     expect(inner).toContain('ctx:');
   });
 

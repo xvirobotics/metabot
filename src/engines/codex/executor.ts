@@ -12,7 +12,7 @@ import type {
   ExecutionHandle,
   ExecutorOptions,
   SDKMessage,
-} from '../claude/executor.js';
+} from '../types.js';
 import { buildMetaBotApiPromptContext } from '../prompt-context.js';
 import {
   createCodexTranslatorState,

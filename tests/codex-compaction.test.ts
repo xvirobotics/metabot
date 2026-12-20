@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startCodexCompaction } from '../src/engines/codex/compaction.js';
-import type { ExecutionHandle, SDKMessage } from '../src/engines/claude/executor.js';
+import type { ExecutionHandle, SDKMessage } from '../src/engines/types.js';
 
 const runs: ExecutionHandle[] = [];
 const dirs: string[] = [];

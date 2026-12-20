@@ -435,7 +435,6 @@ html.js .mb-copy { display: inline-flex; }
 }
 .mb-engine-codex { --engine-accent: var(--phosphor); }
 .mb-engine-kimi { --engine-accent: var(--amber); }
-.mb-engine-claude { --engine-accent: var(--bone-300); }
 
 .mb-engine-top {
   display: flex;

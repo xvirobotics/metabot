@@ -1,5 +1,5 @@
 /**
- * Agent Scanner — reads .claude/agents/*.md from bot working directories
+ * Agent Scanner — reads .agents/agents/*.md from bot working directories
  * and extracts YAML frontmatter metadata for each sub-agent.
  */
 
@@ -14,11 +14,11 @@ export interface AgentMetadata {
 }
 
 /**
- * Scan a directory's .claude/agents/ folder and parse agent metadata.
+ * Scan a directory's .agents/agents/ folder and parse agent metadata.
  * Returns empty array if no agents found or directory doesn't exist.
  */
 export async function scanAgents(workingDirectory: string): Promise<AgentMetadata[]> {
-  const agentsDir = join(workingDirectory, '.claude', 'agents');
+  const agentsDir = join(workingDirectory, '.agents', 'agents');
   const agents: AgentMetadata[] = [];
 
   let files: string[];

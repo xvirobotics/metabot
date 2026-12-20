@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CommandHandler } from '../src/bridge/command-handler.js';
 import type { IncomingMessage } from '../src/types.js';
-import type { SessionSummary } from '../src/engines/claude/session-lister.js';
+import type { SessionSummary } from '../src/engines/types.js';
 
 /**
  * Direct `/resume <id-prefix>` form. The bare `/resume` picker lives in the
@@ -47,7 +47,7 @@ function buildHandler(opts: {
     getSession: () => ({ engine: opts.engine, workingDirectory: '/tmp/wd', sessionId: undefined }),
   } as any;
   const handler = new CommandHandler(
-    { name: 'test-bot', claude: {} } as any,
+    { name: 'test-bot', runtime: {} } as any,
     { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} } as any,
     sender as any,
     sessionManager,
@@ -72,7 +72,7 @@ function msg(text: string): IncomingMessage {
 
 describe('CommandHandler /resume', () => {
   it('resumes on a unique prefix and confirms green', async () => {
-    const { handler, notices, resumed } = buildHandler({ engine: 'claude' });
+    const { handler, notices, resumed } = buildHandler({ engine: 'codex' });
     const handled = await handler.handle(msg('/resume def'));
     expect(handled).toBe(true);
     expect(resumed).toEqual(['def54321-3333-3333-3333-333333333333']);
@@ -80,13 +80,13 @@ describe('CommandHandler /resume', () => {
   });
 
   it('matches an exact full session id even when prefixes overlap', async () => {
-    const { handler, resumed } = buildHandler({ engine: 'claude' });
+    const { handler, resumed } = buildHandler({ engine: 'codex' });
     await handler.handle(msg('/resume abc12345-1111-1111-1111-111111111111'));
     expect(resumed).toEqual(['abc12345-1111-1111-1111-111111111111']);
   });
 
   it('refuses an ambiguous prefix (orange) without resuming', async () => {
-    const { handler, notices, resumed } = buildHandler({ engine: 'claude' });
+    const { handler, notices, resumed } = buildHandler({ engine: 'codex' });
     await handler.handle(msg('/resume abc'));
     expect(resumed).toEqual([]);
     expect(notices.at(-1)?.color).toBe('orange');
@@ -94,7 +94,7 @@ describe('CommandHandler /resume', () => {
   });
 
   it('reports no match (red) for an unknown prefix', async () => {
-    const { handler, notices, resumed } = buildHandler({ engine: 'claude' });
+    const { handler, notices, resumed } = buildHandler({ engine: 'codex' });
     await handler.handle(msg('/resume zzz'));
     expect(resumed).toEqual([]);
     expect(notices.at(-1)?.color).toBe('red');
@@ -107,14 +107,14 @@ describe('CommandHandler /resume', () => {
   });
 
   it('refuses while a turn is running (orange)', async () => {
-    const { handler, notices, resumed } = buildHandler({ engine: 'claude', running: true });
+    const { handler, notices, resumed } = buildHandler({ engine: 'codex', running: true });
     await handler.handle(msg('/resume def'));
     expect(resumed).toEqual([]);
     expect(notices.at(-1)?.color).toBe('orange');
   });
 
   it('shows usage for a bare /resume (defensive fallback)', async () => {
-    const { handler, notices, resumed } = buildHandler({ engine: 'claude' });
+    const { handler, notices, resumed } = buildHandler({ engine: 'codex' });
     await handler.handle(msg('/resume'));
     expect(resumed).toEqual([]);
     expect(notices.at(-1)?.title).toContain('Resume');

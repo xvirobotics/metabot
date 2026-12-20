@@ -8,7 +8,7 @@
 | 变量                            | 默认值                  | 作用                                                           |
 | ------------------------------- | ----------------------- | -------------------------------------------------------------- |
 | `BOTS_CONFIG`                   | —                       | 多 Bot 配置路径，通常为 `./bots.json`                          |
-| `METABOT_ENGINE`                | `codex`                 | 单 Bot 默认引擎：`codex`、`kimi` 或兼容 `claude`               |
+| `METABOT_ENGINE`                | `codex`                 | 单 Bot 默认引擎：`codex` 或 `kimi`                             |
 | `API_PORT`                      | `9100`                  | 本地 Bridge API 端口                                           |
 | `API_SECRET`                    | —                       | Bridge Bearer Secret；非健康检查 API 会拒绝匿名请求            |
 | `API_HOST` / `METABOT_API_HOST` | `127.0.0.1`             | Bridge 监听地址；只有放在自有私网/TLS 边界后才应使用 `0.0.0.0` |
@@ -30,7 +30,7 @@ MetaMemory 变量和 `8100` 端口不属于当前个人版。
 
 | 变量                               | 默认值                   | 作用                                               |
 | ---------------------------------- | ------------------------ | -------------------------------------------------- |
-| `CLAUDE_DEFAULT_WORKING_DIRECTORY` | —                        | 历史单 Bot 工作区变量，所有引擎都会使用            |
+| `METABOT_DEFAULT_WORKING_DIRECTORY` | —                       | 单 Bot 工作区变量，所有引擎都会使用                |
 | `CODEX_MODEL`                      | Codex 默认               | Codex 模型                                         |
 | `CODEX_PROFILE`                    | —                        | Codex 配置 Profile                                 |
 | `CODEX_API_KEY`                    | 登录状态                 | OpenAI 兼容 Key，会映射到 `OPENAI_API_KEY`         |
@@ -42,8 +42,6 @@ MetaMemory 变量和 `8100` 端口不属于当前个人版。
 | `KIMI_CODE_SERVER_URL`             | `http://127.0.0.1:58627` | 已有本地 Kimi Server；否则按需启动                 |
 | `KIMI_CODE_HOME`                   | `~/.kimi-code`           | Kimi 配置和本地 Token 目录                         |
 | `KIMI_API_KEY`                     | 登录状态                 | 本地 Kimi Server 继承的可选 Provider Key           |
-| `CLAUDE_MODEL`                     | Claude 默认              | 兼容引擎模型                                       |
-| `CLAUDE_EXECUTABLE_PATH`           | 自动                     | Claude 兼容二进制路径                              |
 
 工作区、引擎、模型、Sandbox 和 Kimi 权限优先在每个 Bot 的 `bots.json` 中配置。
 详见[多 Bot 与引擎](multi-bot.md)。

@@ -24,10 +24,6 @@ Kimi 默认使用 `permissionMode: auto`，MetaBot 不会自动批准待处理�
 可信工作区确实需要无人值守执行时才设置 `permissionMode: yolo`。Kimi Server URL
 默认只允许 loopback，避免把本地凭证发送到远程服务。
 
-### Claude 兼容模式
-
-Claude 工作区保留兼容权限行为。建议使用非 root 服务账号，并把每个 Bot 限制在最小
-必要工作区。
 
 ## Core Console Token
 

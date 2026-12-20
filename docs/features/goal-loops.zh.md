@@ -2,8 +2,7 @@
 
 ## `/goal`
 
-发送 `/goal <条件>` 为当前 Agent 设置目标。Claude 使用原生目标机制，Codex
-使用 OSS 已有的 Bridge 目标循环。飞书响应卡片会持续显示目标徽标。
+发送 `/goal <条件>` 为当前 Agent 设置目标。Codex 使用 OSS 已有的 Bridge 目标循环。飞书响应卡片会持续显示目标徽标。
 
 - `/goal status` 查看目标；`/goal clear` 清除目标，不重置对话。
 - `/stop` 中止当前任务并清空排队消息。

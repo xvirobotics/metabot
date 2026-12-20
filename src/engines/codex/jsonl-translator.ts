@@ -1,4 +1,4 @@
-import type { SDKMessage } from '../claude/executor.js';
+import type { SDKMessage } from '../types.js';
 
 export interface CodexTranslatorState {
   sessionId?: string;

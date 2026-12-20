@@ -66,9 +66,7 @@ export interface InstallSkillsOptions {
 
 export function installSkillsToWorkDir(workDir: string, logger: Logger, options?: InstallSkillsOptions): void {
   const canonicalSkillsDir = path.join(os.homedir(), '.agents', 'skills');
-  const userSkillsDir = path.join(os.homedir(), '.claude', 'skills');
   const destSkillDirs = [
-    path.join(workDir, '.claude', 'skills'),
     path.join(workDir, '.codex', 'skills'),
     path.join(workDir, '.agents', 'skills'),
   ];
@@ -89,16 +87,12 @@ export function installSkillsToWorkDir(workDir: string, logger: Logger, options?
   }
 
   // Workspace instructions are user-owned. Remove only obsolete bookkeeping;
-  // leave AGENTS.md and CLAUDE.md untouched.
+  // leave AGENTS.md untouched.
   fs.rmSync(path.join(workDir, OBSOLETE_WORKSPACE_HARNESS_STATE), { force: true });
 
   for (const skill of selectedLark) {
     const canonicalLarkSource = path.join(canonicalSkillsDir, skill);
-    const src = fs.existsSync(canonicalLarkSource)
-      ? canonicalLarkSource
-      : fs.existsSync(path.join(userSkillsDir, skill))
-        ? path.join(userSkillsDir, skill)
-        : undefined;
+    const src = fs.existsSync(canonicalLarkSource) ? canonicalLarkSource : undefined;
 
     if (!src || !fs.existsSync(src)) {
       logger.debug({ skill }, 'Skill source not found, skipping');

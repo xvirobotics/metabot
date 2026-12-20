@@ -41,8 +41,7 @@ export interface BackgroundEvent {
 }
 
 /**
- * Snapshot of an Agent Teams session, derived from Claude Code's
- * TaskCreated / TaskCompleted / TeammateIdle hooks. Rendered in the
+ * Snapshot of an Agent Teams session, derived from team coordination hooks.
  * Feishu card and Web UI as a "team panel" so the user can see
  * teammates and the shared task list at a glance.
  */
@@ -76,7 +75,7 @@ export interface CardState {
   durationMs?: number;
   errorMessage?: string;
   pendingQuestion?: PendingQuestion;
-  /** Primary model used (e.g. "claude-fable-5") */
+  /** Primary model used (e.g. "gpt-6.1-sol" or "kimi-code/k3.1-pro") */
   model?: string;
   /** Total input+output tokens consumed */
   totalTokens?: number;

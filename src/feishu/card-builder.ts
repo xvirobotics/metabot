@@ -20,7 +20,7 @@ export function buildCard(state: CardState): string {
   const elements: unknown[] = [];
 
   // Goal badge — pinned at the top so users see at a glance that the
-  // session is in goal-driven mode (Claude /goal). Persists across turns
+  // session is in goal-driven mode (/goal). Persists across turns
   // until /goal clear or /reset.
   if (state.goalCondition) {
     elements.push({
@@ -30,7 +30,7 @@ export function buildCard(state: CardState): string {
     elements.push({ tag: 'hr' });
   }
 
-  // Agent Teams panel — teammates + shared task list. Driven by Claude
+  // Agent Teams panel — teammates + shared task list. Driven by team
   // Code's TaskCreated / TaskCompleted / TeammateIdle hooks; rendered here
   // so the user sees the team state without having to switch panes.
   if (state.teamState && (state.teamState.teammates.length > 0 || state.teamState.tasks.length > 0)) {
@@ -174,9 +174,7 @@ export function buildCard(state: CardState): string {
         parts.push(`$${state.sessionCostUsd.toFixed(2)}`);
       }
       if (state.model) {
-        // Strip the claude- prefix (claude-opus-4-7 → opus-4-7) but keep the
-        // full Kimi model name since e.g. `for-coding` loses too much context.
-        parts.push(state.model.replace(/^claude-/, ''));
+        parts.push(state.model);
       }
       if (state.durationMs !== undefined) {
         parts.push(`${(state.durationMs / 1000).toFixed(1)}s`);
@@ -234,7 +232,7 @@ export function buildHelpCard(): string {
           '`/help` - Show this help message',
           '',
           '**Usage:**',
-          'Send any text message to start a conversation with Claude Code.',
+          'Send any text message to start a conversation with MetaBot.',
           'Each chat has an independent session with a fixed working directory.',
           '',
           '**Memory Commands:**',

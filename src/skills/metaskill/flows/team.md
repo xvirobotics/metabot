@@ -1,6 +1,6 @@
 # Flow: Create Agent Team
 
-You are building a complete project directory with a `.claude/` agent team configuration.
+You are building a complete project directory with a `.agents/` agent team configuration.
 
 ## IMPORTANT: Project Folder First
 
@@ -17,10 +17,10 @@ If the user's request is empty or unclear, use `AskUserQuestion` to ask the user
 **All files are created inside this project folder:**
 ```
 <project-folder>/
-├── CLAUDE.md                          # Claude/Kimi orchestration hub (YOU are the tech lead)
+├── AGENTS.md                          # the agent/Kimi orchestration hub (YOU are the tech lead)
 ├── AGENTS.md                          # Codex orchestration hub (same content or symlink)
 ├── .mcp.json                          # MCP server config
-└── .claude/
+└── .agents/
     ├── agents/
     │   ├── code-reviewer.md           # Required: quality gate
     │   ├── <specialist-1>.md
@@ -39,26 +39,26 @@ cd <project-folder>
 git init
 ```
 
-### Engine Compatibility (Claude ↔ Kimi ↔ Codex)
+### Engine Compatibility (the agent ↔ Kimi ↔ Codex)
 
-MetaBot supports three engines: **Claude Code**, **Kimi**, and **Codex**. The scaffolded project should be usable by any engine. Key differences you must account for:
+MetaBot supports three engines: **Codex / Kimi Code**, **Kimi**, and **Codex**. The scaffolded project should be usable by any engine. Key differences you must account for:
 
-| Feature | Claude | Kimi | Codex |
+| Feature | the agent | Kimi | Codex |
 |---------|--------|------|-------|
-| Orchestration doc | `CLAUDE.md` | `AGENTS.md` (symlink or copy from `CLAUDE.md`) | `AGENTS.md` |
-| Skills | `.claude/skills/` | `.claude/skills/` | `.codex/skills/` |
-| `.claude/agents/*.md` | ✅ auto-discovered | ❌ not loaded (builtin agents only) | ❌ not loaded |
+| Orchestration doc | `AGENTS.md` | `AGENTS.md` (symlink or copy from `AGENTS.md`) | `AGENTS.md` |
+| Skills | `.agents/skills/` | `.agents/skills/` | `.codex/skills/` |
+| `.agents/agents/*.md` | ✅ auto-discovered | ❌ not loaded (builtin agents only) | ❌ not loaded |
 | MCP config | `.mcp.json` (project-level) | `~/.kimi/mcp.json` (user-level) | Codex config / MCP setup |
 
 **What to do at the end of Phase 2 (before verification):**
 ```bash
 # Create AGENTS.md symlink so Kimi/Codex read the same orchestration guide
-[ -f CLAUDE.md ] && [ ! -e AGENTS.md ] && ln -s CLAUDE.md AGENTS.md
+[ -f AGENTS.md ] && [ ! -e AGENTS.md ] && ln -s AGENTS.md AGENTS.md
 # Mirror project skills for Codex
-if [ -d .claude/skills ]; then mkdir -p .codex && cp -R .claude/skills .codex/skills; fi
+if [ -d .agents/skills ]; then mkdir -p .codex && cp -R .agents/skills .codex/skills; fi
 ```
 
-Note in the final summary that subagents under `.claude/agents/` only take effect under the Claude engine. Users who run this team on a Kimi- or Codex-backed bot should expect the orchestrator (`AGENTS.md`) to do the work inline rather than delegating to project subagents.
+Note in the final summary that subagents under `.agents/agents/` only take effect under the agent engine. Users who run this team on a Kimi- or Codex-backed bot should expect the orchestrator (`AGENTS.md`) to do the work inline rather than delegating to project subagents.
 
 All subsequent paths in Phase 2-4 are **relative to this project folder**. You MUST `cd` into the project folder before creating any files.
 
@@ -80,12 +80,12 @@ Extract: key roles, who owns what, typical workflow (e.g., design → implement 
 
 ### Search 2: GitHub Agent Configurations
 
-Search for existing Claude Code or AI agent configurations for this domain.
+Search for existing Codex / Kimi Code or AI agent configurations for this domain.
 
 Example queries:
-- `site:github.com .claude agents [technology]`
-- `claude code [team-type] agents github`
-- `CLAUDE.md [technology] site:github.com`
+- `site:github.com .agents agents [technology]`
+- `codex [team-type] agents github`
+- `AGENTS.md [technology] site:github.com`
 
 Extract: any reusable agent definitions, patterns, or ideas.
 
@@ -95,7 +95,7 @@ Search for MCP (Model Context Protocol) servers relevant to the team type's tech
 
 Example queries:
 - `MCP server [technology] npm`
-- `claude MCP server [technology]`
+- `MCP server [technology]`
 - `model context protocol servers [domain]`
 
 Extract: server names, packages, install commands, what they provide.
@@ -130,19 +130,19 @@ After all searches, write a structured summary (in your thinking, not as a file)
 
 Based on your research findings combined with the embedded patterns below, create all files **inside the project folder** created in Step 0. Make sure you are `cd`'d into the project folder before writing any files. Create them in this order.
 
-### File 1: `<project-folder>/CLAUDE.md` and `<project-folder>/AGENTS.md`
+### File 1: `<project-folder>/AGENTS.md`
 
-Write a comprehensive `CLAUDE.md` that serves as the orchestration hub. Then create `AGENTS.md` as a symlink or copy of the same content so Codex reads it. Structure:
+Write a comprehensive `AGENTS.md` that serves as the orchestration hub.  Structure:
 
 ```markdown
-# CLAUDE.md
+# AGENTS.md
 
 ## Project Overview
 [Brief description based on detected project context + team type]
 
 ## Agent Team
 
-**You (the main Claude session reading this CLAUDE.md) are the orchestrator / tech lead.** You analyze tasks, break them down, delegate to specialist agents, and ensure quality. You never need a separate tech-lead agent — this file IS your orchestration guide.
+**You (the main agent session reading this AGENTS.md) are the orchestrator / tech lead.** You analyze tasks, break them down, delegate to specialist agents, and ensure quality. You never need a separate tech-lead agent — this file IS your orchestration guide.
 
 ### Routing Table
 
@@ -223,11 +223,11 @@ mm update <doc-id> -c "New content"  # Update existing doc
 [List the skills created below with brief descriptions]
 ```
 
-### File 2: .claude/agents/ (3-5 agent files)
+### File 2: .agents/agents/ (3-5 agent files)
 
-Create each agent as `.claude/agents/<name>.md`. Note: there is NO tech-lead agent — CLAUDE.md itself serves as the orchestrator.
+Create each agent as `.agents/agents/<name>.md`. Note: there is NO tech-lead agent — AGENTS.md itself serves as the orchestrator.
 
-**IMPORTANT: Every agent's system prompt MUST end with the Workflow Discipline section** (the same block from the CLAUDE.md template above). Copy it verbatim into each agent's system prompt after their domain-specific instructions.
+**IMPORTANT: Every agent's system prompt MUST end with the Workflow Discipline section** (the same block from the AGENTS.md template above). Copy it verbatim into each agent's system prompt after their domain-specific instructions.
 
 #### Required Agent:
 
@@ -236,7 +236,7 @@ Create each agent as `.claude/agents/<name>.md`. Note: there is NO tech-lead age
 ---
 name: code-reviewer
 description: "Use this agent when code changes need review before completion. For example: after implementing a feature, before merging a PR, when refactoring existing code."
-model: sonnet
+model: inherit
 tools: Read, Glob, Grep, Bash
 ---
 ```
@@ -246,7 +246,7 @@ System prompt: Senior code reviewer who checks for correctness, security, perfor
 
 Create specialists appropriate to the team type. Each should have:
 - A focused, specific `description` with concrete examples
-- `model: sonnet` (specialists are cost-effective workers)
+- `model: inherit` (use the active engine's default model unless overridden)
 - Appropriate `tools` restriction (e.g., a UI specialist might not need Bash)
 - Detailed system prompt with domain expertise, methodologies, and self-verification steps
 
@@ -274,9 +274,9 @@ For a game dev team:
 
 **Adapt based on your research findings.** The research should reveal which specialist roles are most valuable for this specific team type.
 
-### File 3: .claude/skills/ (2-4 skill files)
+### File 3: .agents/skills/ (2-4 skill files)
 
-Create domain-appropriate workflow skills. Each skill is `.claude/skills/<name>/SKILL.md`.
+Create domain-appropriate workflow skills. Each skill is `.agents/skills/<name>/SKILL.md`.
 
 Common patterns:
 
@@ -303,9 +303,9 @@ A skill that generates a domain-specific code review checklist.
 
 Use `!`backtick`` syntax for dynamic context in skills where appropriate (git status, branch name, recent changes, etc.).
 
-### File 4: .claude/rules/ (1-2 rule files)
+### File 4: .agents/rules/ (1-2 rule files)
 
-Create coding standard rules as `.claude/rules/<name>.md`. Rules are automatically loaded and enforced.
+Create coding standard rules as `.agents/rules/<name>.md`. Rules are automatically loaded and enforced.
 
 Base the content on research findings. Example structure:
 
@@ -352,7 +352,7 @@ Select servers based on your research findings. Here is the **verified catalog**
 | sequential-thinking | `@modelcontextprotocol/server-sequential-thinking` | `["-y", "@modelcontextprotocol/server-sequential-thinking"]` | Structured reasoning | Complex problem-solving |
 | github | HTTP transport | N/A (see below) | GitHub API access | Any project on GitHub |
 
-> **Note:** Cross-session memory is handled by MetaMemory (integrated in CLAUDE.md via `mm` CLI). No need for the `@modelcontextprotocol/server-memory` MCP package.
+> **Note:** Cross-session memory is handled by MetaMemory (integrated in AGENTS.md via `mm` CLI). No need for the `@modelcontextprotocol/server-memory` MCP package.
 
 **GitHub MCP server** uses HTTP transport, not stdio. Configure it as:
 ```json
@@ -374,7 +374,7 @@ Only include servers that are genuinely useful for this team type. Don't add ser
 
 ## PHASE 3: COLLECT CREDENTIALS AND FINALIZE .mcp.json
 
-**IMPORTANT: Do NOT use `claude mcp add`.** It cannot run inside a nested Claude Code session. The `.mcp.json` file was already written manually in Phase 2 (File 5) — Claude Code will auto-discover it when launched inside the project folder.
+**IMPORTANT: Do NOT use `codex mcp add`.** It cannot run inside a nested Codex / Kimi Code session. The `.mcp.json` file was already written manually in Phase 2 (File 5) — Codex / Kimi Code will auto-discover it when launched inside the project folder.
 
 However, some MCP servers and skills require **API keys, tokens, connection strings, or other credentials** to function. You MUST check for these and ask the user to provide them.
 
@@ -397,7 +397,7 @@ If any MCP server or skill needs a key/token/connection-string, use `AskUserQues
 - "The postgres MCP server needs a connection string. What is your PostgreSQL connection URL? (e.g., `postgresql://user:pass@host:5432/db`)"
 - "The [service] MCP server needs an API key. Please provide your API key for [service], or type 'skip' to configure it later."
 
-**Always offer a "skip / configure later" option.** The user may not have credentials at hand. If skipped, add a comment in `.mcp.json` or a note in `CLAUDE.md` reminding them to fill it in later.
+**Always offer a "skip / configure later" option.** The user may not have credentials at hand. If skipped, add a comment in `.mcp.json` or a note in `AGENTS.md` reminding them to fill it in later.
 
 ### Step 3: Update .mcp.json with credentials
 
@@ -420,7 +420,7 @@ After collecting credentials, update the `.mcp.json` file to fill in the actual 
 }
 ```
 
-If the user skipped a credential, leave a placeholder and add a TODO comment in CLAUDE.md:
+If the user skipped a credential, leave a placeholder and add a TODO comment in AGENTS.md:
 
 ```markdown
 ## TODO
@@ -454,7 +454,7 @@ find . -type f | grep -v '.git/' | sort
 cat .mcp.json | python3 -m json.tool > /dev/null && echo "Valid JSON" || echo "INVALID JSON - fix it!"
 ```
 
-3. Show the routing table from CLAUDE.md.
+3. Show the routing table from AGENTS.md.
 
 4. Print a final summary in this format:
 
@@ -465,21 +465,21 @@ cat .mcp.json | python3 -m json.tool > /dev/null && echo "Valid JSON" || echo "I
 <absolute-path-to-project-folder>/
 
 ### Files Created
-- CLAUDE.md (orchestration hub — you are the tech lead)
-- AGENTS.md → CLAUDE.md (symlink, so Kimi engine reads the same doc)
-- .mcp.json (MCP server config — auto-discovered by Claude Code)
-- .claude/agents/[specialist-1].md
-- .claude/agents/[specialist-2].md
-- .claude/agents/code-reviewer.md
-- .claude/skills/[skill-1]/SKILL.md
-- .claude/skills/[skill-2]/SKILL.md
-- .claude/rules/[rule-1].md
+- AGENTS.md (orchestration hub — you are the tech lead)
+- AGENTS.md (canonical orchestration hub for Codex and Kimi Code)
+- .mcp.json (MCP server config — auto-discovered by Codex / Kimi Code)
+- .agents/agents/[specialist-1].md
+- .agents/agents/[specialist-2].md
+- .agents/agents/code-reviewer.md
+- .agents/skills/[skill-1]/SKILL.md
+- .agents/skills/[skill-2]/SKILL.md
+- .agents/rules/[rule-1].md
 
 ### Agent Team
 | Agent | Role | Model |
 |-------|------|-------|
-| (CLAUDE.md) | Orchestrator (main session) | — |
-| [name] | [role] | sonnet |
+| (AGENTS.md) | Orchestrator (main session) | — |
+| [name] | [role] | inherit |
 | ... | ... | ... |
 
 ### MCP Servers Configured (in .mcp.json)
@@ -491,11 +491,11 @@ cat .mcp.json | python3 -m json.tool > /dev/null && echo "Valid JSON" || echo "I
 
 ### Next Steps
 1. The agent team is already registered and available in the Web UI sidebar
-2. Review CLAUDE.md and customize the routing table for your workflow
-3. Run `claude` inside the folder — agents, skills, rules, and MCP servers are all auto-discovered
+2. Review AGENTS.md and customize the routing table for your workflow
+3. Run `codex` or `kimi` inside the folder — agents, skills, rules, and MCP servers are all auto-discovered
 4. If any credentials were skipped, edit `.mcp.json` to add them before using those MCP servers
 5. Try: "Plan and implement [a feature relevant to this project type]"
-6. Claude will automatically break it down and delegate to specialist agents
+6. The agent will automatically break it down and delegate to specialist agents
 ```
 
 ---
@@ -523,7 +523,7 @@ If it fails (e.g., no API secret configured, or the API server is not running), 
 
 1. **Always create a project folder first.** Never write files into the current working directory directly. Create a new subfolder, `cd` into it, then scaffold everything inside.
 2. **Research first, build second.** Never skip Phase 1. The research directly improves the quality of agents and skills.
-3. **NEVER use `claude mcp add`.** It cannot run inside a nested Claude Code session. Write `.mcp.json` manually — Claude Code auto-discovers it on launch.
+3. **NEVER use `codex mcp add`.** It cannot run inside a nested Codex / Kimi Code session. Write `.mcp.json` manually — Codex / Kimi Code auto-discovers it on launch.
 4. **Ask for credentials.** If any MCP server or skill needs API keys, tokens, or connection strings, use `AskUserQuestion` to ask the user. Always offer a "skip / configure later" option.
 5. **Every agent needs a specific description.** Vague descriptions like "general helper" are useless. Include concrete trigger scenarios.
 6. **System prompts in second person.** Always "You are...", "You should...", "Your responsibility is...".
@@ -534,4 +534,4 @@ If it fails (e.g., no API secret configured, or the API server is not running), 
 11. **Respect existing folders.** If a folder with the same name already exists, ask the user before overwriting. Suggest a different name or offer to merge.
 12. **Validate frontmatter.** Every agent and skill must have valid YAML frontmatter with at minimum `name` and `description`.
 13. **Init git.** Run `git init` inside the project folder so it's a proper repo from the start.
-14. **Include MetaMemory integration.** Always add the "Shared Knowledge (MetaMemory)" section to CLAUDE.md. The `mm` CLI enables cross-agent knowledge sharing without needing the MCP memory server.
+14. **Include MetaMemory integration.** Always add the "Shared Knowledge (MetaMemory)" section to AGENTS.md. The `mm` CLI enables cross-agent knowledge sharing without needing the MCP memory server.

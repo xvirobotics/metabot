@@ -1,62 +1,153 @@
-import type { BotConfigBase } from '../config.js';
+import type { BotConfigBase, CodexReasoningEffort } from '../config.js';
 import type { Logger } from '../utils/logger.js';
-import type {
-  ClaudeExecutor,
-  ExecutionHandle,
-  ExecutorOptions,
-  SDKMessage,
-  ApiContext,
-  TeamEvent,
-} from './claude/executor.js';
 import type { CodexExecutor } from './codex/executor.js';
-import type { StreamProcessor } from './claude/stream-processor.js';
+import type { ApiContext } from './prompt-context.js';
+import type { StreamProcessor } from './stream-processor.js';
 
-export type EngineName = 'claude' | 'kimi' | 'codex';
+export type { ApiContext } from './prompt-context.js';
+
+export type EngineName = 'kimi' | 'codex';
+
+export interface SessionSummary {
+  sessionId: string;
+  name?: string;
+  /** First real user prompt, whitespace-collapsed + truncated. */
+  preview: string;
+  /** Last-modified time of the session transcript (ms since epoch). */
+  lastActive: number;
+  sizeBytes: number;
+  /** True when this is the chat's currently-pinned session. */
+  isCurrent: boolean;
+}
 
 /**
- * An Engine is a programmable agent backend (Claude Code, Kimi Code, …).
+ * Events surfaced by agent team coordination hooks. Used to drive the
+ * Feishu / Web team panel without requiring the user to switch panes.
+ */
+export type TeamEvent =
+  | {
+      kind: 'task_created';
+      taskId: string;
+      subject: string;
+      description?: string;
+      teammate?: string;
+      teamName?: string;
+    }
+  | {
+      kind: 'task_completed';
+      taskId: string;
+      subject: string;
+      teammate?: string;
+      teamName?: string;
+    }
+  | {
+      kind: 'teammate_idle';
+      teammate: string;
+      teamName: string;
+    };
+
+export interface ExecutorOptions {
+  prompt: string;
+  cwd: string;
+  sessionId?: string;
+  abortController: AbortController;
+  outputsDir?: string;
+  apiContext?: ApiContext;
+  /** Override maxTurns for this execution. */
+  maxTurns?: number;
+  /** Override model for this execution (e.g. faster model for voice calls). */
+  model?: string;
+  /** Per-turn Codex reasoning effort override. Ignored by non-Codex executors. */
+  reasoningEffort?: CodexReasoningEffort;
+  serviceTier?: 'fast' | 'flex' | 'default';
+  /** Override allowed tools for this execution (empty array = no tools). */
+  allowedTools?: string[];
+  /** Called whenever a team coordination event is emitted. */
+  onTeamEvent?: (event: TeamEvent) => void;
+}
+
+export type SDKMessage = {
+  type: string;
+  subtype?: string;
+  uuid?: string;
+  session_id?: string;
+  message?: {
+    content?: Array<{
+      type: string;
+      text?: string;
+      name?: string;
+      id?: string;
+      input?: unknown;
+    }>;
+  };
+  // Result fields
+  duration_ms?: number;
+  duration_api_ms?: number;
+  total_cost_usd?: number;
+  result?: string;
+  is_error?: boolean;
+  num_turns?: number;
+  errors?: string[];
+  // Model usage from result message (per-model breakdown)
+  modelUsage?: Record<string, { inputTokens: number; outputTokens: number; contextWindow: number; costUSD: number }>;
+  // Stream event fields
+  event?: {
+    type: string;
+    index?: number;
+    delta?: {
+      type: string;
+      text?: string;
+    };
+    content_block?: {
+      type: string;
+      text?: string;
+      name?: string;
+      id?: string;
+    };
+  };
+  parent_tool_use_id?: string | null;
+};
+
+export interface ExecutionHandle {
+  stream: AsyncGenerator<SDKMessage>;
+  sendAnswer(toolUseId: string, sessionId: string, answerText: string): void;
+  /**
+   * Resolve a pending AskUserQuestion interaction with the user's answers.
+   */
+  resolveQuestion(toolUseId: string, answers: Record<string, string>): void;
+  finish(): void;
+}
+
+/**
+ * An Engine is a programmable agent backend (Codex CLI, Kimi Code).
  * It produces an Executor that the bridge drives for a single chat session.
- *
- * In Phase 1 we only ship the Claude implementation; the interface lets us
- * drop in a Kimi implementation without touching the bridge.
  */
 export interface Engine {
   readonly name: EngineName;
   /** Returns the executor used to run queries for this engine. */
   createExecutor(): Executor;
-  /** Returns the StreamProcessor class used to process engine messages into CardState. */
+  /** Returns the StreamProcessor used to process engine messages into CardState. */
   createStreamProcessor(userPrompt: string): StreamProcessorLike;
 }
 
 /**
- * Executor abstraction. Both engines must support the multi-turn
- * `startExecution` path (streaming + sendAnswer + resolveQuestion + finish)
- * and the one-shot `execute` path used by voice mode.
- *
- * Phase 1 aliases these to the Claude types. Phase 2 will generalise
- * SDKMessage into a union (EngineMessage) with Kimi-specific events.
+ * Executor abstraction. Engines support the multi-turn `startExecution` path
+ * (streaming + sendAnswer + resolveQuestion + finish) and the one-shot
+ * `execute` path used by voice mode.
  */
 export interface Executor {
   startExecution(options: ExecutorOptions): ExecutionHandle;
   execute(options: ExecutorOptions): AsyncGenerator<SDKMessage>;
-  /** Optional native mid-turn steering keyed by the bridge chat id. */
   /** Optional manual compaction of an idle persisted session. */
   compact?(options: ExecutorOptions): ExecutionHandle;
+  /** Optional native mid-turn steering keyed by the bridge chat id. */
   canSteer?(chatId: string): boolean;
   steer?(chatId: string, prompt: string): Promise<'steered' | 'no-active-turn'>;
 }
 
 export type StreamProcessorLike = StreamProcessor;
 
-export type {
-  ClaudeExecutor,
-  CodexExecutor,
-  ExecutionHandle,
-  ExecutorOptions,
-  SDKMessage,
-  ApiContext,
-  TeamEvent,
-};
+export type { CodexExecutor };
 
 /** Context passed to engine factory. */
 export interface EngineContext {

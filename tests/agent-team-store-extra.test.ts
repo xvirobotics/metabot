@@ -108,7 +108,7 @@ describe('AgentTeamStore.setAgentStatus', () => {
   it('transitions agent statuses: idle → working → stopped → idle', () => {
     const store = makeStore();
     store.createTeam('team1');
-    store.createAgent('team1', { name: 'bot', engine: 'claude' });
+    store.createAgent('team1', { name: 'bot', engine: 'codex' });
 
     store.setAgentStatus('team1', 'bot', 'working');
     expect(store.getAgent('team1', 'bot')?.status).toBe('working');
@@ -130,7 +130,7 @@ describe('AgentTeamStore.setAgentSessionId', () => {
   it('stores and clears the sessionId', () => {
     const store = makeStore();
     store.createTeam('team2');
-    store.createAgent('team2', { name: 'worker', engine: 'claude' });
+    store.createAgent('team2', { name: 'worker', engine: 'codex' });
 
     store.setAgentSessionId('team2', 'worker', 'session-abc-123');
     expect(store.getAgent('team2', 'worker')?.sessionId).toBe('session-abc-123');
@@ -143,7 +143,7 @@ describe('AgentTeamStore.setAgentSessionId', () => {
   it('also updates engine when provided', () => {
     const store = makeStore();
     store.createTeam('team3');
-    store.createAgent('team3', { name: 'a', engine: 'claude' });
+    store.createAgent('team3', { name: 'a', engine: 'codex' });
 
     store.setAgentSessionId('team3', 'a', 'sess-xyz', 'kimi');
     expect(store.getAgent('team3', 'a')?.engine).toBe('kimi');
@@ -166,10 +166,10 @@ describe('AgentTeamStore.upsertAgent', () => {
   it('reactivates a stopped agent to idle on upsert', () => {
     const store = makeStore();
     store.createTeam('team5');
-    store.createAgent('team5', { name: 'worker', engine: 'claude' });
+    store.createAgent('team5', { name: 'worker', engine: 'codex' });
     store.setAgentStatus('team5', 'worker', 'stopped');
 
-    store.upsertAgent('team5', { name: 'worker', engine: 'claude' });
+    store.upsertAgent('team5', { name: 'worker', engine: 'codex' });
     expect(store.getAgent('team5', 'worker')?.status).toBe('idle');
     store.close();
   });
@@ -352,7 +352,7 @@ describe('AgentTeamStore.deleteTeam', () => {
   it('deletes a team and cascades to agents, tasks, messages, runs', () => {
     const store = makeStore();
     store.createTeam('dead', 'Will be deleted');
-    store.createAgent('dead', { name: 'ghost', engine: 'claude' });
+    store.createAgent('dead', { name: 'ghost', engine: 'codex' });
     store.createTask('dead', { subject: 'ghost task' });
     store.sendMessage('dead', { toName: 'ghost', body: 'hello' });
     store.createRun('dead', { agentName: 'ghost' });
@@ -383,7 +383,7 @@ describe('AgentTeamStore requireTeam guard', () => {
 
   it('throws when creating agent on non-existent team', () => {
     const store = makeStore();
-    expect(() => store.createAgent('ghost', { name: 'bot', engine: 'claude' })).toThrow('Agent team not found');
+    expect(() => store.createAgent('ghost', { name: 'bot', engine: 'codex' })).toThrow('Agent team not found');
     store.close();
   });
 
@@ -452,7 +452,7 @@ describe('AgentTeamStore.status unreadMessages', () => {
   it('counts unread messages correctly', () => {
     const store = makeStore();
     store.createTeam('status-test');
-    store.createAgent('status-test', { name: 'reader', engine: 'claude' });
+    store.createAgent('status-test', { name: 'reader', engine: 'codex' });
 
     store.sendMessage('status-test', { toName: 'reader', body: 'msg1' });
     store.sendMessage('status-test', { toName: 'reader', body: 'msg2' });

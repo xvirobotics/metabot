@@ -103,7 +103,7 @@ export function buildCardV2(state: CardState): string {
   const elements: unknown[] = [];
 
   // Goal badge — pinned at the top so users see at a glance that the session
-  // is in goal-driven mode (Claude /goal). Persists across turns until /goal
+  // is in goal-driven mode (/goal). Persists across turns until /goal
   // clear or /reset. Mirrors v1 builder; do not remove without restoring
   // equivalent rendering or the /goal feature becomes invisible.
   if (state.goalCondition) {
@@ -114,7 +114,7 @@ export function buildCardV2(state: CardState): string {
     elements.push({ tag: 'hr' });
   }
 
-  // Agent Teams panel — teammates + shared task list. Driven by Claude
+  // Agent Teams panel — teammates + shared task list. Driven by team
   // Code's TaskCreated / TaskCompleted / TeammateIdle hooks. Mirrors v1
   // builder; removing this hides the entire Agent Teams UI from users.
   if (state.teamState && (state.teamState.teammates.length > 0 || state.teamState.tasks.length > 0)) {
@@ -254,7 +254,7 @@ export function buildCardV2(state: CardState): string {
     }
     if (state.status === 'complete' || state.status === 'error') {
       if (state.sessionCostUsd != null) parts.push(`$${state.sessionCostUsd.toFixed(2)}`);
-      if (state.model) parts.push(state.model.replace(/^claude-/, ''));
+      if (state.model) parts.push(state.model);
       if (state.durationMs !== undefined) parts.push(`${(state.durationMs / 1000).toFixed(1)}s`);
     }
     if (parts.length > 0) {
@@ -335,7 +335,7 @@ export function buildHelpCardV2(): string {
             '`/help` - Show this help message',
             '',
             '**Usage:**',
-            'Send any text message to start a conversation with Claude Code.',
+            'Send any text message to start a conversation with MetaBot.',
             'Each chat has an independent session with a fixed working directory.',
           ].join('\n'),
         },

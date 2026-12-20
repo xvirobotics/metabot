@@ -37,7 +37,7 @@ function makeRegistry(executeApiTask: any, stopChatTask = vi.fn(), sendAgentActi
     config: {
       name: 'metabot',
       engine: 'codex',
-      claude: { defaultWorkingDirectory: process.cwd() },
+      runtime: { defaultWorkingDirectory: process.cwd() },
     },
   } as any);
   return { registry, bridge, setSessionEngine, setSessionId, stopChatTask, sendAgentActivityCard };

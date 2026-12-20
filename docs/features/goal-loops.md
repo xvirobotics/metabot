@@ -2,8 +2,7 @@
 
 ## `/goal`
 
-Send `/goal <condition>` to give the active agent an objective. Claude uses its
-native goal mechanism; Codex uses MetaBot's existing bridge-managed goal loop.
+Send `/goal <condition>` to give the active agent an objective. Codex uses MetaBot's existing bridge-managed goal loop.
 The Feishu response card mirrors the condition as a persistent goal badge.
 
 - `/goal status` shows the goal; `/goal clear` clears it without resetting the conversation.

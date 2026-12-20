@@ -13,7 +13,7 @@ import type { Logger } from '../utils/logger.js';
 export interface SessionRecord {
   id: string;
   botName: string;
-  claudeSessionId?: string;
+  engineSessionId?: string;
   workingDirectory: string;
   title: string;
   platform: string;
@@ -58,7 +58,7 @@ export class SessionRegistry {
       CREATE TABLE IF NOT EXISTS sessions (
         id TEXT PRIMARY KEY,
         bot_name TEXT NOT NULL,
-        claude_session_id TEXT,
+        engine_session_id TEXT,
         working_directory TEXT NOT NULL,
         title TEXT NOT NULL DEFAULT '',
         platform TEXT NOT NULL,
@@ -94,6 +94,15 @@ export class SessionRegistry {
       );
       CREATE INDEX IF NOT EXISTS idx_session_messages_session_id ON session_messages(session_id);
     `);
+    const sessionColumns = this.db.prepare('PRAGMA table_info(sessions)').all() as Array<{ name: string }>;
+    const hasEngineSessionId = sessionColumns.some((c) => c.name === 'engine_session_id');
+    const hasLegacySessionId = sessionColumns.some((c) => c.name === 'claude_session_id');
+    if (!hasEngineSessionId) {
+      this.db.exec('ALTER TABLE sessions ADD COLUMN engine_session_id TEXT;');
+      if (hasLegacySessionId) {
+        this.db.exec('UPDATE sessions SET engine_session_id = claude_session_id WHERE engine_session_id IS NULL;');
+      }
+    }
   }
 
   /** Detect platform from chatId pattern. */
@@ -112,14 +121,14 @@ export class SessionRegistry {
   createOrUpdate(opts: {
     chatId: string;
     botName: string;
-    claudeSessionId?: string;
+    engineSessionId?: string;
     workingDirectory: string;
     prompt: string;
     responseText?: string;
     costUsd?: number;
     durationMs?: number;
   }): string {
-    const { chatId, botName, claudeSessionId, workingDirectory, prompt, responseText, costUsd, durationMs } = opts;
+    const { chatId, botName, engineSessionId, workingDirectory, prompt, responseText, costUsd, durationMs } = opts;
     const platform = SessionRegistry.detectPlatform(chatId);
     const now = Date.now();
 
@@ -131,9 +140,9 @@ export class SessionRegistry {
       const updates: string[] = ['updated_at = ?'];
       const params: any[] = [now];
 
-      if (claudeSessionId) {
-        updates.push('claude_session_id = ?');
-        params.push(claudeSessionId);
+      if (engineSessionId) {
+        updates.push('engine_session_id = ?');
+        params.push(engineSessionId);
       }
 
       params.push(chatId);
@@ -144,9 +153,9 @@ export class SessionRegistry {
       if (linkRow) {
         this.db
           .prepare(
-            'UPDATE sessions SET updated_at = ?, claude_session_id = COALESCE(?, claude_session_id) WHERE id = ?',
+            'UPDATE sessions SET updated_at = ?, engine_session_id = COALESCE(?, engine_session_id) WHERE id = ?',
           )
-          .run(now, claudeSessionId || null, linkRow.session_id);
+          .run(now, engineSessionId || null, linkRow.session_id);
         session = this.getSession(linkRow.session_id)!;
       }
     } else {
@@ -155,9 +164,9 @@ export class SessionRegistry {
       if (linkRow) {
         this.db
           .prepare(
-            'UPDATE sessions SET updated_at = ?, claude_session_id = COALESCE(?, claude_session_id) WHERE id = ?',
+            'UPDATE sessions SET updated_at = ?, engine_session_id = COALESCE(?, engine_session_id) WHERE id = ?',
           )
-          .run(now, claudeSessionId || null, linkRow.session_id);
+          .run(now, engineSessionId || null, linkRow.session_id);
         session = this.getSession(linkRow.session_id)!;
       } else {
         // Create new session
@@ -166,15 +175,15 @@ export class SessionRegistry {
         this.db
           .prepare(
             `
-          INSERT INTO sessions (id, bot_name, claude_session_id, working_directory, title, platform, chat_id, created_at, updated_at)
+          INSERT INTO sessions (id, bot_name, engine_session_id, working_directory, title, platform, chat_id, created_at, updated_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `,
           )
-          .run(id, botName, claudeSessionId || null, workingDirectory, title, platform, chatId, now, now);
+          .run(id, botName, engineSessionId || null, workingDirectory, title, platform, chatId, now, now);
         session = {
           id,
           botName,
-          claudeSessionId,
+          engineSessionId,
           workingDirectory,
           title,
           platform,
@@ -303,7 +312,7 @@ export class SessionRegistry {
 
   /**
    * Link a new chatId to an existing session.
-   * Returns the Claude session ID so the caller can set it in SessionManager.
+   * Returns the engine session ID so the caller can set it in SessionManager.
    */
   linkChatId(sessionId: string, chatId: string, platform?: string): string | undefined {
     const session = this.getSession(sessionId);
@@ -324,7 +333,7 @@ export class SessionRegistry {
     this.db.prepare('UPDATE sessions SET updated_at = ? WHERE id = ?').run(now, sessionId);
 
     this.logger.info({ sessionId, chatId, platform: resolvedPlatform }, 'Session linked to new chatId');
-    return session.claudeSessionId;
+    return session.engineSessionId;
   }
 
   /** Rename a session. */
@@ -351,7 +360,7 @@ export class SessionRegistry {
     return {
       id: row.id,
       botName: row.bot_name,
-      claudeSessionId: row.claude_session_id || undefined,
+      engineSessionId: row.engine_session_id || undefined,
       workingDirectory: row.working_directory,
       title: row.title,
       platform: row.platform,

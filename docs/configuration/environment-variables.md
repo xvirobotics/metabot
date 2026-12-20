@@ -9,7 +9,7 @@ values you need.
 | Variable                        | Default                 | Purpose                                                                      |
 | ------------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
 | `BOTS_CONFIG`                   | —                       | Path to multi-bot configuration, normally `./bots.json`                      |
-| `METABOT_ENGINE`                | `codex`                 | Single-bot default: `codex`, `kimi`, or compatibility `claude`               |
+| `METABOT_ENGINE`                | `codex`                 | Single-bot default: `codex` or `kimi`                                        |
 | `API_PORT`                      | `9100`                  | Local Bridge API port                                                        |
 | `API_SECRET`                    | —                       | Bridge Bearer secret; non-health API routes reject anonymous requests        |
 | `API_HOST` / `METABOT_API_HOST` | `127.0.0.1`             | Bridge bind address; use `0.0.0.0` only behind your own private/TLS boundary |
@@ -32,7 +32,7 @@ Personal Edition.
 
 | Variable                           | Default                  | Purpose                                                       |
 | ---------------------------------- | ------------------------ | ------------------------------------------------------------- |
-| `CLAUDE_DEFAULT_WORKING_DIRECTORY` | —                        | Historical single-bot workspace variable used by every engine |
+| `METABOT_DEFAULT_WORKING_DIRECTORY` | —                       | Single-bot workspace variable used by every engine            |
 | `CODEX_MODEL`                      | Codex default            | Codex model                                                   |
 | `CODEX_PROFILE`                    | —                        | Codex configuration profile                                   |
 | `CODEX_API_KEY`                    | login state              | OpenAI-compatible key, normalized to `OPENAI_API_KEY`         |
@@ -44,8 +44,6 @@ Personal Edition.
 | `KIMI_CODE_SERVER_URL`             | `http://127.0.0.1:58627` | Existing local Kimi Server; otherwise started on demand       |
 | `KIMI_CODE_HOME`                   | `~/.kimi-code`           | Kimi configuration and local token directory                  |
 | `KIMI_API_KEY`                     | login state              | Optional provider key inherited by local Kimi Server          |
-| `CLAUDE_MODEL`                     | Claude default           | Compatibility-engine model                                    |
-| `CLAUDE_EXECUTABLE_PATH`           | auto                     | Claude compatibility binary path                              |
 
 Prefer per-bot `workspace`, `engine`, model, sandbox, and Kimi permission
 settings in `bots.json`. See [Multi-Bot and Engines](multi-bot.md).

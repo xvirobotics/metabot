@@ -24,8 +24,8 @@ durable Team state. Personal Core and its web console default to
 `METABOT_CORE_URL`.
 
 `AGENTS.md` is the canonical project instruction file. Existing workspace
-`AGENTS.md` and `CLAUDE.md` files are user-owned and MetaBot install/update must
-not replace them.
+`AGENTS.md` files are user-owned and MetaBot install/update must not replace
+them.
 
 ## Working Principles
 

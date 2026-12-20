@@ -8,13 +8,11 @@ import {
   normalizePromptForEngine,
   extractSpontaneousSnippet,
   formatSpontaneousCardBody,
-  resolvePersistentExecutorEnvDefault,
 } from '../src/bridge/message-bridge.js';
 import { feishuConversationId } from '../src/feishu/conversation.js';
 import { getReplyMessageId } from '../src/bridge/reply-context.js';
 import { CodexCommandController } from '../src/bridge/codex-command-controller.js';
 import { DEFAULT_CODEX_GOAL_MAX_ITERATIONS } from '../src/engines/index.js';
-import { classifyBurstSource } from '../src/engines/claude/persistent-executor.js';
 import type { BotConfigBase } from '../src/config.js';
 import type { CardState } from '../src/types.js';
 
@@ -30,18 +28,14 @@ const mockLogger = {
 function makeConfig(): BotConfigBase {
   return {
     name: 'test-bot',
-    engine: 'claude',
-    claude: {
+    engine: 'codex',
+    runtime: {
       defaultWorkingDirectory: '/tmp',
       maxTurns: undefined,
       maxBudgetUsd: undefined,
-      model: undefined,
-      apiKey: undefined,
       outputsBaseDir: '/tmp/metabot-test-outputs',
       downloadsDir: '/tmp/metabot-test-downloads',
-      backend: 'pty',
     },
-    persistentExecutor: { enabled: true },
   };
 }
 
@@ -159,14 +153,13 @@ describe('normalizePromptForEngine', () => {
   });
 
   it('leaves non-Codex and non-skill prompts unchanged', () => {
-    expect(normalizePromptForEngine('/metaskill ios app', 'claude')).toBe('/metaskill ios app');
     expect(normalizePromptForEngine('/metaskill ios app', 'kimi')).toBe('/metaskill ios app');
     expect(normalizePromptForEngine('hello /metaskill', 'codex')).toBe('hello /metaskill');
     expect(normalizePromptForEngine('/bad/path', 'codex')).toBe('/bad/path');
   });
 });
 
-describe('MessageBridge between-turn questions', () => {
+describe('MessageBridge bridge controls', () => {
   it('handles Codex /goal in the bridge instead of sending it to Codex', async () => {
     const sender = makeSender() as any;
     const notices: Array<{ title: string; content: string; color?: string }> = [];
@@ -287,6 +280,9 @@ describe('MessageBridge between-turn questions', () => {
   });
 
   it.each(['group', 'p2p'])('queues a follow-up in a %s thread while the first task is still starting', async (chatType) => {
+    const storeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'queue-session-'));
+    const prevStoreDir = process.env.SESSION_STORE_DIR;
+    process.env.SESSION_STORE_DIR = storeDir;
     let releaseInitialCard!: () => void;
     const initialCardGate = new Promise<void>((resolve) => {
       releaseInitialCard = resolve;
@@ -364,6 +360,9 @@ describe('MessageBridge between-turn questions', () => {
     expect(bridge.messageQueues.has('chat-1')).toBe(false);
     expect(replyTargets).toEqual(['m1', 'm2']);
     bridge.destroy();
+    if (prevStoreDir === undefined) delete process.env.SESSION_STORE_DIR;
+    else process.env.SESSION_STORE_DIR = prevStoreDir;
+    fs.rmSync(storeDir, { recursive: true, force: true });
   });
 
   it('cancels a deferred task start when /stop arrives before engine execution', async () => {
@@ -492,74 +491,6 @@ describe('MessageBridge between-turn questions', () => {
     expect(bridge.isBusy('chat-1')).toBe(false);
     bridge.destroy();
   });
-
-  it('advances multi-question cards and resolves only after the last answer', async () => {
-    vi.useFakeTimers();
-    const sender = makeSender();
-    const bridge = new MessageBridge(makeConfig(), mockLogger, sender as any) as any;
-    const resolved: Array<{ toolUseId: string; answers: Record<string, string> }> = [];
-    bridge.persistentRegistry = {
-      peek: () => ({
-        resolveQuestion: (toolUseId: string, answers: Record<string, string>) => {
-          resolved.push({ toolUseId, answers });
-        },
-      }),
-    };
-
-    await bridge.handleBetweenTurnQuestion('chat-1', {
-      toolUseId: 'toolu_multi',
-      questions: [
-        {
-          question: 'Pick a color',
-          header: 'Color',
-          options: [{ label: 'Red', description: '' }, { label: 'Blue', description: '' }],
-          multiSelect: false,
-        },
-        {
-          question: 'Why?',
-          header: 'Reason',
-          options: [],
-          multiSelect: false,
-        },
-      ],
-    });
-
-    expect(sender.sent[0].state.userPrompt).toBe('Question (1/2)');
-    expect(sender.sent[0].state.pendingQuestion?.questions[0].question).toBe('Pick a color');
-
-    await bridge.handleMessage({
-      messageId: 'm1',
-      chatId: 'chat-1',
-      chatType: 'private',
-      userId: 'u1',
-      text: '1',
-    });
-
-    expect(resolved).toEqual([]);
-    expect(sender.updated.at(-1)?.state.userPrompt).toBe('Question (2/2)');
-    expect(sender.updated.at(-1)?.state.responseText).toBe('> **Reply:** Red');
-    expect(sender.updated.at(-1)?.state.pendingQuestion?.questions[0].question).toBe('Why?');
-
-    await bridge.handleMessage({
-      messageId: 'm2',
-      chatId: 'chat-1',
-      chatType: 'private',
-      userId: 'u1',
-      text: 'Because it is visible',
-    });
-
-    expect(resolved).toEqual([
-      {
-        toolUseId: 'toolu_multi',
-        answers: {
-          'Pick a color': 'Red',
-          'Why?': 'Because it is visible',
-        },
-      },
-    ]);
-    expect(sender.updated.at(-1)?.state.status).toBe('complete');
-    expect(sender.updated.at(-1)?.state.responseText).toBe('> **Reply:** Red, Because it is visible');
-  });
 });
 
 describe('MessageBridge chatId cleanup (memory leak guard)', () => {
@@ -598,65 +529,21 @@ describe('MessageBridge chatId cleanup (memory leak guard)', () => {
   });
 
   it('never claims a notification was steered when its turn ended during submission', async () => {
-    const bridge = new MessageBridge(makeConfig(), mockLogger, makeSender() as any) as any;
+    const bridge = new MessageBridge(makeCodexConfig(), mockLogger, makeSender() as any) as any;
     bridge.isChatBusy = vi.fn(() => true);
     const steer = vi.fn(async () => 'no-active-turn');
-    bridge.persistentRegistry = { peek: () => ({ canSteer: () => true, steer }), closeAll: vi.fn(), destroy: vi.fn() };
+    bridge.executorForEngine = vi.fn(() => ({ canSteer: () => true, steer }));
     expect(await bridge.steerAgentNotification('oc_notice', 'notice')).toBe(false);
-    expect(steer).toHaveBeenCalledWith('notice');
-    bridge.persistentRegistry = undefined;
+    expect(steer).toHaveBeenCalledWith('oc_notice', 'notice');
     bridge.destroy();
   });
 
-  it('sweepStaleChatIdEntries evicts only entries older than the TTL', () => {
+  it('destroy() clears message queues', () => {
     const sender = makeSender();
     const bridge = new MessageBridge(makeConfig(), mockLogger, sender as any) as any;
-    const now = Date.now();
-    const TTL = 24 * 60 * 60 * 1000;
-
-    bridge.recentQuestionCard.set('stale', { cardMessageId: 'old', at: now - TTL - 1000 });
-    bridge.recentQuestionCard.set('fresh', { cardMessageId: 'new', at: now });
-
-    bridge.sweepStaleChatIdEntries();
-
-    expect(bridge.recentQuestionCard.has('stale')).toBe(false);
-    expect(bridge.recentQuestionCard.has('fresh')).toBe(true);
-
-    bridge.destroy();
-  });
-
-  it('destroy() clears all per-chat bookkeeping and the cleanup timer', () => {
-    const sender = makeSender();
-    const bridge = new MessageBridge(makeConfig(), mockLogger, sender as any) as any;
-
-    bridge.recentQuestionCard.set('chat-1', { cardMessageId: 'm', at: Date.now() });
-    bridge.exitPlanCardsShown.add('chat-1');
-    bridge.spontaneousSubscribed.add('chat-1');
     bridge.messageQueues.set('chat-1', []);
-    const clearedTimers: Array<ReturnType<typeof setTimeout>> = [];
-    const bufTimer = setTimeout(() => {}, 60_000);
-    bridge.spontaneousBuffers.set('chat-1', { teamState: { teammates: [], tasks: [] }, snippets: [], timer: bufTimer });
-    const qTimer = setTimeout(() => {}, 60_000);
-    bridge.pendingBetweenTurnQuestions.set('chat-1', {
-      toolUseId: 't', questions: [], cardMessageId: 'm', currentQuestionIndex: 0,
-      collectedAnswers: {}, timeoutId: qTimer,
-    });
-
-    expect(bridge.chatIdCleanupTimer).toBeDefined();
-
     bridge.destroy();
-
-    expect(bridge.recentQuestionCard.size).toBe(0);
-    expect(bridge.exitPlanCardsShown.size).toBe(0);
-    expect(bridge.spontaneousSubscribed.size).toBe(0);
-    expect(bridge.spontaneousBuffers.size).toBe(0);
-    expect(bridge.pendingBetweenTurnQuestions.size).toBe(0);
     expect(bridge.messageQueues.size).toBe(0);
-    expect(bridge.chatIdCleanupTimer).toBeUndefined();
-
-    clearTimeout(bufTimer);
-    clearTimeout(qTimer);
-    void clearedTimers;
   });
 });
 
@@ -850,139 +737,6 @@ describe('formatSpontaneousCardBody', () => {
  * assistant messages after the burst opens; only the OPENING message
  * carries the origin marker.
  */
-describe('classifyBurstSource', () => {
-  it('returns continuation for a user message with task-notification origin', () => {
-    const msg = {
-      type: 'user',
-      message: { role: 'user', content: 'background task finished' },
-      origin: { kind: 'task-notification' },
-    };
-    expect(classifyBurstSource(msg)).toBe('continuation');
-  });
-
-  it('returns spontaneous for a user message with no origin (e.g. /goal Stop hook synthesis)', () => {
-    const msg = {
-      type: 'user',
-      message: { role: 'user', content: 'Goal evaluator says: continue' },
-    };
-    expect(classifyBurstSource(msg)).toBe('spontaneous');
-  });
-
-  it('returns spontaneous for a user message with peer origin (teammate SendMessage)', () => {
-    const msg = {
-      type: 'user',
-      message: { role: 'user', content: 'hi from teammate' },
-      origin: { kind: 'peer', from: 'researcher' },
-    };
-    expect(classifyBurstSource(msg)).toBe('spontaneous');
-  });
-
-  it('returns spontaneous for human-origin user message (manual injection, defensive)', () => {
-    // Shouldn't happen in the consumeLoop path (humans go through nextTurn),
-    // but the classifier must be conservative — anything not explicitly a
-    // task-notification falls back to the coalesced bucket.
-    const msg = {
-      type: 'user',
-      message: { role: 'user', content: 'hello' },
-      origin: { kind: 'human' },
-    };
-    expect(classifyBurstSource(msg)).toBe('spontaneous');
-  });
-
-  it('returns spontaneous for assistant text (e.g. teammate burst opening with assistant)', () => {
-    // origin is on USER messages, not assistant. An assistant-led burst is
-    // either a continuation already in progress (handled by activeTurn) or
-    // a teammate ping (spontaneous).
-    const msg = {
-      type: 'assistant',
-      message: { content: [{ type: 'text', text: 'doing the thing' }] },
-    };
-    expect(classifyBurstSource(msg)).toBe('spontaneous');
-  });
-
-  it('returns spontaneous for system task_notification system message (the SDK status event itself)', () => {
-    // The SDKTaskNotificationMessage (type:'system' subtype:'task_notification')
-    // is the SETTLE event, NOT the wake-up. The wake-up is the follow-up
-    // user-role message with origin.kind === 'task-notification'. Keep this
-    // routed to spontaneous so the status doesn't accidentally open a card
-    // by itself.
-    const msg = {
-      type: 'system',
-      subtype: 'task_notification',
-      task_id: 't1',
-      status: 'completed',
-      summary: 'done',
-    };
-    expect(classifyBurstSource(msg)).toBe('spontaneous');
-  });
-
-  it('handles malformed input defensively (null / missing fields → spontaneous)', () => {
-    expect(classifyBurstSource(null)).toBe('spontaneous');
-    expect(classifyBurstSource(undefined)).toBe('spontaneous');
-    expect(classifyBurstSource({})).toBe('spontaneous');
-    expect(classifyBurstSource({ type: 'user' })).toBe('spontaneous');
-    expect(classifyBurstSource({ type: 'user', origin: {} })).toBe('spontaneous');
-    expect(classifyBurstSource({ type: 'user', origin: { kind: 'unknown-future' } })).toBe('spontaneous');
-  });
-
-  it('requires BOTH type==="user" AND origin.kind to fire continuation (not type alone)', () => {
-    // Defensive: don't open a continuation just because origin happens to be
-    // present on a non-user message — origin lives on user/result types per
-    // the SDK type defs, and assistants/system never carry task-notification.
-    expect(classifyBurstSource({
-      type: 'assistant',
-      origin: { kind: 'task-notification' },
-    })).toBe('spontaneous');
-    expect(classifyBurstSource({
-      type: 'result',
-      origin: { kind: 'task-notification' },
-    })).toBe('spontaneous');
-  });
-});
-
-/**
- * The persistent executor pool is the load-bearing piece behind background
- * tasks, Agent Teams continuity, and `/goal` multi-turn auto-drive. As of
- * 2026-05-13 it's the DEFAULT — installs that haven't set the env var still
- * get the right behaviour. Opt out with METABOT_PERSISTENT_EXECUTOR=false (or
- * '0').
- *
- * Don't flip the default back to off without a real reason: the card UI now
- * advertises background tasks, and silently disabling them would surprise
- * users who installed-and-went.
- */
-describe('resolvePersistentExecutorEnvDefault', () => {
-  it('returns true when env var is undefined (the new default)', () => {
-    expect(resolvePersistentExecutorEnvDefault(undefined)).toBe(true);
-  });
-
-  it('returns true for empty string (env var present but unset value)', () => {
-    expect(resolvePersistentExecutorEnvDefault('')).toBe(true);
-  });
-
-  it('returns true for explicit on values (back-compat with old opt-in syntax)', () => {
-    expect(resolvePersistentExecutorEnvDefault('true')).toBe(true);
-    expect(resolvePersistentExecutorEnvDefault('1')).toBe(true);
-  });
-
-  it('returns false for explicit opt-out values', () => {
-    expect(resolvePersistentExecutorEnvDefault('false')).toBe(false);
-    expect(resolvePersistentExecutorEnvDefault('0')).toBe(false);
-  });
-
-  it('returns true for unrecognised values (do not silently disable a load-bearing feature on a typo)', () => {
-    // Anything that isn't an explicit opt-out should keep persistent on.
-    // Better to leave a typo-set var on than to silently drop background
-    // tasks; the symptom of "off" is much worse (silent breakage) than the
-    // symptom of "on" (slightly more memory).
-    expect(resolvePersistentExecutorEnvDefault('off')).toBe(true);
-    expect(resolvePersistentExecutorEnvDefault('no')).toBe(true);
-    expect(resolvePersistentExecutorEnvDefault('disabled')).toBe(true);
-    expect(resolvePersistentExecutorEnvDefault('truee')).toBe(true);
-  });
-});
-
-
 describe('Feishu topic session isolation', () => {
   it.each(['group', 'p2p'])('isolates %s sessions, concurrent tasks, reset and initial context', async (chatType) => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'topic-session-'));
@@ -1084,36 +838,6 @@ describe('Codex mid-turn steering commands', () => {
   });
 });
 
-function claudeControls() {
-  const sender = makeSender();
-  const notice = vi.spyOn(sender, 'sendTextNotice');
-  const bridge = new MessageBridge(makeConfig(), mockLogger, sender as any) as any;
-  const start = vi.spyOn(bridge, 'startQuery').mockResolvedValue(undefined);
-  const message = (text: string) => ({ text, chatId: 'claude-controls', chatType: 'private', messageId: 'control-msg', userId: 'u' });
-  return { bridge, start, notice, message };
-}
-
-describe('Claude steering routing', () => {
-  it('submits to the persistent PTY without starting another query', async () => {
-    const ctx = claudeControls();
-    const steer = vi.fn(async () => 'steered');
-    ctx.bridge.persistentRegistry = { peek: () => ({ canSteer: () => true, steer }) };
-    vi.spyOn(ctx.bridge, 'isChatBusy').mockReturnValue(true);
-    await ctx.bridge.handleMessage(ctx.message('/append new direction'));
-    expect(steer).toHaveBeenCalledWith('new direction');
-    expect(ctx.start).not.toHaveBeenCalled();
-    expect(ctx.bridge.messageQueues.size).toBe(0);
-    expect(ctx.notice).toHaveBeenLastCalledWith('claude-controls', '已提交插话', expect.any(String), 'green');
-  });
-  it('reports unsupported SDK backend without claiming acceptance', async () => {
-    const ctx = claudeControls();
-    ctx.bridge.config.claude.backend = 'sdk';
-    await ctx.bridge.handleMessage(ctx.message('/append new direction'));
-    expect(ctx.notice).toHaveBeenLastCalledWith('claude-controls', 'Claude Code 功能未启用', expect.any(String), 'orange');
-    expect(ctx.start).not.toHaveBeenCalled();
-  });
-});
-
 describe('Codex manual compaction commands', () => {
   function controls() {
     const sender = makeSender();
@@ -1211,30 +935,5 @@ describe('Codex manual compaction commands', () => {
     expect(ctx.start).not.toHaveBeenCalled();
     expect(ctx.bridge.messageQueues.has('controls-chat')).toBe(false);
     expect(ctx.bridge.sessionManager.getSession('controls-chat').sessionId).toBe(command === '/reset' ? undefined : 'existing-session');
-  });
-});
-
-describe('Claude compaction routing', () => {
-  it('uses native compact, keeps the session and queues messages until completion', async () => {
-    const ctx = claudeControls();
-    ctx.bridge.sessionManager.setSessionId('claude-controls', 'existing-claude', 'claude');
-    let complete!: () => void;
-    const pending = new Promise<void>(resolve => { complete = resolve; });
-    const finish = vi.fn();
-    const run = vi.spyOn(ctx.bridge, 'runOneTurn').mockResolvedValue({
-      stream: (async function* () { await pending; yield { type: 'result', is_error: false }; })(), finish,
-    });
-    const drain = vi.spyOn(ctx.bridge, 'processQueue').mockImplementation(() => {});
-    const compact = ctx.bridge.handleMessage(ctx.message('/compact'));
-    await vi.waitFor(() => expect(run).toHaveBeenCalled());
-    await ctx.bridge.handleMessage(ctx.message('ordinary follow-up'));
-    expect(ctx.bridge.messageQueues.get('claude-controls')).toHaveLength(1);
-    expect(finish).not.toHaveBeenCalled();
-    expect(ctx.start).not.toHaveBeenCalled();
-    expect(run).toHaveBeenCalledWith('claude-controls', 'claude', expect.objectContaining({prompt: '/compact'}));
-    complete(); await compact;
-    expect(drain).toHaveBeenCalledWith('claude-controls');
-    expect(ctx.bridge.sessionManager.getSession('claude-controls').sessionId).toBe('existing-claude');
-    expect(ctx.notice).toHaveBeenLastCalledWith('claude-controls', '上下文压缩完成', expect.any(String), 'green');
   });
 });

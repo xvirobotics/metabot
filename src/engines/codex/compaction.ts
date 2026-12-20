@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { AsyncQueue } from '../../utils/async-queue.js';
-import type { ExecutionHandle, SDKMessage } from '../claude/executor.js';
+import type { ExecutionHandle, SDKMessage } from '../types.js';
 
 /** Run a native compaction of an idle persisted thread without adding a user turn. */
 export function startCodexCompaction(input: {

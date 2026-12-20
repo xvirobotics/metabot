@@ -1,9 +1,9 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import type { Logger } from '../../utils/logger.js';
-import type { EngineName } from '../types.js';
-import type { CodexReasoningEffort } from '../../config.js';
+import type { Logger } from '../utils/logger.js';
+import type { EngineName } from './types.js';
+import type { CodexReasoningEffort } from '../config.js';
 
 export interface UserSession {
   sessionId: string | undefined;
@@ -19,7 +19,7 @@ export interface UserSession {
   cumulativeCostUsd: number;
   /** Cumulative duration (ms) across all queries in this session */
   cumulativeDurationMs: number;
-  /** Per-session model override (e.g. "claude-fable-5"). Falls back to bot default when undefined. */
+  /** Per-session model override (e.g. "gpt-6.1-sol" or "kimi-code/k3.1-pro"). Falls back to bot default when undefined. */
   model?: string;
   /** Engine that owns model. Model names are engine-specific. */
   modelEngine?: EngineName;
@@ -29,16 +29,15 @@ export interface UserSession {
   /** Per-session engine override. Falls back to bot default when undefined. */
   engine?: EngineName;
   /**
-   * Mirrored Claude /goal condition. The actual goal mechanism runs inside
-   * Claude Code (prompt-based Stop hook); we just remember the text so the
+   * Active /goal condition for this session. We persist the text so the
    * Feishu card can show a persistent "🎯 Goal" badge across turns.
    */
   activeGoal?: string;
   /** Wall-clock when the current goal was set (ms since epoch). */
   goalSetAt?: number;
-  /** Codex bridge-level goal loop iteration counter. Claude owns its own /goal loop. */
+  /** Bridge-level goal loop iteration counter. */
   goalIterations?: number;
-  /** Codex bridge-level goal loop safety cap. */
+  /** Bridge-level goal loop safety cap. */
   goalMaxIterations?: number;
 }
 
@@ -197,9 +196,7 @@ export class SessionManager {
   }
 
   /**
-   * Set the mirrored /goal condition for this session. Pass undefined to
-   * clear it. The actual goal mechanism runs inside Claude Code; this is
-   * purely so the card can display a persistent badge.
+   * Set the /goal condition for this session. Pass undefined to clear it.
    */
   setGoal(chatId: string, condition: string | undefined): void {
     const session = this.getSession(chatId);
@@ -331,20 +328,32 @@ export class SessionManager {
       for (const [chatId, persisted] of Object.entries(data)) {
         // Skip expired sessions
         if (now - persisted.lastUsed > SESSION_TTL_MS) continue;
+        const isSupportedEngine = (v: unknown): v is EngineName => v === 'codex' || v === 'kimi';
+        const engine = isSupportedEngine(persisted.engine) ? persisted.engine : undefined;
+        const hasValidSessionEngine = isSupportedEngine(persisted.sessionIdEngine);
+        const hasValidModelEngine = isSupportedEngine(persisted.modelEngine);
+        const sessionId = persisted.sessionId && (persisted.sessionIdEngine === undefined || hasValidSessionEngine)
+          ? persisted.sessionId
+          : undefined;
+        const sessionIdEngine = sessionId && hasValidSessionEngine ? persisted.sessionIdEngine : undefined;
+        const model = persisted.model && (persisted.modelEngine === undefined || hasValidModelEngine)
+          ? persisted.model
+          : undefined;
+        const modelEngine = model && hasValidModelEngine ? persisted.modelEngine : undefined;
         this.sessions.set(chatId, {
-          sessionId: persisted.sessionId || undefined,
-          sessionIdEngine: persisted.sessionIdEngine,
+          sessionId,
+          sessionIdEngine,
           threadContextInitialized: persisted.threadContextInitialized,
           workingDirectory: persisted.workingDirectory,
           lastUsed: persisted.lastUsed,
           cumulativeTokens: persisted.cumulativeTokens ?? 0,
           cumulativeCostUsd: persisted.cumulativeCostUsd ?? 0,
           cumulativeDurationMs: persisted.cumulativeDurationMs ?? 0,
-          model: persisted.model,
-          modelEngine: persisted.modelEngine,
+          model,
+          modelEngine,
           reasoningEffort: persisted.reasoningEffort,
           serviceTier: persisted.serviceTier,
-          engine: persisted.engine,
+          engine,
           activeGoal: persisted.activeGoal,
           goalSetAt: persisted.goalSetAt,
           goalIterations: persisted.goalIterations,

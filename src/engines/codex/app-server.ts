@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import type { Logger } from '../../utils/logger.js';
 import { AsyncQueue } from '../../utils/async-queue.js';
-import type { ExecutionHandle, SDKMessage } from '../claude/executor.js';
+import type { ExecutionHandle, SDKMessage } from '../types.js';
 import { createCodexTranslatorState, translateCodexJsonEvent, type CodexJsonEvent } from './jsonl-translator.js';
 
 interface Item {

@@ -41,7 +41,7 @@ interface SkillRecordSnippet {
 }
 
 const DEFAULT_SKILL_INSTALL_ROOT = path.join('.metabot', 'skills');
-const ENGINE_SKILL_DIRS = new Set(['.claude/skills', '.codex/skills', '.agents/skills']);
+const ENGINE_SKILL_DIRS = new Set(['.codex/skills', '.agents/skills']);
 
 function flagEnabled(value: string | true | undefined): boolean {
   return value === true || value === '1' || value === 'true' || value === 'yes';
@@ -152,7 +152,7 @@ Commands:
                                     Optional: --visibility published|private|shared
   install <name>                    Download SKILL.md to a local review dir
                                       [--to <dir>]   default: .metabot/skills/<name>
-                                      [--trust]      required when --to points at .claude/.codex/.agents skills
+                                      [--trust]      required when --to points at .codex/.agents skills
   remove <name>                     Unpublish a skill
   health
   help

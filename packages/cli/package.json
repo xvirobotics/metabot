@@ -2,6 +2,7 @@
   "name": "@xvirobotics/cli",
   "version": "0.1.0",
   "description": "metabot — unified CLI dispatching to metamemory / skill-hub / agents / t5t subcommands.",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "dist/index.js",
   "bin": {

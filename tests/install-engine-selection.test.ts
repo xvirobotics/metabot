@@ -68,14 +68,6 @@ function generateBot(generator: string, args: readonly string[], engine: string)
 
 describe('interactive installer engine selection', () => {
   for (const platform of [...platforms, ...powerShellPlatforms]) {
-    it(`${platform.name} persists Claude explicitly`, () => {
-      const bot = generateBot(platform.generator, platform.args, 'claude');
-
-      expect(bot.engine).toBe('claude');
-      expect(bot.kimi).toBeUndefined();
-      expect(bot.codex).toBeUndefined();
-    });
-
     it(`${platform.name} preserves Kimi defaults`, () => {
       const bot = generateBot(platform.generator, platform.args, 'kimi');
 

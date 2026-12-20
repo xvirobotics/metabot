@@ -4,13 +4,12 @@
 
 ### 从飞书/Lark、Telegram、Slack、微信或 Web 使用 Codex 和 Kimi Code
 
-_可自托管的个人 Agent 工作台；Claude Code 作为兼容引擎继续保留。_
+_可自托管的个人 Agent 工作台，原生支持 Codex CLI 与 Kimi Code。_
 
 <p>
   <a href="https://github.com/openai/codex"><img src="https://img.shields.io/badge/Engine-Codex_CLI-412991?style=for-the-badge&logo=openai&logoColor=white" alt="Codex CLI"></a>
   <a href="https://www.kimi.com/code"><img src="https://img.shields.io/badge/Engine-Kimi_Code-1A73E8?style=for-the-badge" alt="Kimi Code"></a>
-  <a href="https://github.com/anthropics/claude-code"><img src="https://img.shields.io/badge/Compatibility-Claude_Code-D97757?style=for-the-badge&logo=anthropic&logoColor=white" alt="Claude Code 兼容"></a>
-  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg?style=for-the-badge" alt="MITNC-1.0 License"></a>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 22.19 或更高版本">
 </p>
 
@@ -63,13 +62,12 @@ MetaBot 运行在你自己的机器上，不依赖企业 SSO、OIDC、VPN 或员
 
 ## 引擎
 
-Codex 是默认引擎，Kimi Code 是一级可选引擎。Claude Code 继续保留，确保现有 Claude Bot 和工作区仍能运行。
+Codex 是默认引擎，Kimi Code 是一级可选引擎。MetaBot 已全面移除 Claude Code 支持，不再依赖任何 Anthropic SDK 或服务。
 
-| 引擎                 | 接入方式                                   | 认证                                  | 当前开源版能力                                                                     |
-| -------------------- | ------------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Codex CLI**        | `codex exec --json` 和 `codex exec resume` | `codex login` 或 OpenAI 兼容 API 配置 | JSONL 流式输出、工具、会话续接、`/model`、`/effort`、Bridge 管理的 Goal 和后台任务 |
-| **Kimi Code 0.27+**  | Kimi Web 前端同源的官方本地 Server API     | `kimi login`                          | 持久 Session、原子快照、问题交互、停止/续接、工具、子 Agent 和 Goal                |
-| **Claude Code 兼容** | Claude CLI / Agent SDK 兼容路径            | `claude login` 或 Anthropic 兼容 API  | 继续支持现有 Claude 会话、Skills 和工作区                                          |
+| 引擎                | 接入方式                                   | 认证                                  | 当前开源版能力                                                                     |
+| ------------------- | ------------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Codex CLI**       | `codex exec --json` 和 `codex exec resume` | `codex login` 或 OpenAI 兼容 API 配置 | JSONL 流式输出、工具、会话续接、`/model`、`/effort`、Bridge 管理的 Goal 和后台任务 |
+| **Kimi Code 0.27+** | Kimi Web 前端同源的官方本地 Server API     | `kimi login`                          | 持久 Session、原子快照、问题交互、停止/续接、工具、子 Agent 和 Goal                |
 
 当前公开版 Codex 适配器使用 `codex exec`；Codex app-server 以及 Codex/Kimi 的飞书执行中 steering 将在后续基础链完整后开放。
 
@@ -87,11 +85,11 @@ kimi login
 
 各引擎继续使用自己的工作区约定：
 
-| 内容       | Codex            | Kimi Code         | Claude 兼容          |
-| ---------- | ---------------- | ----------------- | -------------------- |
-| 工作区说明 | `AGENTS.md`      | `AGENTS.md`       | `CLAUDE.md` 兼容入口 |
-| Skills     | `.codex/skills/` | `.agents/skills/` | `.claude/skills/`    |
-| 订阅状态   | Codex profile    | `~/.kimi-code/`   | Claude credentials   |
+| 内容       | Codex            | Kimi Code         |
+| ---------- | ---------------- | ----------------- |
+| 工作区说明 | `AGENTS.md`      | `AGENTS.md`       |
+| Skills     | `.codex/skills/` | `.agents/skills/` |
+| 订阅状态   | Codex profile    | `~/.kimi-code/`   |
 
 安装器会把 MetaBot 内置 Skills 镜像到当前引擎路径，并保留用户已修改的本地 Skills。
 
@@ -249,4 +247,4 @@ MetaBot Agent 可以在配置的工作区中读、写和执行代码。请妥善
 
 ## 关于与许可
 
-MetaBot 由 [XVI Robotics](https://xvirobotics.com) 开发，采用 [MIT License](LICENSE) 开源。
+MetaBot 由 [XVI Robotics](https://xvirobotics.com) 开发，采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) 开源协议发布：面向所有人（Anthropic, PBC 及其关联方除外）提供类似 MIT 的宽松授权。

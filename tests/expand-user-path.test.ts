@@ -9,8 +9,8 @@ import { expandUserPath } from '../src/config.js';
  * The `metabot` bot had defaultWorkingDirectory: "." in bots.json. expandUserPath
  * returned "." unchanged (it only handled ~ and empty), so the PTY backend's
  * jsonl-path derivation — `cwd.replace(/\//g,'-')` — produced "." and the
- * scanner tailed `~/.claude/projects/./<id>.jsonl`, a path that never exists.
- * claude ran fine and wrote its jsonl to the REAL cwd's escaped dir, but the
+ * relative working directory paths break session lookup because different
+ * components expect an absolute cwd.
  * scanner read nothing → the Feishu card completed with $0.00 and a BLANK body.
  *
  * Only `trunks` (the one bot with an absolute defaultWorkingDirectory) was

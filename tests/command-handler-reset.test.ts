@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { vi } from 'vitest';
-import { SessionManager } from '../src/engines/claude/session-manager.js';
+import { SessionManager } from '../src/engines/session-manager.js';
 
 interface RecordedNotice {
   chatId: string;

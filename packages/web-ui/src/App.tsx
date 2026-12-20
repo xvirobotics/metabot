@@ -44,7 +44,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Workspace',
     items: [
       { to: '/', label: 'Overview', icon: '⌘', end: true, desc: 'Recent memory and activity' },
-      { to: '/chat', label: 'Chat', icon: '●', desc: 'Codex, Kimi Code and Claude turns' },
+      { to: '/chat', label: 'Chat', icon: '●', desc: 'Codex and Kimi Code turns' },
       { to: '/t5t', label: 'T5T', icon: '▦', desc: 'Goals, WIP and project status' },
       { to: '/memory', label: 'Memory', icon: '▤', desc: 'Documents and folders' },
     ],

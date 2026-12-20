@@ -32,13 +32,12 @@ describe('skills installer', () => {
       process.env.HOME = home;
       installSkillsToWorkDir(workDir, logger);
 
-      for (const root of ['.claude/skills', '.codex/skills', '.agents/skills']) {
+      for (const root of ['.codex/skills', '.agents/skills']) {
         for (const skill of ['metabot', 'metabot-team', 'voice']) {
           expect(existsSync(join(workDir, root, skill))).toBe(false);
         }
       }
       expect(existsSync(join(workDir, 'AGENTS.md'))).toBe(false);
-      expect(existsSync(join(workDir, 'CLAUDE.md'))).toBe(false);
       expect(existsSync(join(workDir, '.metabot/workspace-harness.sha256'))).toBe(false);
     } finally {
       if (priorHome === undefined) delete process.env.HOME;
@@ -77,7 +76,7 @@ describe('skills installer', () => {
     expect(readFileSync(join(backupRoot, backup!, 'local.md'), 'utf-8')).toBe('preserve me\n');
   });
 
-  it('mirrors the minimal user-managed Lark profile to Claude, Codex, and Kimi roots', () => {
+  it('mirrors the minimal user-managed Lark profile to Codex and Kimi roots', () => {
     const priorHome = process.env.HOME;
     const home = tempDir('metabot-lark-home-');
     const workDir = tempDir('metabot-lark-work-');
@@ -91,7 +90,7 @@ describe('skills installer', () => {
 
       installSkillsToWorkDir(workDir, logger, { platform: 'feishu' });
 
-      for (const root of ['.claude/skills', '.codex/skills', '.agents/skills']) {
+      for (const root of ['.codex/skills', '.agents/skills']) {
         for (const skill of ['lark-shared', 'lark-im', 'lark-doc']) {
           expect(readFileSync(join(workDir, root, skill, 'SKILL.md'), 'utf-8')).toBe(`name: ${skill}\n`);
         }

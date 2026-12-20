@@ -7,7 +7,6 @@ data/
 logs/
 site/
 .git/
-.claude/
 *.log
 nohup.out
 .DS_Store

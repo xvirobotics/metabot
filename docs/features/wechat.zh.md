@@ -1,6 +1,6 @@
 # 微信接入
 
-MetaBot 支持通过微信 ClawBot 插件（iLink Bot API）接入个人微信，让你直接在微信里与 Claude Code Agent 对话。
+MetaBot 支持通过微信 ClawBot 插件（iLink Bot API）接入个人微信，让你直接在微信里与 MetaBot Agent 对话。
 
 !!! info "灰测阶段"
     微信 ClawBot 目前处于灰度测试阶段，需要 iPhone 微信 8.0.70+ 版本。Android 支持即将推出。
@@ -122,7 +122,7 @@ Waiting for scan...
 
 ```bash
 WECHAT_ILINK_ENABLED=true
-CLAUDE_DEFAULT_WORKING_DIRECTORY=/home/user/project
+METABOT_DEFAULT_WORKING_DIRECTORY=/home/user/project
 ```
 
 ## 消息支持

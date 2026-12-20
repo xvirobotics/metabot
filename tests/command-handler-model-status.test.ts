@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { CommandHandler } from '../src/bridge/command-handler.js';
 import type { IncomingMessage } from '../src/types.js';
-import { SessionManager } from '../src/engines/claude/session-manager.js';
+import { SessionManager } from '../src/engines/session-manager.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -99,7 +99,7 @@ function buildHandler(opts: BuildOpts = {}) {
   // Config has engine defaults for all supported engines.
   const config = {
     name: 'test-bot',
-    claude: { model: 'claude-opus-4-6' },
+    runtime: { defaultWorkingDirectory: '/tmp' },
     kimi: { model: opts.kimiModel ?? 'kimi-code/k3' },
     codex: { model: 'gpt-5.6', displayModel: 'gpt-5.6', serviceTier: opts.configServiceTier },
   } as any;
@@ -208,14 +208,6 @@ describe('CommandHandler /model', () => {
     expect(notices[0].content).toContain('gpt-5.6');
   });
 
-  it('lists claude models on /model list when engine is claude', async () => {
-    const { handler, notices } = buildHandler({ engine: 'claude' });
-    await handler.handle(msg('/model list'));
-    expect(notices[0].content).toContain('claude-opus-4-8');
-    expect(notices[0].content).toContain('claude-sonnet-4-6');
-    expect(notices[0].content).toContain('claude-haiku-4-5');
-  });
-
   it('lists kimi models on /model list when engine is kimi', async () => {
     const { handler, notices } = buildHandler({ engine: 'kimi' });
     await handler.handle(msg('/model list'));
@@ -249,38 +241,31 @@ describe('CommandHandler /model', () => {
   });
 
   it('switches engine to codex on /model codex', async () => {
-    const { handler, getSessionEngine } = buildHandler({ engine: 'claude' });
+    const { handler, getSessionEngine } = buildHandler({ engine: 'kimi' });
     await handler.handle(msg('/model codex'));
     expect(getSessionEngine()).toBe('codex');
   });
 
-  it('switches engine to claude on /model claude', async () => {
-    const { handler, notices, getSessionEngine } = buildHandler({ engine: 'kimi' });
-    await handler.handle(msg('/model claude'));
-    expect(getSessionEngine()).toBe('claude');
-    expect(notices[0].color).toBe('green');
-  });
-
   it('tells user when already on the requested engine', async () => {
-    const { handler, notices, getSessionEngine } = buildHandler({ engine: 'claude' });
-    await handler.handle(msg('/model claude'));
-    // Should not change — already on claude
-    expect(getSessionEngine()).toBe('claude');
+    const { handler, notices, getSessionEngine } = buildHandler({ engine: 'kimi' });
+    await handler.handle(msg('/model kimi'));
+    // Should not change — already on kimi
+    expect(getSessionEngine()).toBe('kimi');
     expect(notices[0].color).toBe('blue');
     expect(notices[0].title).toContain('Already');
   });
 
   it('sets a model name on /model <name>', async () => {
     const { handler, notices, getSessionModel } = buildHandler({});
-    await handler.handle(msg('/model claude-opus-4-8'));
-    expect(getSessionModel()).toBe('claude-opus-4-8');
+    await handler.handle(msg('/model gpt-6-astra'));
+    expect(getSessionModel()).toBe('gpt-6-astra');
     expect(notices[0].color).toBe('green');
-    expect(notices[0].content).toContain('claude-opus-4-8');
+    expect(notices[0].content).toContain('gpt-6-astra');
   });
 
   it('refuses to change the model while a task is active', async () => {
     const { handler, notices, getSessionModel } = buildHandler({ hasRunningTask: true });
-    await handler.handle(msg('/model claude-opus-4-8'));
+    await handler.handle(msg('/model gpt-6-astra'));
     expect(getSessionModel()).toBeUndefined();
     expect(notices[0].title).toContain('Task In Progress');
     expect(notices[0].color).toBe('orange');
@@ -311,9 +296,9 @@ describe('CommandHandler /model', () => {
   });
 
   it('uses only the first token for model name (ignores trailing text)', async () => {
-    const { handler, getSessionModel } = buildHandler({ engine: 'claude' });
-    await handler.handle(msg('/model claude-opus-4-8 extra-junk'));
-    expect(getSessionModel()).toBe('claude-opus-4-8');
+    const { handler, getSessionModel } = buildHandler({ engine: 'kimi' });
+    await handler.handle(msg('/model kimi-code/k3 extra-junk'));
+    expect(getSessionModel()).toBe('kimi-code/k3');
   });
 });
 
@@ -351,7 +336,7 @@ describe('CommandHandler /effort', () => {
   });
 
   it('refuses effort changes when the active engine is not Codex', async () => {
-    const { handler, notices, getReasoningEffort } = buildHandler({ engine: 'claude' });
+    const { handler, notices, getReasoningEffort } = buildHandler({ engine: 'kimi' });
     await handler.handle(msg('/effort high'));
     expect(getReasoningEffort()).toBeUndefined();
     expect(notices[0].color).toBe('blue');
@@ -507,7 +492,7 @@ describe('CommandHandler model speed and combined options', () => {
     expect(kit.notices.at(-1)?.title).toContain('Invalid model options');
   });
 
-  it.each(['claude', 'kimi'])('rejects pipe options on %s', async (engine) => {
+  it.each(['kimi'])('rejects pipe options on %s', async (engine) => {
     const kit = buildHandler({ engine });
     await kit.handler.handle(msg('/model some-model|high|fast'));
     expect(kit.getSessionModel()).toBeUndefined();

@@ -4,7 +4,7 @@ import { resolve, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startAppServerRun, type AppServerRun } from '../src/engines/codex/app-server.js';
 import { createLogger } from '../src/utils/logger.js';
-import type { SDKMessage } from '../src/engines/claude/executor.js';
+import type { SDKMessage } from '../src/engines/types.js';
 
 const runs: AppServerRun[] = [];
 const dirs: string[] = [];

@@ -2,6 +2,7 @@
   "name": "@xvirobotics/cli-core",
   "version": "0.1.0",
   "description": "Shared building blocks (config, HTTP client, argparse, print) for metabot-core CLIs.",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

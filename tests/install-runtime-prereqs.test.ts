@@ -54,7 +54,7 @@ version_at_least v23.0.0 22.19.0
     }
   });
 
-  it('leaves AGENTS.md and CLAUDE.md user-owned', () => {
+  it('leaves AGENTS.md user-owned and never deploys legacy instruction files', () => {
     for (const source of [SH_SOURCE, PS_SOURCE]) {
       expect(source).not.toContain('src/workspace/CLAUDE.md');
       expect(source).not.toContain('src/workspace/AGENTS.md');

@@ -29,7 +29,7 @@ What actually happened.
 - Node.js version:
 - OS:
 - Feishu app type: (custom app / store app)
-- Claude Code version:
+- Engine & version (Codex CLI / Kimi Code):
 - MetaBot version/commit:
 
 ## Logs

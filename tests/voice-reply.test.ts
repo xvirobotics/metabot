@@ -5,7 +5,7 @@ import type { BotConfigBase } from '../src/config.js';
 function makeConfig(): BotConfigBase {
   return {
     name: 'test',
-    claude: {
+    runtime: {
       defaultWorkingDirectory: '/tmp',
       maxTurns: undefined,
       maxBudgetUsd: undefined,
