@@ -14,7 +14,7 @@ _A self-hosted personal agent workspace powered by Codex CLI (GPT-6.3 Astra), la
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 22.19 or newer">
 </p>
 
-[中文](README.md) · **English** · [Documentation](https://xvirobotics.com/metabot/)
+[中文](README.md) · **English** · [Documentation](https://metabot.xvirobotics.com/)
 
 </div>
 
