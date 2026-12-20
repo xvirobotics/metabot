@@ -65,7 +65,7 @@ hide:
             <span class="mb-chrome-dots"><i></i><i></i><i></i></span>
             <span class="mb-chrome-url">http://localhost:9200/chat</span>
           </div>
-          <img class="mb-browser-img" src="/metabot/assets/images/web-ui.png" alt="MetaBot Core Console Chat interface showing live runs, tool activity, files, and user confirmation." width="1728" height="1080">
+          <img class="mb-browser-img" src="/assets/images/web-ui.png" alt="MetaBot Core Console Chat interface showing live runs, tool activity, files, and user confirmation." width="1728" height="1080">
         </figure>
         <figcaption class="mb-hero-caption"><b>Core Console Chat</b> · live streaming runs · tool logs · output files · interactive questions · voice input</figcaption>
       </div>
@@ -73,19 +73,19 @@ hide:
       <div class="mb-showcase-panel" role="tabpanel" id="panel-mobile" aria-labelledby="view-mobile" hidden>
         <div class="mb-phone-grid">
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-1.png" alt="Summon an agent team in Feishu mobile" width="1320" height="2868" loading="lazy">
+            <img src="/assets/images/demo-1.png" alt="Summon an agent team in Feishu mobile" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>01</b> Summon team</figcaption>
           </figure>
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-2.png" alt="Dispatch a task from Feishu mobile" width="1320" height="2868" loading="lazy">
+            <img src="/assets/images/demo-2.png" alt="Dispatch a task from Feishu mobile" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>02</b> Dispatch task</figcaption>
           </figure>
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-3.png" alt="Track live agent progress in Feishu mobile" width="1320" height="2868" loading="lazy">
+            <img src="/assets/images/demo-3.png" alt="Track live agent progress in Feishu mobile" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>03</b> Track progress</figcaption>
           </figure>
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-4.png" alt="Merge the pull request from Feishu mobile" width="1320" height="2868" loading="lazy">
+            <img src="/assets/images/demo-4.png" alt="Merge the pull request from Feishu mobile" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>04</b> Merge PR</figcaption>
           </figure>
         </div>

@@ -14,7 +14,7 @@ _可自托管的个人 Agent 工作台，原生支持 Codex CLI（GPT-6.3 Astra�
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.19-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 22.19 或更高版本">
 </p>
 
-**中文** · [English](README_EN.md) · [文档站](https://xvirobotics.com/metabot/zh/)
+**中文** · [English](README_EN.md) · [文档站](https://metabot.xvirobotics.com/zh/)
 
 </div>
 

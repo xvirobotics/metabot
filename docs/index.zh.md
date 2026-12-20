@@ -65,7 +65,7 @@ hide:
             <span class="mb-chrome-dots"><i></i><i></i><i></i></span>
             <span class="mb-chrome-url">http://localhost:9200/chat</span>
           </div>
-          <img class="mb-browser-img" src="/metabot/assets/images/web-ui.png" alt="MetaBot Core Console Chat 界面，展示实时运行、工具调用、产出文件和交互确认。" width="1728" height="1080">
+          <img class="mb-browser-img" src="/assets/images/web-ui.png" alt="MetaBot Core Console Chat 界面，展示实时运行、工具调用、产出文件和交互确认。" width="1728" height="1080">
         </figure>
         <figcaption class="mb-hero-caption"><b>Core Console Chat</b> · 流式运行 · 工具日志 · 产出文件 · 交互确认 · 语音输入</figcaption>
       </div>
@@ -73,19 +73,19 @@ hide:
       <div class="mb-showcase-panel" role="tabpanel" id="panel-mobile" aria-labelledby="view-mobile" hidden>
         <div class="mb-phone-grid">
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-1.png" alt="在飞书移动端召唤 Agent 团队" width="1320" height="2868" loading="lazy">
+            <img src="/assets/images/demo-1.png" alt="在飞书移动端召唤 Agent 团队" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>01</b> 召唤团队</figcaption>
           </figure>
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-2.png" alt="在飞书移动端分派任务" width="1320" height="2868" loading="lazy">
+            <img src="/assets/images/demo-2.png" alt="在飞书移动端分派任务" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>02</b> 分派任务</figcaption>
           </figure>
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-3.png" alt="在飞书移动端跟进 Agent 进度" width="1320" height="2868" loading="lazy">
+            <img src="/assets/images/demo-3.png" alt="在飞书移动端跟进 Agent 进度" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>03</b> 跟进进度</figcaption>
           </figure>
           <figure class="mb-phone">
-            <img src="/metabot/assets/images/demo-4.png" alt="在飞书移动端合并 PR" width="1320" height="2868" loading="lazy">
+            <img src="/assets/images/demo-4.png" alt="在飞书移动端合并 PR" width="1320" height="2868" loading="lazy">
             <figcaption class="mb-phone-cap"><b>04</b> 合并 PR</figcaption>
           </figure>
         </div>
