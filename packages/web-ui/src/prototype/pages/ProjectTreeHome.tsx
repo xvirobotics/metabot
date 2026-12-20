@@ -48,7 +48,7 @@ const CLI_SNIPPETS: Record<CliTab, { label: string; hint: string; code: string }
     code: `metabot projects register vlm-core \\
   --name "自研 VLM" \\
   --gitlab "https://github.com/example/my-project" \\
-  --data "/vepfs/datasets/vlm-v2" \\
+  --data "/data/datasets/vlm-v2" \\
   --doc "/projects/vlm-core/README" \\
   --desc "人形机器人多模态基础模型" \\
   --progress "完成 ckpt-600 离线推理基线" \\
@@ -59,7 +59,7 @@ const CLI_SNIPPETS: Record<CliTab, { label: string; hint: string; code: string }
     hint: '随时补充或修正 GitLab / Data / Doc 或状态',
     code: `metabot projects update vlm-core \\
   --gitlab "https://github.com/example/my-project" \\
-  --data "/vepfs/datasets/vlm-v3" \\
+  --data "/data/datasets/vlm-v3" \\
   --doc "/projects/vlm-core/README" \\
   --status green`,
   },

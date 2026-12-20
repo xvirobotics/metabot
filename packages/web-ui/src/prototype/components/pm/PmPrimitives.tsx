@@ -512,7 +512,7 @@ export function CreateProjectModal({
             <input
               value={dataPath}
               onChange={(e) => setDataPath(e.target.value)}
-              placeholder="/vepfs/data/... 或 tos://... / DataOS 路径"
+              placeholder="/data/... 或 s3://..."
               className="h-8 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-0)] px-2.5 font-mono text-[11.5px] text-1 outline-none focus:border-[var(--border-strong)]"
             />
           </div>

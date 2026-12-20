@@ -1,4 +1,5 @@
 import * as crypto from 'node:crypto';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { EventEmitter } from 'node:events';
 import type Database from 'better-sqlite3';
@@ -25,7 +26,8 @@ import type {
   ChatToolSummary,
 } from './chat-types.js';
 
-export const DEFAULT_CHAT_FILE_STORAGE_ROOT = '/vepfs/users/floodsung/metabot-core-chat-files';
+// Default under the user's home; override with METABOT_CORE_CHAT_FILE_DIR.
+export const DEFAULT_CHAT_FILE_STORAGE_ROOT = path.join(os.homedir(), '.metabot-core', 'chat-files');
 export const MAX_PENDING_RUN_INPUTS = 100;
 export const MAX_RUN_INPUT_LIST_LIMIT = 100;
 export const MAX_SETTLED_RUN_INPUT_AUDIT_ROWS = 1_000;

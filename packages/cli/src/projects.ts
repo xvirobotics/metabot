@@ -62,7 +62,7 @@ Subcommands:
   register <slug> [options]        Register a project with its 3 core paths and intro
     --name "<display name>"        Human-readable project name (defaults to slug)
     --gitlab "<url>"               GitLab repository / branch URL
-    --data "<path-or-url>"         Dataset / asset path (e.g. /vepfs/..., tos://...)
+    --data "<path-or-url>"         Dataset / asset path (e.g. /data/..., s3://...)
     --doc "<path-or-url>"          Primary doc path (MetaMemory /users/... or Feishu URL)
     --desc "<text>"                Project introduction & goal
     --progress "<text>"            Initial latest progress note
@@ -87,7 +87,7 @@ Examples:
   metabot projects register vlm-core \\
     --name "自研 VLM" \\
     --gitlab "https://github.com/example/my-project" \\
-    --data "/vepfs/data/vlm-v2" \\
+    --data "/data/vlm-v2" \\
     --doc "/users/me/my-project/readme" \\
     --desc "人形机器人多模态基础模型" \\
     --progress "完成 ckpt-600 离线推理基线" \\

@@ -1465,7 +1465,7 @@ export default function ProjectDetail() {
               <input
                 value={metaDataPath}
                 onChange={(e) => setMetaDataPath(e.target.value)}
-                placeholder="/vepfs/datasets/... 或 s3://..."
+                placeholder="/data/datasets/... 或 s3://..."
                 className="h-8 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-0)] px-2.5 font-mono text-[11.5px] text-1 outline-none focus:border-accent"
               />
             </div>

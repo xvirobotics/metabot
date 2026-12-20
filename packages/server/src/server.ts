@@ -993,8 +993,10 @@ export function startServer(options: ServerOptions): ServerHandle {
   const tokenFile = path.join(dataDir, 'admin-bootstrap-token.txt');
   const bootstrapToken = credentialsStore.bootstrapAdmin(tokenFile);
   if (bootstrapToken) {
-    logger.warn({ tokenFile }, 'ADMIN TOKEN BOOTSTRAPPED — SAVE IT NOW; this is the only time it is displayed');
-    logger.warn({ token: bootstrapToken }, 'metabot-core admin token (one-time)');
+    logger.warn(
+      { tokenFile },
+      'ADMIN TOKEN BOOTSTRAPPED — stored in the protected token file; token value is not logged',
+    );
   }
 
   const startedAt = Date.now();
