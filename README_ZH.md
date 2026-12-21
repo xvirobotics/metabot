@@ -19,9 +19,25 @@ _可自托管的个人 AI Agent 工作空间与 Core Console（Chat、PM、Memor
 </div>
 
 <div align="center">
-<img src="resources/web-ui.png" alt="MetaBot Core Console Chat" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="resources/web-ui-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="resources/web-ui.png">
+  <img src="resources/web-ui.png" alt="MetaBot Core Console 3.1.9 Chat" />
+</picture>
 <br>
-<sub>Core Console · Chat · PM 项目星图 · MetaMemory · Skill Hub · Agent Teams · 命令面板（Cmd/Ctrl+K）</sub>
+<sub>Core Console 3.1.9 · Chat · Codex (GPT-6.3 Astra) / Kimi Code / Gemini Antigravity · 浅色 / 深色双主题</sub>
+</div>
+
+<br>
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="resources/web-ui-pm-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="resources/web-ui-pm.png">
+  <img src="resources/web-ui-pm.png" alt="MetaBot Core Console 3.1.9 项目星图" />
+</picture>
+<br>
+<sub>Core Console 3.1.9 · PM 项目星图 · 里程碑 · 工作流 · 健康分 · <code>metabot projects</code></sub>
 </div>
 
 <br>
@@ -38,11 +54,23 @@ _可自托管的个人 AI Agent 工作空间与 Core Console（Chat、PM、Memor
 <sub>飞书移动端 · 召唤团队 · 分派工作 · 跟进进度 · 合并 PR</sub>
 </div>
 
+## 两种安装方式：完整版 vs 独立 CLI
+
+MetaBot 已将 **独立 `metabot` CLI** 与 **常驻 `metabot` Bridge / Core 运行时** 分离，可按需单独安装：
+
 ```bash
+# 方式 A — 完整个人版（Bridge + 本地 Core + Console 3.1.9 + CLI + PM2）
 curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash
+
+# 方式 B — 仅安装独立 CLI（无需 Bridge / Core / PM2，自动校验 SHA256）
+curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install-cli.sh | bash
+
+# 或直接从你自托管的 Core 服务安装独立 CLI：
+curl -fsSL http://localhost:9200/cli/install.sh | METABOT_CORE_TOKEN=mt_xxx bash
 ```
 
-带校验和验证的安装器约五分钟部署完整**个人版**：本地 Core、仅 Token 登录的 Core Console（3.1.9）、IM Bridge、统一 `metabot` CLI、内置 Skills 和 PM2 服务。
+- **完整版（`install.sh`）**：约五分钟部署本地 Core、仅 Token 登录的 Core Console（3.1.9）、IM Bridge、统一 `metabot` CLI、内置 Skills 与 PM2 服务。
+- **独立 CLI（`install-cli.sh`）**：打包完整 `metabot` bash 分发器 + 内置 `lib/core-cli.mjs` + 完整 `/metabot` 技能包（自动安装到 `~/.codex/skills/metabot` 与 `~/.agents/skills/metabot`，零 Claude 路径），无 Node 20+/npm 时自动在本地免 sudo 安装 Node.js 22 LTS。
 
 ## 个人版
 

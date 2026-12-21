@@ -19,9 +19,25 @@ _A self-hosted personal AI agent workspace & Core Console (Chat, PM, Memory, Ski
 </div>
 
 <div align="center">
-<img src="resources/web-ui.png" alt="MetaBot Core Console Chat" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="resources/web-ui-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="resources/web-ui.png">
+  <img src="resources/web-ui.png" alt="MetaBot Core Console 3.1.9 Chat" />
+</picture>
 <br>
-<sub>Core Console · Chat · PM Workspace · MetaMemory · Skill Hub · Agent Teams · Command Palette (Cmd/Ctrl+K)</sub>
+<sub>Core Console 3.1.9 · Chat · Codex (GPT-6.3 Astra) / Kimi Code / Gemini Antigravity · Light &amp; Dark Mode</sub>
+</div>
+
+<br>
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="resources/web-ui-pm-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="resources/web-ui-pm.png">
+  <img src="resources/web-ui-pm.png" alt="MetaBot Core Console 3.1.9 PM Project Tree" />
+</picture>
+<br>
+<sub>Core Console 3.1.9 · PM Project Tree · Milestones · Workstreams · Health Scores · <code>metabot projects</code></sub>
 </div>
 
 <br>
@@ -38,11 +54,23 @@ _A self-hosted personal AI agent workspace & Core Console (Chat, PM, Memory, Ski
 <sub>Feishu mobile · Spawn a team · Dispatch work · Follow progress · Merge the PR</sub>
 </div>
 
+## Two Install Paths: Full Runtime vs Standalone CLI
+
+MetaBot separates the **standalone `metabot` CLI** from the **resident `metabot` Bridge / Core runtime** — install only what you need:
+
 ```bash
+# Option A — Full Personal Edition (Bridge + local Core + Console 3.1.9 + CLI + PM2)
 curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash
+
+# Option B — Standalone CLI only (zero Bridge / Core / PM2 required; auto-verifies SHA256)
+curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install-cli.sh | bash
+
+# Or install the standalone CLI directly from your own self-hosted Core server:
+curl -fsSL http://localhost:9200/cli/install.sh | METABOT_CORE_TOKEN=mt_xxx bash
 ```
 
-The checksum-verified installer deploys the complete **Personal Edition** in about five minutes: local Core, token-only Core Console (3.1.9), IM Bridge, unified `metabot` CLI, bundled Skills, and PM2 services.
+- **Full Runtime (`install.sh`)**: deploys local Core, token-only Core Console (3.1.9), IM Bridge, unified `metabot` CLI, bundled Skills, and PM2 services in about five minutes.
+- **Standalone CLI (`install-cli.sh`)**: ships the full `metabot` bash dispatcher + bundled `lib/core-cli.mjs` + complete `/metabot` skill bundle (installed into `~/.codex/skills/metabot` and `~/.agents/skills/metabot`, zero Claude paths), with automatic local Node.js 22 LTS fallback (no sudo).
 
 ## Personal Edition
 

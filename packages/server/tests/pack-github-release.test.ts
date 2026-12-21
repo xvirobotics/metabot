@@ -10,6 +10,8 @@ const SCRIPT = path.join(REPO_ROOT, 'scripts', 'pack-github-release.sh');
 const OUT_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'metabot-github-release-test-'));
 const TARBALL = path.join(OUT_DIR, 'metabot-runtime.tgz');
 const INSTALLER = path.join(OUT_DIR, 'install.sh');
+const CLI_TARBALL = path.join(OUT_DIR, 'metabot-cli.tgz');
+const CLI_INSTALLER = path.join(OUT_DIR, 'install-cli.sh');
 const CHECKSUMS = path.join(OUT_DIR, 'SHA256SUMS');
 
 beforeAll(() => {
@@ -25,7 +27,28 @@ describe('GitHub release package', () => {
   it('writes the stable public release asset layout', () => {
     expect(fs.statSync(TARBALL).size).toBeGreaterThan(1024);
     expect(fs.statSync(INSTALLER).mode & 0o111).not.toBe(0);
-    expect(fs.readFileSync(CHECKSUMS, 'utf-8')).toMatch(/^[a-f0-9]{64}[ ]{2}metabot-runtime\.tgz\n$/);
+    expect(fs.statSync(CLI_TARBALL).size).toBeGreaterThan(1024);
+    expect(fs.statSync(CLI_INSTALLER).mode & 0o111).not.toBe(0);
+    expect(fs.readFileSync(CHECKSUMS, 'utf-8')).toMatch(
+      /^[a-f0-9]{64}[ ]{2}metabot-runtime\.tgz\n[a-f0-9]{64}[ ]{2}metabot-cli\.tgz\n$/,
+    );
+  });
+
+  it('ships a standalone metabot CLI tarball and installer separated from Bridge', () => {
+    const cliInstallerSource = fs.readFileSync(CLI_INSTALLER, 'utf-8');
+    expect(cliInstallerSource).toContain(
+      'https://github.com/xvirobotics/metabot/releases/latest/download/metabot-cli.tgz',
+    );
+    expect(cliInstallerSource).toContain(
+      'https://github.com/xvirobotics/metabot/releases/latest/download/SHA256SUMS',
+    );
+    expect(cliInstallerSource).toContain('Release checksum mismatch for metabot-cli.tgz');
+    expect(cliInstallerSource).not.toContain('.claude/skills');
+
+    const cliListing = execSync(`tar tzf ${JSON.stringify(CLI_TARBALL)}`, { encoding: 'utf-8' });
+    expect(cliListing).toContain('package/bin/metabot');
+    expect(cliListing).toContain('package/lib/core-cli.mjs');
+    expect(cliListing).toContain('package/skills/metabot/SKILL.md');
   });
 
   it('points the public installer at GitHub Releases instead of localhost core', () => {
