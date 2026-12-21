@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{#- Product landing shell for the root index pages (en + zh).
+    Uses a clean wrapper without `md-typeset` so MkDocs Material typography
+    and width constraints never bleed into or offset the centered landing layout.
+    Docs header, tabs, search and language switcher stay fully functional. -#}
+
+{% block extrahead %}
+{{ super() }}
+<link rel="stylesheet" href="{{ 'assets/stylesheets/landing.css' | url }}">
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script defer src="{{ 'assets/javascripts/landing.js' | url }}"></script>
+{% endblock %}
+
+{% block container %}
+<div class="md-content md-content--landing" data-md-component="content">
+  <article class="md-content__inner md-content__inner--landing">
+    <div class="mb-landing">
+      {{ page.content }}
+    </div>
+  </article>
+</div>
+{% endblock %}

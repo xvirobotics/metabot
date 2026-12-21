@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <url>
+        <loc>https://metabot.xvirobotics.com/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/node-runtime/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/node-runtime/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/node-runtime/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/troubleshooting/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/troubleshooting/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/troubleshooting/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/concepts/architecture/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/concepts/architecture/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/concepts/architecture/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/concepts/security/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/concepts/security/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/concepts/security/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/concepts/session-isolation/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/concepts/session-isolation/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/concepts/session-isolation/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/configuration/environment-variables/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/configuration/environment-variables/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/configuration/environment-variables/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/configuration/feishu-topics/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/configuration/feishu-topics/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/configuration/feishu-topics/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/configuration/multi-bot/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/configuration/multi-bot/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/configuration/multi-bot/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/deployment/production/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/deployment/production/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/deployment/production/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/development/contributing/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/development/contributing/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/development/contributing/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/agent-teams/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/agent-teams/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/agent-teams/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/auto/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/auto/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/auto/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/goal-loops/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/goal-loops/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/goal-loops/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/metamemory/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/metamemory/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/metamemory/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/metaskill/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/metaskill/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/metaskill/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/peers/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/peers/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/peers/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/slack/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/slack/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/slack/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/t5t-board/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/t5t-board/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/t5t-board/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/web-ui/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/web-ui/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/web-ui/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/wechat/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/wechat/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/wechat/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/features/wiki-sync/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/wiki-sync/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/wiki-sync/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/getting-started/feishu-app-setup/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/getting-started/feishu-app-setup/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/getting-started/feishu-app-setup/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/getting-started/installation/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/getting-started/installation/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/getting-started/installation/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/getting-started/quick-setup/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/getting-started/quick-setup/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/getting-started/quick-setup/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/reference/api/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/reference/api/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/reference/api/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/reference/cli-metabot/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/reference/cli-metabot/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/reference/cli-metabot/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/usage/chat-commands/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/usage/chat-commands/"/>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/usage/chat-commands/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/node-runtime/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/node-runtime/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/node-runtime/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/troubleshooting/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/troubleshooting/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/troubleshooting/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/concepts/architecture/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/concepts/architecture/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/concepts/architecture/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/concepts/security/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/concepts/security/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/concepts/security/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/concepts/session-isolation/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/concepts/session-isolation/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/concepts/session-isolation/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/configuration/environment-variables/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/configuration/environment-variables/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/configuration/environment-variables/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/configuration/feishu-topics/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/configuration/feishu-topics/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/configuration/feishu-topics/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/configuration/multi-bot/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/configuration/multi-bot/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/configuration/multi-bot/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/deployment/production/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/deployment/production/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/deployment/production/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/development/contributing/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/development/contributing/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/development/contributing/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/agent-teams/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/agent-teams/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/agent-teams/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/auto/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/auto/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/auto/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/goal-loops/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/goal-loops/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/goal-loops/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/metamemory/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/metamemory/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/metamemory/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/metaskill/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/metaskill/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/metaskill/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/peers/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/peers/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/peers/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/slack/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/slack/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/slack/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/t5t-board/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/t5t-board/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/t5t-board/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/web-ui/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/web-ui/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/web-ui/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/wechat/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/wechat/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/wechat/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/features/wiki-sync/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/features/wiki-sync/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/features/wiki-sync/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/getting-started/feishu-app-setup/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/getting-started/feishu-app-setup/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/getting-started/feishu-app-setup/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/getting-started/installation/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/getting-started/installation/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/getting-started/installation/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/getting-started/quick-setup/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/getting-started/quick-setup/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/getting-started/quick-setup/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/reference/api/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/reference/api/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/reference/api/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/reference/cli-metabot/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/reference/cli-metabot/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/reference/cli-metabot/"/>
+    </url>
+    <url>
+        <loc>https://metabot.xvirobotics.com/zh/usage/chat-commands/</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="zh" href="https://metabot.xvirobotics.com/zh/usage/chat-commands/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://metabot.xvirobotics.com/usage/chat-commands/"/>
+    </url>
+</urlset>
