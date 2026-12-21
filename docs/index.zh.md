@@ -32,13 +32,18 @@ hide:
     </div>
 
     <div class="mb-install-widget" data-mb-tabs>
-      <div class="mb-install-tabs" role="tablist" aria-label="安装平台">
-        <button class="mb-tab-btn" type="button" role="tab" id="tab-unix" aria-controls="panel-unix" aria-selected="true" tabindex="0">Linux / macOS</button>
+      <div class="mb-install-tabs" role="tablist" aria-label="安装模式">
+        <button class="mb-tab-btn" type="button" role="tab" id="tab-unix" aria-controls="panel-unix" aria-selected="true" tabindex="0">完整版 · Bridge + Core</button>
+        <button class="mb-tab-btn" type="button" role="tab" id="tab-cli" aria-controls="panel-cli" aria-selected="false" tabindex="-1">独立 CLI</button>
         <button class="mb-tab-btn" type="button" role="tab" id="tab-win" aria-controls="panel-win" aria-selected="false" tabindex="-1">Windows (PowerShell)</button>
       </div>
       <div class="mb-install-panel" role="tabpanel" id="panel-unix" aria-labelledby="tab-unix">
         <div class="mb-install-cmd"><span class="mb-prompt" aria-hidden="true">$</span><code>curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash</code></div>
         <button class="mb-copy" type="button" data-mb-copy="curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash" data-mb-copied="已复制"><span data-mb-copy-label>复制</span></button>
+      </div>
+      <div class="mb-install-panel" role="tabpanel" id="panel-cli" aria-labelledby="tab-cli" hidden>
+        <div class="mb-install-cmd"><span class="mb-prompt" aria-hidden="true">$</span><code>curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install-cli.sh | bash</code></div>
+        <button class="mb-copy" type="button" data-mb-copy="curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install-cli.sh | bash" data-mb-copied="已复制"><span data-mb-copy-label>复制</span></button>
       </div>
       <div class="mb-install-panel" role="tabpanel" id="panel-win" aria-labelledby="tab-win" hidden>
         <div class="mb-install-cmd"><span class="mb-prompt" aria-hidden="true">&gt;</span><code>irm https://github.com/xvirobotics/metabot/releases/latest/download/install.ps1 | iex</code></div>
@@ -48,14 +53,15 @@ hide:
 
     <div class="mb-hero-meta">
       <span>Node.js ≥ 22.19</span>
-      <span>全面去除 Claude</span>
-      <span>MITNC-1.0 协议</span>
-      <span>SHA256 校验</span>
+      <span>CLI 与 Bridge 独立安装</span>
+      <span>浅色 / 深色双主题</span>
+      <span>全面去除 Claude · MITNC-1.0</span>
     </div>
 
     <div class="mb-showcase" data-mb-tabs>
       <div class="mb-showcase-bar" role="tablist" aria-label="产品预览">
-        <button class="mb-showcase-tab" type="button" role="tab" id="view-web" aria-controls="panel-web" aria-selected="true" tabindex="0">Core Console（Web 端）</button>
+        <button class="mb-showcase-tab" type="button" role="tab" id="view-web" aria-controls="panel-web" aria-selected="true" tabindex="0">Core Console · Chat</button>
+        <button class="mb-showcase-tab" type="button" role="tab" id="view-pm" aria-controls="panel-pm" aria-selected="false" tabindex="-1">Core Console · 项目星图</button>
         <button class="mb-showcase-tab" type="button" role="tab" id="view-mobile" aria-controls="panel-mobile" aria-selected="false" tabindex="-1">移动端编程（飞书）</button>
       </div>
 
@@ -65,9 +71,22 @@ hide:
             <span class="mb-chrome-dots"><i></i><i></i><i></i></span>
             <span class="mb-chrome-url">http://localhost:9200/chat</span>
           </div>
-          <img class="mb-browser-img" src="/assets/images/web-ui.png" alt="MetaBot Core Console Chat 界面，展示实时运行、工具调用、产出文件和交互确认。" width="1728" height="1080">
+          <img class="mb-browser-img mb-img-light" src="/assets/images/web-ui.png" alt="MetaBot Core Console 3.1.9 Chat 浅色模式界面，展示 Codex、Kimi Code 与 Gemini Antigravity 协作。" width="1728" height="1080">
+          <img class="mb-browser-img mb-img-dark" src="/assets/images/web-ui-dark.png" alt="MetaBot Core Console 3.1.9 Chat 深色模式界面，展示 Codex、Kimi Code 与 Gemini Antigravity 协作。" width="1728" height="1080">
         </figure>
-        <figcaption class="mb-hero-caption"><b>Core Console Chat</b> · 流式运行 · 工具日志 · 产出文件 · 交互确认 · 语音输入</figcaption>
+        <figcaption class="mb-hero-caption"><b>Core Console 3.1.9 · Chat</b> · Codex（GPT-6.3 Astra）· Kimi Code · Gemini Antigravity · 浅色 / 深色</figcaption>
+      </div>
+
+      <div class="mb-showcase-panel" role="tabpanel" id="panel-pm" aria-labelledby="view-pm" hidden>
+        <figure class="mb-browser">
+          <div class="mb-browser-chrome" aria-hidden="true">
+            <span class="mb-chrome-dots"><i></i><i></i><i></i></span>
+            <span class="mb-chrome-url">http://localhost:9200/</span>
+          </div>
+          <img class="mb-browser-img mb-img-light" src="/assets/images/web-ui-pm.png" alt="MetaBot Core Console 3.1.9 项目星图浅色模式界面，展示里程碑、工作流与项目。" width="1728" height="1080" loading="lazy">
+          <img class="mb-browser-img mb-img-dark" src="/assets/images/web-ui-pm-dark.png" alt="MetaBot Core Console 3.1.9 项目星图深色模式界面，展示里程碑、工作流与项目。" width="1728" height="1080" loading="lazy">
+        </figure>
+        <figcaption class="mb-hero-caption"><b>Core Console 3.1.9 · 项目星图</b> · 里程碑 · 工作流 · 健康分 · <code>metabot projects</code></figcaption>
       </div>
 
       <div class="mb-showcase-panel" role="tabpanel" id="panel-mobile" aria-labelledby="view-mobile" hidden>
@@ -257,7 +276,7 @@ hide:
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">04 / Skills</span><h3>Skill Hub</h3><p>一键安装并镜像完整技能包到当前活跃引擎的发现路径。</p></article>
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">05 / T5T</span><h3>持久进展</h3><p>跨项目记录里程碑、阻塞项、WIP 看板、验证证据与下一步计划。</p></article>
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">06 / Teams</span><h3>Agent Teams</h3><p>组建专职小队、并行分派任务（自动退避重试与上限保护），状态持久化于 SQLite。</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>统一 metabot CLI</h3><p>通过 <code>metabot projects</code>、<code>memory</code>、<code>skills</code>、<code>teams</code>、<code>t5t</code> 与 <code>send</code> 统一驱动。</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>独立 metabot CLI</h3><p>通过 <code>install-cli.sh</code> 独立安装（无需 Bridge/PM2），统一执行 <code>projects</code>、<code>memory</code>、<code>skills</code>、<code>teams</code>、<code>t5t</code> 与 <code>send</code>。</p></article>
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">08 / Sessions</span><h3>引擎原生状态</h3><p>Codex resume（<code>/reset</code> 清理后台任务）、Kimi 持久会话与 Antigravity <code>--conversation</code> 续接。</p></article>
     </div>
   </div>
@@ -291,8 +310,10 @@ hide:
       <div class="mb-terminal mb-reveal" role="region" aria-label="MetaBot 安装命令">
         <div class="mb-terminal-head"><span class="mb-term-dot" aria-hidden="true"></span> terminal · 安装、登录、更新</div>
         <div class="mb-terminal-body">
-          <div class="mb-row c"># 1. 安装（含 SHA256 与 manifest 校验）</div>
+          <div class="mb-row c"># 1a. 完整版（Bridge + Core + Console + CLI）</div>
           <div class="mb-row"><span class="p">$</span> curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash</div>
+          <div class="mb-row c"># 1b. 仅安装独立 CLI（无需 Bridge / PM2）</div>
+          <div class="mb-row"><span class="p">$</span> curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install-cli.sh | bash</div>
           <div class="mb-row c"># 2. 登录任意一个或多个引擎</div>
           <div class="mb-row"><span class="p">$</span> <span class="g">codex login</span></div>
           <div class="mb-row"><span class="p">$</span> <span class="i">kimi login</span></div>

@@ -995,6 +995,18 @@ _resolve_core_cli() {
   if [[ -n "${METABOT_CORE_CLI:-}" && -x "$METABOT_CORE_CLI" ]]; then
     echo "$METABOT_CORE_CLI"; return 0
   fi
+  # Standalone npm package layout: this script is <pkgroot>/bin/metabot and the
+  # esbuild bundle sits at <pkgroot>/lib/core-cli.mjs. Check this BEFORE
+  # $METABOT_HOME so a standalone CLI install always uses its own matching
+  # bundle even if an older ~/metabot checkout exists on disk.
+  local self="${BASH_SOURCE[0]}"
+  if command -v readlink &>/dev/null; then
+    self="$(readlink -f "$self" 2>/dev/null || echo "$self")"
+  fi
+  local bundled="$(cd "$(dirname "$self")/.." 2>/dev/null && pwd)/lib/core-cli.mjs"
+  if [[ -f "$bundled" ]]; then
+    echo "$bundled"; return 0
+  fi
   # In-tree (monorepo): packages/cli is shipped alongside this script.
   local intree="$METABOT_HOME/packages/cli/bin/metabot"
   if [[ -f "$intree" ]]; then
@@ -1778,7 +1790,7 @@ print_help() {
   echo "    metabot health                     Health check"
   echo ""
   echo "  Feature subcommands (delegated to metabot-core):"
-  echo "    metabot t5t … | agents … | memory … | skills …"
+  echo "    metabot projects … | t5t … | agents … | memory … | skills … | send …"
 }
 
 case "${1:-}" in

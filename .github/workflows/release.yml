@@ -7,11 +7,13 @@ on:
   pull_request:
     paths:
       - '.github/workflows/release.yml'
+      - 'bin/metabot'
       - 'install.sh'
       - 'ecosystem.core.config.cjs'
       - 'package.json'
       - 'package-lock.json'
       - 'scripts/pack-github-release.sh'
+      - 'packages/cli/**'
       - 'packages/server/**'
       - 'packages/web-ui/**'
   workflow_dispatch:
@@ -44,9 +46,21 @@ jobs:
 
       - name: Verify release assets
         run: |
-          bash -n dist/github-release/install.sh scripts/pack-github-release.sh packages/server/scripts/pack-metabot.sh
+          bash -n dist/github-release/install.sh dist/github-release/install-cli.sh scripts/pack-github-release.sh packages/server/scripts/pack-metabot.sh packages/cli/scripts/pack.sh
           (cd dist/github-release && sha256sum -c SHA256SUMS)
           tar tzf dist/github-release/metabot-runtime.tgz >/dev/null
+          tar tzf dist/github-release/metabot-cli.tgz >/dev/null
+
+      - name: Smoke standalone CLI package
+        run: |
+          cli_dir="$(mktemp -d)"
+          tar xzf dist/github-release/metabot-cli.tgz -C "$cli_dir"
+          test -x "$cli_dir/package/bin/metabot"
+          test -f "$cli_dir/package/lib/core-cli.mjs"
+          test -f "$cli_dir/package/skills/metabot/SKILL.md"
+          "$cli_dir/package/bin/metabot" --help >/dev/null
+          "$cli_dir/package/bin/metabot" projects --help >/dev/null
+          rm -rf "$cli_dir"
 
       - name: Smoke extracted runtime install and build
         run: |
@@ -106,5 +120,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME"
           dist/github-release/install.sh
           dist/github-release/metabot-runtime.tgz
+          dist/github-release/install-cli.sh
+          dist/github-release/metabot-cli.tgz
           dist/github-release/SHA256SUMS
           --verify-tag --generate-notes --title "$GITHUB_REF_NAME"

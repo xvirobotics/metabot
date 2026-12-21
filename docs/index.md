@@ -32,13 +32,18 @@ hide:
     </div>
 
     <div class="mb-install-widget" data-mb-tabs>
-      <div class="mb-install-tabs" role="tablist" aria-label="Install platform">
-        <button class="mb-tab-btn" type="button" role="tab" id="tab-unix" aria-controls="panel-unix" aria-selected="true" tabindex="0">Linux / macOS</button>
+      <div class="mb-install-tabs" role="tablist" aria-label="Install mode">
+        <button class="mb-tab-btn" type="button" role="tab" id="tab-unix" aria-controls="panel-unix" aria-selected="true" tabindex="0">Full · Bridge + Core</button>
+        <button class="mb-tab-btn" type="button" role="tab" id="tab-cli" aria-controls="panel-cli" aria-selected="false" tabindex="-1">CLI Only (Standalone)</button>
         <button class="mb-tab-btn" type="button" role="tab" id="tab-win" aria-controls="panel-win" aria-selected="false" tabindex="-1">Windows (PowerShell)</button>
       </div>
       <div class="mb-install-panel" role="tabpanel" id="panel-unix" aria-labelledby="tab-unix">
         <div class="mb-install-cmd"><span class="mb-prompt" aria-hidden="true">$</span><code>curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash</code></div>
         <button class="mb-copy" type="button" data-mb-copy="curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash" data-mb-copied="copied"><span data-mb-copy-label>copy</span></button>
+      </div>
+      <div class="mb-install-panel" role="tabpanel" id="panel-cli" aria-labelledby="tab-cli" hidden>
+        <div class="mb-install-cmd"><span class="mb-prompt" aria-hidden="true">$</span><code>curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install-cli.sh | bash</code></div>
+        <button class="mb-copy" type="button" data-mb-copy="curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install-cli.sh | bash" data-mb-copied="copied"><span data-mb-copy-label>copy</span></button>
       </div>
       <div class="mb-install-panel" role="tabpanel" id="panel-win" aria-labelledby="tab-win" hidden>
         <div class="mb-install-cmd"><span class="mb-prompt" aria-hidden="true">&gt;</span><code>irm https://github.com/xvirobotics/metabot/releases/latest/download/install.ps1 | iex</code></div>
@@ -48,14 +53,15 @@ hide:
 
     <div class="mb-hero-meta">
       <span>Node.js ≥ 22.19</span>
-      <span>100% Claude-Free</span>
-      <span>MITNC-1.0 License</span>
-      <span>SHA256 verified</span>
+      <span>Standalone CLI &amp; Bridge</span>
+      <span>Light &amp; Dark Mode</span>
+      <span>100% Claude-Free · MITNC-1.0</span>
     </div>
 
     <div class="mb-showcase" data-mb-tabs>
       <div class="mb-showcase-bar" role="tablist" aria-label="Product preview">
-        <button class="mb-showcase-tab" type="button" role="tab" id="view-web" aria-controls="panel-web" aria-selected="true" tabindex="0">Core Console (Web UI)</button>
+        <button class="mb-showcase-tab" type="button" role="tab" id="view-web" aria-controls="panel-web" aria-selected="true" tabindex="0">Core Console · Chat</button>
+        <button class="mb-showcase-tab" type="button" role="tab" id="view-pm" aria-controls="panel-pm" aria-selected="false" tabindex="-1">Core Console · PM Tree</button>
         <button class="mb-showcase-tab" type="button" role="tab" id="view-mobile" aria-controls="panel-mobile" aria-selected="false" tabindex="-1">Mobile Coding (Feishu)</button>
       </div>
 
@@ -65,9 +71,22 @@ hide:
             <span class="mb-chrome-dots"><i></i><i></i><i></i></span>
             <span class="mb-chrome-url">http://localhost:9200/chat</span>
           </div>
-          <img class="mb-browser-img" src="/assets/images/web-ui.png" alt="MetaBot Core Console Chat interface showing live runs, tool activity, files, and user confirmation." width="1728" height="1080">
+          <img class="mb-browser-img mb-img-light" src="/assets/images/web-ui.png" alt="MetaBot Core Console 3.1.9 Chat interface in light mode showing Codex, Kimi Code, and Gemini Antigravity collaborating." width="1728" height="1080">
+          <img class="mb-browser-img mb-img-dark" src="/assets/images/web-ui-dark.png" alt="MetaBot Core Console 3.1.9 Chat interface in dark mode showing Codex, Kimi Code, and Gemini Antigravity collaborating." width="1728" height="1080">
         </figure>
-        <figcaption class="mb-hero-caption"><b>Core Console Chat</b> · live streaming runs · tool logs · output files · interactive questions · voice input</figcaption>
+        <figcaption class="mb-hero-caption"><b>Core Console 3.1.9 · Chat</b> · Codex (GPT-6.3 Astra) · Kimi Code · Gemini Antigravity · Light &amp; Dark</figcaption>
+      </div>
+
+      <div class="mb-showcase-panel" role="tabpanel" id="panel-pm" aria-labelledby="view-pm" hidden>
+        <figure class="mb-browser">
+          <div class="mb-browser-chrome" aria-hidden="true">
+            <span class="mb-chrome-dots"><i></i><i></i><i></i></span>
+            <span class="mb-chrome-url">http://localhost:9200/</span>
+          </div>
+          <img class="mb-browser-img mb-img-light" src="/assets/images/web-ui-pm.png" alt="MetaBot Core Console 3.1.9 PM Project Tree in light mode showing milestones, workstreams, and projects." width="1728" height="1080" loading="lazy">
+          <img class="mb-browser-img mb-img-dark" src="/assets/images/web-ui-pm-dark.png" alt="MetaBot Core Console 3.1.9 PM Project Tree in dark mode showing milestones, workstreams, and projects." width="1728" height="1080" loading="lazy">
+        </figure>
+        <figcaption class="mb-hero-caption"><b>Core Console 3.1.9 · PM Tree</b> · milestones · workstreams · health scores · <code>metabot projects</code></figcaption>
       </div>
 
       <div class="mb-showcase-panel" role="tabpanel" id="panel-mobile" aria-labelledby="view-mobile" hidden>
@@ -257,7 +276,7 @@ hide:
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">04 / Skills</span><h3>Skill Hub</h3><p>Install and mirror complete reusable skill bundles across your active agent engines.</p></article>
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">05 / T5T</span><h3>Durable progress</h3><p>Track milestones, bottlenecks, WIP items, verification evidence, and next actions across projects.</p></article>
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">06 / Teams</span><h3>Agent Teams</h3><p>Spawn specialist teammates, dispatch parallel tasks with bounded automatic retries, and persist state in SQLite.</p></article>
-      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>Unified metabot CLI</h3><p>Run <code>metabot projects</code>, <code>memory</code>, <code>skills</code>, <code>teams</code>, <code>t5t</code>, and <code>send</code> from one binary.</p></article>
+      <article class="mb-cap mb-reveal"><span class="mb-cap-tag">07 / CLI</span><h3>Standalone metabot CLI</h3><p>Install independently via <code>install-cli.sh</code> (no Bridge/PM2 needed) to run <code>projects</code>, <code>memory</code>, <code>skills</code>, <code>teams</code>, <code>t5t</code>, and <code>send</code>.</p></article>
       <article class="mb-cap mb-reveal"><span class="mb-cap-tag">08 / Sessions</span><h3>Engine-native state</h3><p>Codex resume (with background cleanup on <code>/reset</code>), Kimi durable sessions, and Antigravity <code>--conversation</code> threads.</p></article>
     </div>
   </div>
@@ -291,8 +310,10 @@ hide:
       <div class="mb-terminal mb-reveal" role="region" aria-label="MetaBot installation commands">
         <div class="mb-terminal-head"><span class="mb-term-dot" aria-hidden="true"></span> terminal · install, authenticate, update</div>
         <div class="mb-terminal-body">
-          <div class="mb-row c"># 1. install — checksum &amp; manifest verified</div>
+          <div class="mb-row c"># 1a. full runtime (Bridge + Core + Console + CLI)</div>
           <div class="mb-row"><span class="p">$</span> curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install.sh | bash</div>
+          <div class="mb-row c"># 1b. standalone CLI only (zero Bridge / PM2)</div>
+          <div class="mb-row"><span class="p">$</span> curl -fsSL https://github.com/xvirobotics/metabot/releases/latest/download/install-cli.sh | bash</div>
           <div class="mb-row c"># 2. authenticate one or more engines</div>
           <div class="mb-row"><span class="p">$</span> <span class="g">codex login</span></div>
           <div class="mb-row"><span class="p">$</span> <span class="i">kimi login</span></div>

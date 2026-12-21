@@ -21,6 +21,13 @@ function mockClient(): ProjectsClient & {
 }
 
 describe('metabot projects CLI', () => {
+  it('prints help without requiring a configured token', async () => {
+    const out = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    await run(['--help']);
+    expect(out).toHaveBeenCalled();
+    out.mockRestore();
+  });
+
   it('registers a project with 3 core paths, intro, progress, and owners', async () => {
     const client = mockClient();
     client.postMock.mockResolvedValue({

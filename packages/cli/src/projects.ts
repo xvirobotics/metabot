@@ -144,7 +144,7 @@ function formatProjectDetail(d: ProjectDetailPayload): string {
   return lines.join('\n') + '\n';
 }
 
-export async function run(argv: string[], client: ProjectsClient = loadProjectsClient()): Promise<void> {
+export async function run(argv: string[], client?: ProjectsClient): Promise<void> {
   const sub = argv[0];
   const rest = argv.slice(1);
 
@@ -152,6 +152,8 @@ export async function run(argv: string[], client: ProjectsClient = loadProjectsC
     process.stdout.write(usage());
     return;
   }
+
+  client ??= loadProjectsClient();
 
   const { positional, flags } = parseArgs(rest);
   const asJson = Boolean(flags.json || flags.format === 'json');
